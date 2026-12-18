@@ -19,7 +19,7 @@ class ProgrammableAssetsTests(unittest.TestCase):
         self.assets = self.stage / 'share/circuitalive'
         for folder in ('models', 'runtime'):
             shutil.copytree(ROOT / 'simulation' / folder, self.assets / folder)
-        for name in ('quickjs-ng', 'avr8js'):
+        for name in ('quickjs-ng', 'avr8js', 'stm32-pin-data'):
             target = self.assets / 'licenses' / name
             target.mkdir(parents=True)
             shutil.copy2(ROOT / 'thirdparty' / name / 'LICENSE', target)
@@ -75,7 +75,9 @@ class ProgrammableAssetsTests(unittest.TestCase):
             validate_programmable_assets(self.stage)
 
     def test_missing_or_empty_bundled_script_is_rejected(self):
-        for name in ('avr8js.js', 'pic16.js', 'mcu-serial.js', 'simulation-devices.js'):
+        for name in ('avr8js.js', 'pic16.js', 'mcu-serial.js', 'simulation-devices.js',
+                     'cortex-m.js', 'stm32-devices.js', 'stm32.js', 'stm32-serial.js',
+                     'stm32-analog-dma.js', 'stm32-timers.js', 'stm32-system.js'):
             file = self.assets / 'runtime' / name
             content = file.read_bytes()
             for missing in (True, False):
@@ -100,7 +102,13 @@ class ProgrammableAssetsTests(unittest.TestCase):
 
     def test_required_model_and_interpreter_licenses_remain_required(self):
         for file in (self.model('mcu_pic16f84a_p'),
+                     self.model('mcu_stm32f427zitx'),
+                     self.model('host_uart'),
+                     self.model('host_network_uart'),
+                     self.model('host_usb'),
+                     self.model('host_wifi'),
                      self.assets / 'licenses/quickjs-ng/LICENSE',
+                     self.assets / 'licenses/stm32-pin-data/LICENSE',
                      self.assets / 'licenses/avr8js/LICENSE'):
             with self.subTest(file=file):
                 content = file.read_bytes()

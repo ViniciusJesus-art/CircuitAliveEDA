@@ -25,7 +25,7 @@ if( TARGET circuitalive_sim_session )
     endif()
     target_include_directories( eeschema_kiface_objects SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/thirdparty/nlohmann_json )
     target_sources( eeschema_kiface_objects PRIVATE
-        editor_simulation.cpp schematic_adapter.cpp simulation_overlay.cpp simulation_toolbar.cpp model_dialog.cpp resource_dialog.cpp memory_viewer.cpp model_browser.cpp live_control_popup.cpp
+        editor_simulation.cpp schematic_adapter.cpp simulation_overlay.cpp simulation_toolbar.cpp model_dialog.cpp resource_dialog.cpp memory_viewer.cpp model_browser.cpp live_control_popup.cpp host_interface_symbol.cpp
         instrument_panel.cpp scope_panel.cpp scope_plot.cpp probe_placement.cpp source_probe_dialog.cpp model_author.cpp model_design_canvas.cpp panel_led_appearance.cpp panel_model_interactions.cpp panel_model_outputs.cpp simulation_audio.cpp panel_model_pin_mapping.cpp panel_simulation_preferences.cpp )
     target_link_libraries( eeschema_kiface_objects PUBLIC ${CIRCUITALIVE_DESKTOP_LIBRARY} )
     add_dependencies( eeschema circuitalive-sim-worker )
@@ -39,4 +39,6 @@ if( TARGET circuitalive_sim_session )
              DESTINATION share/circuitalive/licenses/quickjs-ng )
     install( FILES ${PROJECT_SOURCE_DIR}/thirdparty/avr8js/LICENSE
              DESTINATION share/circuitalive/licenses/avr8js )
+    install( FILES ${PROJECT_SOURCE_DIR}/thirdparty/stm32-pin-data/LICENSE
+             DESTINATION share/circuitalive/licenses/stm32-pin-data )
 endif()

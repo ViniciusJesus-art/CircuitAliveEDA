@@ -1626,8 +1626,15 @@ void PCB_GRID_HELPER::computeAnchors( BOARD_ITEM* aItem, const VECTOR2I& aRefPos
         if( !footprintVisible && !aFrom )
             break;
 
-        if( aFrom && aSelectionFilter && !aSelectionFilter->footprints )
-            break;
+        if( aFrom && aSelectionFilter )
+        {
+            const auto* currentTool = static_cast<PCB_TOOL_BASE*>( m_toolMgr->GetCurrentTool() );
+            const bool missing = !currentTool->IsFootprintEditor()
+                                 && !footprint->IsBoardOnly()
+                                 && footprint->GetField( wxS( "CA.LinkStatus" ) );
+            if( missing ? !aSelectionFilter->missingFootprints : !aSelectionFilter->footprints )
+                break;
+        }
 
         // Snap to the footprint origin so that move operations keep the part aligned to
         // the grid regardless of anchor layer visibility, but not when the footprint's

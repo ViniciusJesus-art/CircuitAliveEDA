@@ -113,6 +113,7 @@ public:
             Play();
         else if( op == "pause" )
             Pause();
+        else if(op=="host_pause")m_nativePeripherals.HostPause(aRequest.at("paused").get<bool>());
         else if( op == "stop" )
         {
             Stop();
@@ -149,6 +150,10 @@ public:
         if( !Finished() )
             Halt();
         m_programmable.Cancel();
+        // Close host resources before acknowledging Stop, including for direct
+        // worker clients that keep the process alive. Configure only prepares
+        // idle channels; the next accepted point will reopen them after Play.
+        m_nativePeripherals.Configure(m_config.programmableDevices,m_config.signals);
 
         Command( "delete all" );
         Command( "destroy all" );
@@ -356,7 +361,7 @@ private:
         std::vector<double> sources;
         std::string key;
         sources.reserve( m_staticSourceNames.size() );
-        key.reserve( m_staticSourceNames.size() * sizeof( double ) + (m_programDrivers.size()+3)/4 );
+        key.reserve( m_staticSourceNames.size() * sizeof( double ) + m_programDrivers.size() );
         if(m_staticSine)
         {
             const auto& p=*m_staticSine;const double ticks=time*p[2]*m_staticSineSamples;
@@ -392,16 +397,16 @@ private:
             sources.push_back( value );
             key.append( reinterpret_cast<const char*>( &value ), sizeof( value ) );
         }
-        unsigned packed=0,shift=0;
         for( const auto& driver : m_programDrivers )
         {
             const auto next=std::upper_bound(driver.begin(),driver.end(),time,
                 [](double t,const EXTERNAL_VALUE& entry){return t<entry.time;});
-            const int mode=next==driver.begin()?0:int(std::prev(next)->value);
-            packed|=static_cast<unsigned>(mode)<<shift;shift+=2;
-            if(shift==8){key.push_back(static_cast<char>(packed));packed=shift=0;}
+            const double value=next==driver.begin()?0:std::prev(next)->value;
+            // Pull-down requires a third bit; analog levels require their exact
+            // value. Packing four two-bit modes aliases distinct circuit states.
+            key.push_back(static_cast<char>(value>=5?5:int(value)));
+            if(value>=5)key.append(reinterpret_cast<const char*>(&value),sizeof(value));
         }
-        if(shift)key.push_back(static_cast<char>(packed));
         ++m_statelessAttempts;
         const auto found = m_staticSolutions.find( key );
         if( found != m_staticSolutions.end() )
@@ -804,16 +809,16 @@ private:
 #endif
             );
             if(!bindPins)throw std::runtime_error("Invalid programmable pin engine");
-            const CA_PROGRAMMABLE_PIN_BACKEND pinBackend{1,this,[](void* user,unsigned slot,double time)->int {
+            const CA_PROGRAMMABLE_PIN_BACKEND pinBackend{2,this,[](void* user,unsigned slot,double time)->double {
                 const auto* engine=static_cast<ENGINE*>(user);
                 const auto& drivers=engine->m_programDrivers;
                 if(slot>=drivers.size()||drivers[slot].empty())return 0;
                 const auto& history=drivers[slot];
                 if(engine->m_dcSolving)time=engine->m_dcPointTime;
-                if(time>=history.back().time)return int(history.back().value);
+                if(time>=history.back().time)return history.back().value;
                 const auto next=std::upper_bound(history.begin(),history.end(),time,
                     [](double t,const EXTERNAL_VALUE& value){return t<value.time;});
-                return next==history.begin()?0:int(std::prev(next)->value);
+                return next==history.begin()?0:std::prev(next)->value;
             }};
             bindPins(&pinBackend);
             auto bindExpressions = reinterpret_cast<void (*)(const CA_EXPRESSION_BACKEND*)>(
@@ -881,6 +886,7 @@ private:
 
     void Play()
     {
+        m_nativePeripherals.HostPause(false);
         if( m_hasClockedRuntime || m_statelessNetwork )
         {
             if( m_programPlaying ) return;
@@ -948,6 +954,7 @@ private:
 
     void Pause()
     {
+        m_nativePeripherals.HostPause(true);
         if(m_programPlaying)
         {
             m_programPlaying=false;m_state=SIM_SESSION_STATE::PAUSED;CheckError();return;
@@ -965,11 +972,13 @@ private:
         if( m_statelessNetwork )
         {
             if( m_programPlaying ) Pause();
+            m_nativePeripherals.HostPause(false);
             AdvanceStateless( aTime ); return;
         }
         if( m_hasClockedRuntime )
         {
             if(m_programPlaying)Pause();
+            m_nativePeripherals.HostPause(false);
             AdvanceProgrammable(aTime);return;
         }
         AdvanceAnalog(aTime);
@@ -982,6 +991,7 @@ private:
             throw std::runtime_error( "Target must be positive and within the configured horizon" );
         if( m_state == SIM_SESSION_STATE::RUNNING )
             Pause();
+        m_nativePeripherals.HostPause(false);
         if( m_state != SIM_SESSION_STATE::STOPPED && m_state != SIM_SESSION_STATE::PAUSED )
             throw std::runtime_error( "Cannot advance a completed/failed session" );
         {
@@ -1098,16 +1108,17 @@ private:
             const auto& pin=output->second;
             if(pin.slot>=0) {
                 auto& history=m_programDrivers.at(pin.slot);
-                if(history.back().value!=int(event.drive)) {
+                const double value=event.drive==PROGRAMMABLE_DRIVE::ANALOG?5+event.level:double(int(event.drive));
+                if(history.back().value!=value) {
                     if(time<history.back().time)throw std::runtime_error("Programmable events are not chronological");
-                    history.push_back({time,double(int(event.drive))});
+                    history.push_back({time,value});
                     if(time>from)breaks.insert(time);
                     else immediate=true;
                 }
                 continue;
             }
-            const std::pair<std::string,double> values[]={{pin.high,event.drive==PROGRAMMABLE_DRIVE::HIGH?1.:0.},
-                {pin.low,event.drive==PROGRAMMABLE_DRIVE::LOW?1.:0.},
+            const std::pair<std::string,double> values[]={{pin.high,event.drive==PROGRAMMABLE_DRIVE::HIGH?1.:event.drive==PROGRAMMABLE_DRIVE::ANALOG?event.level*25./1000.:0.},
+                {pin.low,event.drive==PROGRAMMABLE_DRIVE::LOW?1.:event.drive==PROGRAMMABLE_DRIVE::PULL_DOWN?25./30000.:event.drive==PROGRAMMABLE_DRIVE::ANALOG?(1-event.level)*25./1000.:0.},
                 {pin.pullup,event.drive==PROGRAMMABLE_DRIVE::PULL_UP?1.:0.}};
             for(const auto& [source,value]:values)
             {

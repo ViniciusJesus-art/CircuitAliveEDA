@@ -2,6 +2,7 @@
 #pragma once
 #include "programmable_device.h"
 #include "native_hd44780.h"
+#include "host_bridge_uart.h"
 #include <map>
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -43,10 +44,11 @@ public:
     void Configure( const std::vector<PROGRAMMABLE_DEVICE_CONFIG>& devices,
                     const std::vector<std::string>& signals )
     {
-        m_receivers.clear();m_lcds.clear();
+        m_receivers.clear();m_lcds.clear();m_host.Configure(devices,signals);
         for( const auto& device : devices )
         {
             if( device.engine != "native" ) continue;
+            if(device.device.starts_with("host_"))continue;
             if(device.device=="hd44780")
             {
                 LCD lcd{};lcd.id=device.id;const auto options=nlohmann::json::parse(device.optionsJson);
@@ -121,6 +123,7 @@ public:
 
     void Reset()
     {
+        m_host.Reset();
         m_events.clear();
         for(auto& lcd:m_lcds){lcd.controller.Reset();lcd.drives.fill(-1);lcd.time=0;lcd.powered=lcd.backlight=false;}
         for( auto& r : m_receivers )
@@ -132,7 +135,7 @@ public:
 
     const std::vector<PROGRAMMABLE_PIN_STATE>& Observe( double time, const std::vector<double>& values )
     {
-        m_events.clear();
+        m_events=m_host.Observe(time,values);
         for(auto& lcd:m_lcds)
         {
             auto read=[&](std::size_t pin){return lcd.inputs[pin]<values.size()?values[lcd.inputs[pin]]:0.;};
@@ -193,14 +196,14 @@ public:
 
     std::map<std::string,std::string> Presentation() const
     {
-        std::map<std::string,std::string> result;
+        auto result=m_host.Presentation();
         for(const auto& lcd:m_lcds)result[lcd.id]=lcd.controller.Presentation(lcd.powered,lcd.backlight,lcd.time);
         return result;
     }
 
     double Deadline() const
     {
-        double time = NEVER;
+        double time = m_host.Deadline();
         for( const auto& r : m_receivers )
         {
             time = std::min( time, r.expires );
@@ -209,8 +212,11 @@ public:
         return time;
     }
 private:
+    HOST_INTERFACE_RUNTIME m_host;
     std::vector<IR_RECEIVER> m_receivers;
     std::vector<LCD> m_lcds;
     std::vector<PROGRAMMABLE_PIN_STATE> m_events;
+public:
+    void HostPause(bool value){m_host.Pause(value);}
 };
 }

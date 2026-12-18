@@ -45,6 +45,7 @@
 #include <pcb_edit_frame.h>
 #include <netlist_reader/pcb_netlist.h>
 #include <connectivity/connectivity_data.h>
+#include <connectivity/connectivity_algo.h>
 #include <reporter.h>
 #include <wx/log.h>
 
@@ -200,27 +201,51 @@ std::set<PCB_TRACK*> BOARD_NETLIST_UPDATER::FindObsoleteTracks( BOARD& aBoard, N
             for( const PAD* pad : footprint->Pads() )
                 boardOnlyNets.insert( pad->GetNetname() );
 
+    // A dedicated physical snapshot avoids stale contacts after cutting, moving,
+    // replacing or reconnecting copper. SearchClusters does not propagate nets;
+    // neither the board's connectivity cache nor its net assignments are changed.
+    CONNECTIVITY_DATA physical;
+    for( FOOTPRINT* footprint : aBoard.Footprints() )
+        for( PAD* pad : footprint->Pads() )
+            physical.Add( pad );
+    for( PCB_TRACK* track : aBoard.Tracks() )
+        physical.Add( track );
+
+    // Build all fresh contacts without following virtual jumper links between
+    // different pads. Such links describe intentional component connectivity.
+    physical.GetConnectivityAlgo()->SearchClusters(
+            CN_CONNECTIVITY_ALGO::CSM_PROPAGATE, true, -1 );
     std::set<PCB_TRACK*> visited, obsolete;
-    const auto connectivity = aBoard.GetConnectivity();
     for( PCB_TRACK* first : aBoard.Tracks() )
     {
         if( !visited.insert( first ).second )
             continue;
         std::vector<PCB_TRACK*> island{ first };
         std::set<PAD*> pads;
-        for( std::size_t i = 0; i < island.size(); ++i )
+        auto addTracks = [&]( const BOARD_CONNECTED_ITEM* item )
         {
-            // Walk physical copper, ignoring net names. Renaming a net is harmless,
-            // but copper joining pads now assigned to different nets needs review.
-            connectivity->GetConnectedPads( island[i], &pads );
-            for( PCB_TRACK* next : connectivity->GetConnectedTracks( island[i] ) )
+            for( PCB_TRACK* next : physical.GetConnectedTracks( item ) )
                 if( visited.insert( next ).second )
                     island.push_back( next );
+        };
+        for( std::size_t i = 0; i < island.size(); ++i )
+        {
+            addTracks( island[i] );
+            for( PAD* pad : physical.GetConnectedPads( island[i] ) )
+                if( pads.insert( pad ).second )
+                    addTracks( pad ); // Includes copper on both sides of a through-hole pad.
         }
 
         bool missing = false;
         bool hasBoardOnlyPad = false;
         std::set<wxString> destinations;
+        std::set<wxString> missingPinNets;
+        auto missingPin = [&]( PAD* pad )
+        {
+            missing = true;
+            for( const PCB_TRACK* track : physical.GetConnectedTracks( pad ) )
+                missingPinNets.insert( track->GetNetname() );
+        };
         for( PAD* pad : pads )
         {
             const FOOTPRINT* footprint = pad->GetParentFootprint();
@@ -233,12 +258,12 @@ std::set<PCB_TRACK*> BOARD_NETLIST_UPDATER::FindObsoleteTracks( BOARD& aBoard, N
             if( it == links.matches.end()
                 || it->second->GetProperties().count( "exclude_from_board" ) )
             {
-                missing = true;
+                missingPin( pad );
                 continue;
             }
             const wxString net = it->second->GetNet( pad->GetNumber() ).GetNetName();
             if( net.empty() || net.StartsWith( "unconnected-(" ) )
-                missing = true;
+                missingPin( pad );
             else
                 destinations.insert( net );
         }
@@ -255,9 +280,56 @@ std::set<PCB_TRACK*> BOARD_NETLIST_UPDATER::FindObsoleteTracks( BOARD& aBoard, N
             }
         }
         if( missing )
-            obsolete.insert( island.begin(), island.end() );
+        {
+            for( PCB_TRACK* track : island )
+            {
+                const wxString net = track->GetNetname();
+                // A physical short must not erase a route's valid schematic
+                // ownership. Current nets anchored to their expected pins recover
+                // from MISS independently; DRC still reports the copper contact.
+                // Legacy copper joining pins that now belong to different nets,
+                // and routes to removed/unconnected pins, remain obsolete.
+                if( !net.empty() && expectedNets.count( net ) && destinations.count( net )
+                    && !missingPinNets.count( net ) )
+                    continue;
+
+                obsolete.insert( track );
+            }
+        }
     }
     return obsolete;
+}
+
+
+bool BOARD_NETLIST_UPDATER::RefreshRoutingStatus( NETLIST& aNetlist, bool aAppendUndo )
+{
+    if( !BuildFootprintAssociations( *m_board, aNetlist, m_lookupByTimestamp ).ambiguousReferences.empty() )
+        return false;
+
+    const auto obsolete = FindObsoleteTracks( *m_board, aNetlist, m_lookupByTimestamp );
+    if( !obsolete.empty() )
+    {
+        m_reporter->Report( wxString::Format(
+                _( "%zu routed items no longer match the schematic (MISS). Review the existing copper." ),
+                obsolete.size() ), RPT_SEVERITY_WARNING );
+        ++m_warningCount;
+    }
+
+    bool changed = false;
+    for( PCB_TRACK* track : m_board->Tracks() )
+    {
+        const bool missing = obsolete.count( track ) > 0;
+        if( !m_isDryRun && missing != track->IsSchematicConnectionMissing() )
+        {
+            m_commit.Modify( track );
+            track->SetSchematicConnectionMissing( missing );
+            changed = true;
+        }
+    }
+
+    if( changed )
+        m_commit.Push( _( "Update Netlist" ), aAppendUndo ? APPEND_UNDO : 0 );
+    return changed;
 }
 
 
@@ -2275,24 +2347,6 @@ bool BOARD_NETLIST_UPDATER::UpdateNetlist( NETLIST& aNetlist )
         return false;
     }
 
-    const auto obsoleteTracks = FindObsoleteTracks( *m_board, aNetlist, m_lookupByTimestamp );
-    if( !obsoleteTracks.empty() )
-    {
-        m_reporter->Report( wxString::Format(
-                _( "%zu routed items no longer match the schematic (MISS). Review the existing copper." ),
-                obsoleteTracks.size() ), RPT_SEVERITY_WARNING );
-        ++m_warningCount;
-    }
-    for( PCB_TRACK* track : m_board->Tracks() )
-    {
-        const bool missing = obsoleteTracks.count( track ) > 0;
-        if( !m_isDryRun && missing != track->IsSchematicConnectionMissing() )
-        {
-            m_commit.Modify( track );
-            track->SetSchematicConnectionMissing( missing );
-        }
-    }
-
     cacheCopperZoneConnections();
 
     // First mark all nets (except <no net>) as stale; we'll update those which are current
@@ -2788,14 +2842,19 @@ bool BOARD_NETLIST_UPDATER::UpdateNetlist( NETLIST& aNetlist )
         m_board->SynchronizeNetsAndNetClasses( true );
         m_board->GetConnectivity()->RefreshNetcodeMap( m_board );
 
+        // Validate the resulting geometry, including newly added/replaced pads and
+        // removed footprints. Keep status and native net propagation in the same undo step.
+        const bool routingChanged = RefreshRoutingStatus( aNetlist, itemsChanged );
+
         // Settings changes do not necessarily have a board-item commit. A successful
         // comparison alone, however, must not dirty an unchanged board on every focus.
-        if( m_frame && ( itemsChanged || settingsChanged ) )
+        if( m_frame && ( itemsChanged || settingsChanged || routingChanged ) )
             m_frame->OnModify();
     }
 
     if( m_isDryRun )
     {
+        RefreshRoutingStatus( aNetlist );
         for( const std::pair<const wxString, NETINFO_ITEM*>& addedNet : m_addedNets )
             delete addedNet.second;
 

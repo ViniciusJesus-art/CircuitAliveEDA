@@ -143,7 +143,7 @@ if( TARGET circuitalive_sim_session )
         test_small_logic_models.cpp
         test_diode_reverse_bias.cpp
         test_live_controls.cpp test_source_probes.cpp test_digital_pipeline.cpp test_digital_bus.cpp test_memory_resources.cpp test_memory_viewer.cpp test_visual_signals.cpp
-        test_programmable_devices.cpp test_simulation_outputs.cpp test_compiled_expressions.cpp test_analog_partition.cpp )
+        test_programmable_devices.cpp test_stm32.cpp test_host_bridge.cpp test_simulation_outputs.cpp test_compiled_expressions.cpp test_analog_partition.cpp )
     target_link_libraries( qa_interactive_sim PRIVATE
         circuitalive_interactive circuitalive_sim_session circuitalive_programmable_runtime
         kimath Boost::unit_test_framework )
@@ -154,12 +154,13 @@ if( TARGET circuitalive_sim_session )
         CIRCUITALIVE_TEST_WORKER="$<TARGET_FILE:circuitalive-sim-worker>"
         CIRCUITALIVE_TEST_AVR_RUNTIME="${PROJECT_SOURCE_DIR}/simulation/runtime/avr8js.js"
         CIRCUITALIVE_TEST_PIC_RUNTIME="${PROJECT_SOURCE_DIR}/simulation/runtime/pic16.js"
+        CIRCUITALIVE_TEST_STM32_DATA="${PROJECT_SOURCE_DIR}/qa/data/simulation/stm32"
         CIRCUITALIVE_TEST_DEMO="${PROJECT_SOURCE_DIR}/demos/simulation/circuitalive/rc_switch_led.cir" )
     add_dependencies( qa_interactive_sim circuitalive-sim-worker )
     # Optional developer checks; Node is never an installed runtime dependency.
     find_program( CIRCUITALIVE_TEST_NODE NAMES node nodejs )
     if( CIRCUITALIVE_TEST_NODE )
-        foreach( check IN ITEMS simulation_devices mcu_serial avr_serial avr_peripherals avr_decoder avr_timing )
+        foreach( check IN ITEMS simulation_devices mcu_serial avr_serial avr_peripherals avr_decoder avr_timing stm32 stm32_peripherals stm32_io cortex_m_fpu )
             add_test( NAME qa_${check} COMMAND ${CIRCUITALIVE_TEST_NODE}
                 ${PROJECT_SOURCE_DIR}/qa/tests/cli/test_${check}.cjs )
             set_tests_properties( qa_${check} PROPERTIES TIMEOUT 120 )

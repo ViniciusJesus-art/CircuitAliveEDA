@@ -460,13 +460,14 @@ std::string MODEL_DESIGN::Export() const
         if( !Identifier( p.id ) || !parameterIds.insert( p.id ).second ) throw std::runtime_error( "Invalid or repeated parameter: " + p.id );
         if( !std::isfinite( p.minimum ) || !std::isfinite( p.maximum ) || p.minimum > p.maximum )
             throw std::runtime_error( "Invalid parameter range: " + p.id );
-        if( p.defaultValue != "$value" )
+        if( p.type=="number" && p.defaultValue != "$value" )
         {
             const auto value = ParseComponentValue( p.defaultValue );
             if( value < p.minimum || value > p.maximum ) throw std::runtime_error( "Parameter default outside limits: " + p.id );
         }
         j["parameters"].push_back( { { "id", p.id }, { "label", p.label }, { "default", p.defaultValue },
             { "unit", p.unit }, { "min", p.minimum }, { "max", p.maximum } } );
+        if(p.type!="number"){j["parameters"].back()["type"]=p.type;j["parameters"].back()["choices"]=p.choices;}
     };
     for( const auto& p : parameters ) addParameter( p );
     if( parameterIds.contains( "max_step" ) ) j["max_step_parameter"] = "max_step";

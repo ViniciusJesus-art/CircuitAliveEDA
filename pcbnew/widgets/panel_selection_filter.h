@@ -77,6 +77,7 @@ private:
     PCB_BASE_EDIT_FRAME*                     m_frame;
     PCB_SELECTION_TOOL*                      m_tool;
     wxCheckBox*                              m_onlyCheckbox;
+    wxCheckBox*                              m_cbMissingFootprints;
     std::map<wxCheckBox*, int>               m_flashCounters;
     wxTimer                                  m_flashTimer;
     int                                      m_flashSteps;

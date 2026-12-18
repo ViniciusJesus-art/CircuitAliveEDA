@@ -3490,6 +3490,23 @@ void PCB_SELECTION_TOOL::FilterCollectedItems( GENERAL_COLLECTOR& aCollector, bo
 bool PCB_SELECTION_TOOL::itemPassesFilter( BOARD_ITEM* aItem, bool aMultiSelect,
                                           PCB_SELECTION_FILTER_OPTIONS* aRejected )
 {
+    if( !aItem )
+        return false;
+
+    // Match the missing-symbol treatment in PCB_PAINTER. Board-only footprints
+    // deliberately have no schematic symbol and belong to the normal category.
+    const FOOTPRINT* footprint = aItem->GetParentFootprint();
+    if( aItem->Type() == PCB_FOOTPRINT_T )
+        footprint = static_cast<FOOTPRINT*>( aItem );
+    const bool missing = !m_isFootprintEditor && footprint && !footprint->IsBoardOnly()
+                         && footprint->GetField( wxS( "CA.LinkStatus" ) );
+    if( missing && !m_filter.missingFootprints )
+    {
+        if( aRejected )
+            aRejected->missingFootprints = true;
+        return false;
+    }
+
     if( !m_filter.lockedItems )
     {
         if( aItem->IsLocked() || ( aItem->GetParent() && aItem->GetParent()->IsLocked() ) )
@@ -3507,9 +3524,6 @@ bool PCB_SELECTION_TOOL::itemPassesFilter( BOARD_ITEM* aItem, bool aMultiSelect,
             }
         }
     }
-
-    if( !aItem )
-        return false;
 
     KICAD_T itemType = aItem->Type();
 
@@ -3534,7 +3548,7 @@ bool PCB_SELECTION_TOOL::itemPassesFilter( BOARD_ITEM* aItem, bool aMultiSelect,
     switch( itemType )
     {
     case PCB_FOOTPRINT_T:
-        if( !m_filter.footprints )
+        if( !missing && !m_filter.footprints )
         {
             if( aRejected )
                 aRejected->footprints = true;

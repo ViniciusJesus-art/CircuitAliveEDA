@@ -1,0 +1,236 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "host_network_uart",
+  "name": "Host TCP / UDP over UART",
+  "description": "Transparent UART byte stream to TCP client/server or UDP. An external browser can reach a firmware HTTP parser through a listening TCP socket. The operating system owns TCP/IP; this adapter does not emulate Ethernet or Wi-Fi peripherals. Use a future frame/TAP adapter for firmware-owned IP stacks. SLIP framing with a preconfigured Linux TUN transports firmware IP packets; TAP transports Ethernet frames. These modes preserve a firmware-owned network stack and require host routing/permissions to be configured separately.",
+  "license": "GPL-3.0-or-later",
+  "category": "Host Interfaces",
+  "family": "Host Bridge",
+  "simulation_only": true,
+  "pins": [
+    {
+      "id": "vio",
+      "label": "VIO",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "2"
+    },
+    {
+      "id": "tx",
+      "label": "TX",
+      "role": "bidirectional",
+      "default_pin": "3"
+    },
+    {
+      "id": "rx",
+      "label": "RX",
+      "role": "bidirectional",
+      "default_pin": "4"
+    },
+    {
+      "id": "rts",
+      "label": "RTS",
+      "role": "bidirectional",
+      "default_pin": "5"
+    },
+    {
+      "id": "cts",
+      "label": "CTS",
+      "role": "bidirectional",
+      "default_pin": "6"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "transport",
+      "label": "Host transport",
+      "default": "tcp-server",
+      "type": "choice",
+      "choices": [
+        "pty",
+        "serial",
+        "virtual-com",
+        "tcp-client",
+        "tcp-server",
+        "udp",
+        "tap",
+        "tun"
+      ]
+    },
+    {
+      "id": "endpoint",
+      "label": "Serial port / device",
+      "default": "",
+      "type": "text"
+    },
+    {
+      "id": "address",
+      "label": "IPv4 address",
+      "default": "127.0.0.1",
+      "type": "text"
+    },
+    {
+      "id": "port",
+      "label": "TCP / UDP port",
+      "default": "7777",
+      "min": 1,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "local_port",
+      "label": "UDP local port",
+      "default": "0",
+      "min": 0,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "baud",
+      "label": "Baud rate",
+      "default": "115200",
+      "min": 50,
+      "max": 1000000,
+      "unit": "baud"
+    },
+    {
+      "id": "data_bits",
+      "label": "Data bits",
+      "default": "8",
+      "min": 5,
+      "max": 8,
+      "unit": ""
+    },
+    {
+      "id": "parity",
+      "label": "Parity",
+      "default": "none",
+      "type": "choice",
+      "choices": [
+        "none",
+        "even",
+        "odd"
+      ]
+    },
+    {
+      "id": "stop_bits",
+      "label": "Stop bits",
+      "default": "1",
+      "min": 1,
+      "max": 2,
+      "unit": ""
+    },
+    {
+      "id": "flow",
+      "label": "Flow control",
+      "default": "none",
+      "type": "choice",
+      "choices": [
+        "none",
+        "rtscts",
+        "xonxoff"
+      ]
+    },
+    {
+      "id": "reconnect",
+      "label": "Reconnect",
+      "default": "1",
+      "min": 0,
+      "max": 1,
+      "unit": ""
+    },
+    {
+      "id": "queue_bytes",
+      "label": "Queue capacity",
+      "default": "65536",
+      "min": 256,
+      "max": 1048576,
+      "unit": "bytes"
+    },
+    {
+      "id": "framing",
+      "label": "Packet framing",
+      "type": "choice",
+      "choices": [
+        "stream",
+        "line",
+        "slip"
+      ],
+      "default": "stream"
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Ridle_${id} ${pin:vio} ${pin:gnd} 1e12"
+    ],
+    "definitions": []
+  },
+  "runtime": {
+    "api_version": 1,
+    "engine": "native",
+    "device": "host_uart",
+    "vcc": "vio",
+    "gnd": "gnd",
+    "min_supply": 1.8,
+    "max_supply": 5.5,
+    "options": {},
+    "option_parameters": {
+      "transport": "transport",
+      "endpoint": "endpoint",
+      "address": "address",
+      "port": "port",
+      "baud": "baud",
+      "parity": "parity",
+      "flow": "flow",
+      "reconnect": "reconnect",
+      "dataBits": "data_bits",
+      "stopBits": "stop_bits",
+      "queueBytes": "queue_bytes",
+      "localPort": "local_port",
+      "framing": "framing"
+    },
+    "pins": [
+      {
+        "id": "VCC",
+        "port": "vio",
+        "drive": false
+      },
+      {
+        "id": "GND",
+        "port": "gnd",
+        "drive": false
+      },
+      {
+        "id": "TX",
+        "port": "tx",
+        "drive": true
+      },
+      {
+        "id": "RX",
+        "port": "rx",
+        "drive": false
+      },
+      {
+        "id": "RTS",
+        "port": "rts",
+        "drive": true
+      },
+      {
+        "id": "CTS",
+        "port": "cts",
+        "drive": false
+      }
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "CircuitAlive_Host:Network_UART"
+    ]
+  }
+}

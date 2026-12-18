@@ -64,8 +64,8 @@ novamente. O aviso desaparece quando o vínculo é recuperado.
 No canvas da PCB, o footprint e seus pads ficam escurecidos, sem selo adicional,
 mesmo sem seleção e com a camada de comentários oculta.
 Ao sincronizar, os trechos fisicamente conectados de trilhas, arcos e vias são
-comparados com os pinos do esquema. Se um símbolo/pino desaparecer ou o trecho
-passar a unir redes diferentes, o cobre recebe o mesmo escurecimento e trilhas
+comparados com os pinos do esquema. Se um símbolo/pino desaparecer ou uma ligação
+antiga perder seu vínculo após separar redes no esquema, o cobre recebe o mesmo escurecimento e trilhas
 e arcos exibem **MISS** na própria linha do cobre, com a orientação e o tamanho
 do texto de rede, sem caixa ou etiqueta flutuante. Apenas renomear uma rede, mantendo a ligação entre os
 mesmos pinos, não causa esse aviso. Os avisos permanecem ao salvar e reabrir,
@@ -79,6 +79,31 @@ não remove uma ligação física de cobre. Revise o roteamento e execute o DRC 
 alterar conexões ou remover componentes. A opção **Delete footprints with no symbols**
 remove os footprints sem símbolo; os bloqueios continuam sendo respeitados.
 Footprints com o atributo **Board only** conservam seus campos e suas conexões.
+
+Ao concluir uma edição de roteamento, o editor reavalia o cobre usando as posições
+atuais, sem depender de contatos antigos no cache. Reconectar uma trilha marcada
+**MISS** a pads que pertencem à mesma rede do esquema retira o aviso de todo o
+trecho fisicamente conectado, incluindo vias e ligações entre camadas por pads
+de passagem. Não é necessário alternar entre os editores para atualizar o aviso.
+O ajuste acompanha a edição no mesmo passo de desfazer/refazer. Cobre que continua
+isolado, toca um pino ausente ou conserva uma rede antiga incompatível com os
+pinos atuais permanece marcado.
+
+Uma trilha atribuída a uma rede atual e conectada a um pino dessa rede recupera
+seu estado normal mesmo quando encosta fisicamente em outra rede válida. Esse
+contato é um curto apontado pelo DRC; não apaga o vínculo da trilha com o esquema
+nem transmite **MISS** às outras redes que tocam o mesmo cobre. A revalidação
+não muda nomes de redes nem remove os contatos físicos para esconder o curto.
+
+No painel **Selection Filter**, **Missing** (**Ausentes** em português) controla a seleção dos footprints
+marcados por ausência do símbolo no esquema. Desmarque essa opção para impedir
+selecionar esses footprints e seus itens internos. Os footprints vinculados e os
+definidos como **Board only** continuam sob o filtro **Footprints**.
+Clique com o botão direito em **Ausentes** e escolha **Apenas ausentes** para
+isolar essa categoria; **Ctrl+A** seleciona todos os footprints missing visíveis
+permitidos pelos filtros de camadas e bloqueios. O estado é salvo no projeto.
+Esse filtro não inclui componentes pendentes de posicionamento nem trilhas
+marcadas **MISS**.
 
 ## Labels ligadas ao GND
 

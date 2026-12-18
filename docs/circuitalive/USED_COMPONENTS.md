@@ -21,6 +21,15 @@ Ao abrir um esquema existente, os padrões da biblioteca são usados como base.
 Labels, símbolos de
 alimentação e sondas de simulação não entram na lista.
 
+Clique com o botão direito em um tipo da lista e escolha **Localizar** (**Locate**
+em inglês) para selecionar todas as suas ocorrências na página atual e ajustar
+o zoom para mostrá-las. O destaque usa a seleção nativa do editor, com a cor
+do tema, e pode ser removido com **Esc** ou clicando em uma área vazia.
+Unidades diferentes do mesmo símbolo e componentes com valores diferentes são
+localizados juntos. Essa ação encerra a escolha de inserção; para inserir
+outra cópia, selecione novamente o tipo na lista. O menu também pode ser aberto
+pelo teclado com a tecla de menu ou **Shift+F10** sobre a linha selecionada.
+
 1. Selecione um componente na lista para ver seu símbolo na prévia superior.
 2. Clique em uma área vazia do esquema para trazer a cópia ao cursor.
 3. Posicione e clique novamente para inserir a unidade.

@@ -313,6 +313,11 @@ void INTERACTIVE_SIM_SESSION::AdvanceTo( double aTime )
     m_impl->Request( { { "op", "advance" }, { "time", aTime } } );
 }
 
+void INTERACTIVE_SIM_SESSION::SetHostPaused(bool paused)
+{
+    std::lock_guard lock(m_impl->mutex);m_impl->Request({{"op","host_pause"},{"paused",paused}});
+}
+
 void INTERACTIVE_SIM_SESSION::SetSourceValue( const std::string& aReference, double aValue,
                                             const std::vector<SIM_PARAMETER_CHANGE>& aChanges )
 {

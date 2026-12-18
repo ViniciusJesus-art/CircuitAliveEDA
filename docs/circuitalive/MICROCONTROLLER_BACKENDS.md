@@ -108,7 +108,10 @@ da família. A ponte elétrica e o protocolo do worker continuam os mesmos.
 O contrato atual aceita módulos JavaScript síncronos em QuickJS. Integrar um
 motor nativo ou um processo como QEMU/Renode exige outra integração no host e
 empacotamento para Linux/Windows; isso não é habilitado por um perfil JSON.
-STM32, ESP e novos PIC precisam dessa implementação e de testes próprios.
+O STM32 tem um núcleo experimental em `cortex-m.js`, perfis em
+`stm32-devices.js` e módulos de periféricos integrados por `stm32.js`, usando esse contrato. Veja a
+[cobertura STM32 e os limites atuais](STM32_SIMULATION.md). ESP e novos PIC
+continuam precisando de seus motores e testes próprios.
 
 ## Alimentação funcional
 
@@ -146,7 +149,8 @@ autorizar a execução. Os modelos antigos sem o parâmetro de consumo são mant
 | Fuses e boot | CKDIV8, CKOUT, RSTDISBL/PC6, WDTON, BOD, BOOTSZ/BOOTRST, leituras e locks |
 | Clocks/consumo | Frequência nominal ideal, ajuste OSCCAL linear aproximado e carga de consumo fixa configurável |
 | Programação/debug externos | ISP, alta tensão e debugWIRE não integram o motor de execução de firmware |
-| STM32/ESP e outros PIC | Motores ainda não integrados |
+| STM32 F103/F427 | Experimental: Thumb/Thumb-2, RCC/GPIO/AF, NVIC/EXTI/SysTick, timers/PWM/capture, USART/SPI/I²C, ADC/DMA, Flash/CRC/RTC/watchdogs; F427 acrescenta FP32/DSP e DAC. Ver limites por modo na matriz STM32 |
+| ESP e outros PIC | Motores ainda não integrados |
 
 O PIC16F84A mantém sua cobertura anterior; novos blocos AVR não acrescentam
 periféricos a esse PIC. Cobrir todas as funções de um chip exige validar cada
@@ -167,6 +171,7 @@ node qa/tests/cli/test_avr_serial.cjs
 node qa/tests/cli/test_avr_peripherals.cjs
 node qa/tests/cli/test_avr_decoder.cjs
 node qa/tests/cli/test_avr_timing.cjs
+node qa/tests/cli/test_stm32.cjs
 cmake --build build/circuitalive --target qa_interactive_sim
 build/circuitalive/qa/tests/spice/qa_interactive_sim --run_test=Programmable*
 ```

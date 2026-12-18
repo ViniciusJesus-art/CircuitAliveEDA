@@ -53,7 +53,7 @@ static void Check( const MEMORY_IMAGE& image )
         throw std::runtime_error( "Invalid memory image" );
 }
 void LoadMemoryImage( MEMORY_IMAGE& image, const std::filesystem::path& path, const std::string& requested,
-                      std::uint64_t address )
+                      std::uint64_t address, std::uint64_t imageBase )
 {
     Check( image );
     std::error_code error;
@@ -70,8 +70,12 @@ void LoadMemoryImage( MEMORY_IMAGE& image, const std::filesystem::path& path, co
         auto ext = path.extension().string();
         for( auto& c : ext )
             c = std::tolower( static_cast<unsigned char>( c ) );
-        format = ext == ".hex" || ext == ".ihex" ? "ihex" : ext == ".camem" ? "camem" : ext == ".bin" ? "bin" : "";
+        format = ext == ".hex" || ext == ".ihex" ? "ihex" : ext == ".camem" ? "camem"
+                 : ext == ".elf" || ext == ".axf" ? "elf" : ext == ".bin" ? "bin" : "";
     }
+    // BIN addresses may be offsets or absolute addresses. HEX/ELF carry their
+    // own absolute load addresses; the selected address remains an added offset.
+    if( imageBase && address >= imageBase ) address -= imageBase;
     auto result = image;
     auto put = [&]( std::uint64_t offset, std::uint8_t data, std::uint8_t known )
     {
@@ -122,7 +126,10 @@ void LoadMemoryImage( MEMORY_IMAGE& image, const std::filesystem::path& path, co
             if( type == 0 )
                 for( unsigned i = 0; i < count; ++i )
                 {
-                    const auto offset = base + low + i;
+                    const auto absolute = base + low + i;
+                    if( absolute < imageBase )
+                        throw std::runtime_error( "Intel HEX data lies outside the firmware Flash region" );
+                    const auto offset = absolute - imageBase;
                     if( offset >= written.size() || address > written.size() - 1 - offset )
                         throw std::runtime_error( "Intel HEX address exceeds component capacity" );
                     const auto index = address + offset;
@@ -137,15 +144,68 @@ void LoadMemoryImage( MEMORY_IMAGE& image, const std::filesystem::path& path, co
                 base = std::uint64_t( ( record[4] << 8 ) | record[5] ) << ( type == 2 ? 4 : 16 );
             else if( ( type == 3 || type == 5 ) && count == 4 && low == 0 )
             {
-            } // Entry point belongs to a future CPU engine.
+            } // Cortex-M boots from the vector table, rather than the entry record.
             else
                 throw std::runtime_error( "Unsupported or malformed Intel HEX record" );
         }
         if( !ended )
             throw std::runtime_error( "Intel HEX end record is missing" );
     }
+    else if( format == "elf" )
+    {
+        auto u16 = [&]( std::size_t offset ) -> unsigned
+        {
+            if( offset > text.size() || text.size() - offset < 2 )
+                throw std::runtime_error( "Truncated ELF header" );
+            return static_cast<unsigned char>( text[offset] )
+                   | ( unsigned( static_cast<unsigned char>( text[offset + 1] ) ) << 8 );
+        };
+        auto u32 = [&]( std::size_t offset ) -> std::uint64_t
+        {
+            return u16( offset ) | ( std::uint64_t( u16( offset + 2 ) ) << 16 );
+        };
+        if( text.size() < 52 || text.compare( 0, 4, "\177ELF" ) != 0
+            || text[4] != 1 || text[5] != 1 || text[6] != 1
+            || u16( 16 ) != 2 || u16( 18 ) != 40 || u32( 20 ) != 1 || u16( 40 ) != 52 )
+            throw std::runtime_error( "Firmware requires a little-endian ARM ELF32 executable" );
+        const auto headers = u32( 28 );
+        const auto stride = u16( 42 ), count = u16( 44 );
+        if( stride != 32 || !count || headers > text.size()
+            || count > ( text.size() - headers ) / stride )
+            throw std::runtime_error( "Invalid ELF program header table" );
+        std::vector<bool> written( image.data.size(), false );
+        bool loaded = false;
+        for( unsigned i = 0; i < count; ++i )
+        {
+            const auto header = headers + i * stride;
+            if( u32( header ) != 1 ) continue; // Only PT_LOAD is part of the image.
+            const auto offset = u32( header + 4 ), physical = u32( header + 12 );
+            const auto bytes = u32( header + 16 ), memory = u32( header + 20 );
+            if( bytes > memory || offset > text.size() || bytes > text.size() - offset )
+                throw std::runtime_error( "Invalid ELF load segment" );
+            if( !bytes ) continue; // .bss belongs to SRAM and is initialized by startup.
+            if( physical < imageBase )
+                throw std::runtime_error( "ELF load segment lies outside the firmware Flash region" );
+            const auto start = physical - imageBase;
+            if( address > written.size() || start > written.size() - address
+                || bytes > written.size() - address - start )
+                throw std::runtime_error( "ELF load segment exceeds component Flash capacity" );
+            // Use p_paddr (LMA), so startup can copy .data from Flash to its SRAM VMA.
+            for( std::size_t j = 0; j < bytes; ++j )
+            {
+                const auto index = address + start + j;
+                const auto value = static_cast<std::uint8_t>( text[offset + j] );
+                if( written[index] && result.data[index] != value )
+                    throw std::runtime_error( "Conflicting ELF load segments" );
+                put( start + j, value, 255 );
+                written[index] = true;
+            }
+            loaded = true;
+        }
+        if( !loaded ) throw std::runtime_error( "ELF firmware contains no loadable Flash data" );
+    }
     else
-        throw std::runtime_error( "Choose BIN, Intel HEX or CircuitAlive memory snapshot format" );
+        throw std::runtime_error( "Choose BIN, Intel HEX, ARM ELF or CircuitAlive memory snapshot format" );
     image = std::move( result );
 }
 void SaveMemoryImage( const MEMORY_IMAGE& image, const std::filesystem::path& path, const std::string& format )

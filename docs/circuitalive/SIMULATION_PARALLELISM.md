@@ -72,8 +72,10 @@ dos transientes numéricos. Mantêm-se a seleção de canais e o limite de cada 
 a união intermediária tem no máximo workers × capacidade local de timestamps.
 Os buffers de longo prazo do osciloscópio continuam com seus limites anteriores.
 
-O protocolo IPC passa para a versão 4 para exigir suporte à barreira analógica.
-O contrato JavaScript dos backends continua na versão 1. Aplicativo e worker devem
+O protocolo IPC passou para a versão 4 para exigir suporte à barreira analógica;
+a versão 5 acrescentou pull-down dos GPIOs STM32. A versão atual é 6, com
+saídas analógicas normalizadas para DAC e ponte nativa de pinos versão 2.
+O contrato JavaScript dos backends continua na versão 1. Aplicativo, worker e módulo ngspice devem
 ser atualizados juntos e o aplicativo precisa ser reiniciado.
 
 O pacing preserva até 100 ms de atraso ocasional para recuperação por lotes

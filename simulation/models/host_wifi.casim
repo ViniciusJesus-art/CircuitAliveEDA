@@ -1,0 +1,109 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "host_wifi",
+  "name": "Host virtual Wi-Fi (MCU backend pending)",
+  "description": "Virtual Wi-Fi link settings without RF simulation. Requires a real ESP8266/ESP32 CPU, radio-peripheral and firmware integration backend, which is not included yet. A TCP socket or TAP interface alone does not implement an ESP Wi-Fi peripheral.",
+  "license": "GPL-3.0-or-later",
+  "category": "Host Interfaces",
+  "family": "Host Bridge",
+  "simulation_only": true,
+  "pins": [
+    {
+      "id": "vio",
+      "label": "VIO",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "2"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "ssid",
+      "label": "Virtual SSID",
+      "default": "CircuitAlive",
+      "type": "text"
+    },
+    {
+      "id": "mode",
+      "label": "Wi-Fi mode",
+      "default": "station",
+      "type": "choice",
+      "choices": [
+        "station",
+        "access-point"
+      ]
+    },
+    {
+      "id": "rssi",
+      "label": "Signal strength",
+      "default": "-45",
+      "min": -120,
+      "max": 0,
+      "unit": "dBm"
+    },
+    {
+      "id": "latency_ms",
+      "label": "Link latency",
+      "default": "0",
+      "min": 0,
+      "max": 10000,
+      "unit": "ms"
+    },
+    {
+      "id": "loss_percent",
+      "label": "Packet loss",
+      "default": "0",
+      "min": 0,
+      "max": 100,
+      "unit": "%"
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Ridle_${id} ${pin:vio} ${pin:gnd} 1e12"
+    ],
+    "definitions": []
+  },
+  "runtime": {
+    "api_version": 1,
+    "engine": "native",
+    "device": "host_wifi",
+    "vcc": "vio",
+    "gnd": "gnd",
+    "min_supply": 1.8,
+    "max_supply": 5.5,
+    "options": {
+      "transport": "wifi"
+    },
+    "option_parameters": {
+      "ssid": "ssid",
+      "mode": "mode",
+      "rssi": "rssi",
+      "latencyMs": "latency_ms",
+      "lossPercent": "loss_percent"
+    },
+    "pins": [
+      {
+        "id": "VCC",
+        "port": "vio",
+        "drive": false
+      },
+      {
+        "id": "GND",
+        "port": "gnd",
+        "drive": false
+      }
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "CircuitAlive_Host:WiFi"
+    ]
+  }
+}

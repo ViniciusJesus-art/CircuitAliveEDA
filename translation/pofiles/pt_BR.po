@@ -84675,3 +84675,327 @@ msgstr "Configurações padrão gravadas no arquivo do modelo."
 
 msgid "Default values apply to the selected symbol. Parameter definitions and the block diagram are shared."
 msgstr "Os valores padrão se aplicam ao símbolo selecionado. As definições dos parâmetros e o diagrama em blocos são compartilhados."
+
+#: eeschema/widgets/used_symbols.cpp
+msgid "Locate"
+msgstr "Localizar"
+
+#: pcbnew/widgets/panel_selection_filter.cpp
+msgid "Missing"
+msgstr "Ausentes"
+
+#: pcbnew/widgets/panel_selection_filter.cpp
+msgid "Footprints whose schematic symbol was removed"
+msgstr "Footprints cujo símbolo foi removido do esquema"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Host Interfaces"
+msgstr "Interfaces do computador"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Place Host UART"
+msgstr "Inserir UART do computador"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Place Host TCP / UDP"
+msgstr "Inserir TCP / UDP do computador"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Place Host USB"
+msgstr "Inserir USB do computador"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Place virtual Wi-Fi"
+msgstr "Inserir Wi-Fi virtual"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Connection state"
+msgstr "Estado da conexão"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Host endpoint"
+msgstr "Interface do computador"
+
+#: eeschema/circuitalive/host_bridge
+msgid "TX / RX bytes"
+msgstr "Bytes TX / RX"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Communication errors"
+msgstr "Erros de comunicação"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Last TX / RX (hex)"
+msgstr "Últimos TX / RX (hex)"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Transport"
+msgstr "Transporte"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Host transport"
+msgstr "Transporte no computador"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Serial port / device"
+msgstr "Porta serial / dispositivo"
+
+#: eeschema/circuitalive/host_bridge
+msgid "IPv4 address"
+msgstr "Endereço IPv4"
+
+#: eeschema/circuitalive/host_bridge
+msgid "TCP / UDP port"
+msgstr "Porta TCP / UDP"
+
+#: eeschema/circuitalive/host_bridge
+msgid "UDP local port"
+msgstr "Porta UDP local"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Data bits"
+msgstr "Bits de dados"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Parity"
+msgstr "Paridade"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Stop bits"
+msgstr "Bits de parada"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Flow control"
+msgstr "Controle de fluxo"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Reconnect"
+msgstr "Reconectar"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Queue capacity"
+msgstr "Capacidade da fila"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Packet framing"
+msgstr "Enquadramento de pacotes"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Virtual SSID"
+msgstr "SSID virtual"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Wi-Fi mode"
+msgstr "Modo Wi-Fi"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Signal strength"
+msgstr "Intensidade do sinal"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Link latency"
+msgstr "Latência do enlace"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Packet loss"
+msgstr "Perda de pacotes"
+
+#: eeschema/circuitalive/host_bridge
+msgid "USB vendor ID"
+msgstr "ID do fabricante USB"
+
+#: eeschema/circuitalive/host_bridge
+msgid "USB product ID"
+msgstr "ID do produto USB"
+
+#: eeschema/circuitalive/host_bridge
+msgid "connected"
+msgstr "conectado"
+
+#: eeschema/circuitalive/host_bridge
+msgid "connecting"
+msgstr "conectando"
+
+#: eeschema/circuitalive/host_bridge
+msgid "opening"
+msgstr "abrindo"
+
+#: eeschema/circuitalive/host_bridge
+msgid "listening"
+msgstr "aguardando conexão"
+
+#: eeschema/circuitalive/host_bridge
+msgid "retrying"
+msgstr "tentando novamente"
+
+#: eeschema/circuitalive/host_bridge
+msgid "disconnected"
+msgstr "desconectado"
+
+#: eeschema/circuitalive/host_bridge
+msgid "unavailable"
+msgstr "indisponível"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Click to place the Host Interface. Esc cancels."
+msgstr "Clique para inserir a interface do computador. Esc cancela."
+
+#: eeschema/circuitalive/host_bridge
+msgid "Place Host Interface"
+msgstr "Inserir interface do computador"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Configure each interface through Simulation model. TX connects to circuit RX. Pause buffers external input; Stop closes connections. USB and Wi-Fi require additional controller/driver backends."
+msgstr "Configure cada interface em Modelo de simulação. TX conecta ao RX do circuito. Pausar mantém as entradas externas em fila; Parar fecha as conexões. USB e Wi-Fi precisam de backends adicionais de controlador/driver."
+
+#: eeschema/circuitalive/host_bridge
+msgid "Receive queue overflow"
+msgstr "Fila de recepção cheia"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Transmit queue overflow"
+msgstr "Fila de transmissão cheia"
+
+#: eeschema/circuitalive/host_bridge
+msgid "USB requires a firmware controller bridge and a Raw Gadget/GadgetFS or Windows UDE driver backend"
+msgstr "USB requer integração com o controlador do firmware e um backend Raw Gadget/GadgetFS ou driver UDE do Windows"
+
+#: eeschema/circuitalive/host_bridge
+msgid "No registered backend for this transport"
+msgstr "Nenhum backend registrado para este transporte"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Virtual COM creation requires an installed virtual serial driver; select its CircuitAlive COM endpoint"
+msgstr "A criação de portas COM virtuais requer um driver serial virtual instalado; selecione a porta COM que será usada pelo CircuitAlive"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Cannot open serial port (missing, busy or access denied)"
+msgstr "Não foi possível abrir a porta serial (ausente, ocupada ou sem permissão)"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Cannot open COM port (missing, busy or access denied)"
+msgstr "Não foi possível abrir a porta COM (ausente, ocupada ou sem permissão)"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Socket peer disconnected"
+msgstr "O outro lado do socket desconectou"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Socket connection refused"
+msgstr "Conexão de socket recusada"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Host UART"
+msgstr "UART do computador"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Host TCP / UDP over UART"
+msgstr "TCP / UDP do computador por UART"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Host USB (controller backend pending)"
+msgstr "USB do computador (backend do controlador pendente)"
+
+#: eeschema/circuitalive/host_bridge
+msgid "Host virtual Wi-Fi (MCU backend pending)"
+msgstr "Wi-Fi virtual do computador (backend da MCU pendente)"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Queued TX / RX"
+msgstr "Fila TX / RX"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Real-time lag (ms)"
+msgstr "Atraso em tempo real (ms)"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Dropped / framing errors"
+msgstr "Descartes / erros de enquadramento"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Host Bridge"
+msgstr "Ponte com o computador"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Wi-Fi requires an emulated MCU and radio backend; Ethernet alone does not emulate Wi-Fi"
+msgstr "Wi-Fi requer uma MCU emulada e um backend de rádio; Ethernet por si só não emula Wi-Fi"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "UART packet overflow"
+msgstr "Pacote UART excedeu a capacidade"
+
+#: eeschema/sim/host_bridge_uart.cpp
+msgid "Invalid SLIP escape"
+msgstr "Escape SLIP inválido"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "SLIP receive packet exceeds queue capacity"
+msgstr "Pacote SLIP recebido excedeu a capacidade da fila"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Serial/TAP device disconnected"
+msgstr "Dispositivo serial/TAP desconectado"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Cannot open /dev/net/tun"
+msgstr "Não foi possível abrir /dev/net/tun"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Cannot attach TAP (preconfigure interface ownership/permissions)"
+msgstr "Não foi possível conectar a interface TAP (configure previamente o proprietário e as permissões)"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Cannot bind host socket"
+msgstr "Não foi possível associar o socket do computador"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Cannot listen on host socket"
+msgstr "Não foi possível iniciar a escuta no socket do computador"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Serial baud rate is not supported by this backend"
+msgstr "Este backend não suporta a taxa serial selecionada"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Host Bridge requires a numeric IPv4 address"
+msgstr "A Host Bridge requer um endereço IPv4 numérico"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Select a host device/interface"
+msgstr "Selecione um dispositivo ou interface do computador"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "TAP/TUN requires a separate Windows network backend"
+msgstr "TAP/TUN requer um backend de rede específico para Windows"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Invalid Host Bridge configuration"
+msgstr "Configuração inválida da Host Bridge"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "COM device disconnected"
+msgstr "Dispositivo COM desconectado"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Socket receive failed"
+msgstr "Falha na recepção pelo socket"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Socket send failed"
+msgstr "Falha na transmissão pelo socket"
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Bidirectional UART to a host PTY, existing serial/COM port or socket. TX drives the circuit RX; circuit TX connects to RX. Active-low RTS/CTS. External I/O uses bounded queues and real-time pacing; Pause buffers input and Stop closes resources. Windows virtual COM ports require a separately installed driver pair."
+msgstr "UART bidirecional para um PTY, porta serial/COM existente ou socket do computador. TX dirige o RX do circuito; TX do circuito conecta ao RX. RTS/CTS ativos em LOW. A comunicação externa usa filas limitadas e sincronização com o tempo real; Pausar mantém a entrada em fila e Parar fecha os recursos. No Windows, portas COM virtuais exigem um par de portas instalado por driver separado."
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Transparent UART byte stream to TCP client/server or UDP. An external browser can reach a firmware HTTP parser through a listening TCP socket. The operating system owns TCP/IP; this adapter does not emulate Ethernet or Wi-Fi peripherals. Use a future frame/TAP adapter for firmware-owned IP stacks. SLIP framing with a preconfigured Linux TUN transports firmware IP packets; TAP transports Ethernet frames. These modes preserve a firmware-owned network stack and require host routing/permissions to be configured separately."
+msgstr "Encaminha uma UART simulada a TCP/UDP do computador. O sistema operacional executa TCP/IP no modo socket; o firmware pode executar HTTP, MQTT ou outros protocolos sobre os bytes seriais. TUN/TAP com SLIP encaminha pacotes para uma pilha IP/Ethernet implementada pelo firmware. Isso não emula um controlador Ethernet ou Wi-Fi."
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "USB host attachment contract with VBUS, GND and data pins. OS enumeration is unavailable until a firmware USB controller and a Raw Gadget/GadgetFS or Windows UDE backend are connected. This component never substitutes a UART port for USB."
+msgstr "Interface USB de preparação com VBUS, GND, D+ e D−. Ainda exige um controlador USB de MCU emulado e um backend Linux Raw Gadget/GadgetFS ou driver Windows UDE. VID/PID são metadados; este componente ainda não enumera um dispositivo USB no sistema operacional."
+
+#: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
+msgid "Virtual Wi-Fi link settings without RF simulation. Requires a real ESP8266/ESP32 CPU, radio-peripheral and firmware integration backend, which is not included yet. A TCP socket or TAP interface alone does not implement an ESP Wi-Fi peripheral."
+msgstr "Interface de preparação para Wi-Fi virtual sem simulação de RF. SSID, modo Station/AP, RSSI, latência e perda são metadados para um backend futuro. Executar firmware Wi-Fi real ainda exige emulação da CPU, ROM, registradores do rádio e interrupções do ESP8266/ESP32. Um socket ou uma conexão Ethernet não substitui esse periférico."

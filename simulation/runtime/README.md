@@ -8,7 +8,7 @@ implement that device's instruction set or peripherals.
 
 ```javascript
 globalThis.createDevice = function(config) {
-  // config: id, device, clockHz, firmware byte array, eeprom byte array,
+  // config: id, device, clockHz, firmware Uint8Array, eeprom Uint8Array,
   // options object, pins array, quantumSeconds.
   return {
     reset: function() {},
@@ -25,7 +25,9 @@ globalThis.createDevice = function(config) {
 ```
 
 Drive values are `0` = high impedance, `1` = drive LOW, `2` = drive HIGH,
-`3` = weak pull-up. The electrical bridge determines voltages and resistances;
+`3` = weak pull-up, `4` = weak pull-down, `5` = analog output with an additional
+`level` between 0 and 1 (relative to GND/VCC). Analog output uses a functional
+1 kOhm Thevenin source; external loading is resolved by the circuit. The electrical bridge determines voltages and resistances;
 the firmware backend does not force an input pin to zero volts. Every returned
 pin must be in the descriptor's `pins` array. Timestamps must be finite,
 monotonic and inside the confirmed window. `nextEventTime` must be strictly
@@ -59,7 +61,7 @@ The editor can also run compiler-certified independent analog domains in separat
 persistent solver processes. Shared grounded ideal DC sources are replicated and
 their observed currents are added; coupled components stay together. Every domain
 must reach the editor's common barrier before a snapshot is published. This does
-not change the JavaScript backend contract. The process IPC protocol is version 4
+not change the JavaScript backend contract. The process IPC protocol is version 6
 and requires the application and solver worker to be updated together. See
 `docs/circuitalive/SIMULATION_PARALLELISM.md` for decomposition and history semantics.
 
@@ -203,6 +205,45 @@ transitions retain their own breakpoints. Throughput depends on the clock,
 circuit and host computer; the displayed actual speed exposes any shortfall.
 The editor processes Pause/Stop between bounded batches.
 
+## Experimental STM32 backend
+
+Load these modules in order: `mcu-serial.js`, `cortex-m.js`, `stm32-devices.js`,
+`stm32-serial.js`, `stm32-analog-dma.js`, `stm32-timers.js`, `stm32-system.js`,
+`stm32.js`. They use the same per-instance runtime/electrical contract as AVR,
+with separate ARM instruction execution and F1/F4 register maps. Exact initial
+targets are F103C8/CB/R8/RB and F427VG/VI/ZG/ZI. The loader accepts ARM ELF32,
+absolute HEX and BIN at the descriptor's `firmware_base`.
+
+Coverage includes RCC/GPIO/AF, NVIC/EXTI/SysTick, timers/PWM/capture, asynchronous
+USART with RTS/CTS, SPI, 7-bit I2C, ADC/DMA, Flash program/erase, CRC, RTC and watchdogs.
+F427 also provides FP32/DSP instructions, backup SRAM and two DAC outputs. Coverage varies by mode;
+USB/CAN/Ethernet and other advanced blocks remain absent. `clockHz` is the HSE
+oscillator; firmware configures system/APB clocks. Instruction costs, clock startup
+and analog peripherals are functional approximations, without native ARM acceleration.
+
+Weak pull-downs use drive 4 and 30 kOhm to GND. Analog outputs use drive 5 with
+`level`. IPC version 6 and native pin backend version 2 require the application,
+worker and ngspice module to be deployed together. See the
+[STM32 coverage matrix](../../docs/circuitalive/STM32_SIMULATION.md) and
+`CircuitAliveSTM32.capabilities` for implemented modes, limitations and extension rules.
+
+## Host interfaces
+
+Native `host_uart` models encode/decode electrical UART signals and consume the
+central C++ Host Bridge, independently of the MCU implementation. JavaScript
+models retain their isolated execution contract and receive no OS APIs. Linux PTYs,
+existing serial/COM ports, TCP/UDP and Linux TUN/TAP are backend transports. Queues
+are bounded, external I/O is asynchronous, and only accepted electrical points
+consume input. Pause keeps endpoints open; Stop releases resources. New host models
+are simulation-only and embedded symbols are excluded from BOM/PCB/placement files.
+
+The Host Interfaces instrument tab inserts symbols and monitors endpoints, states,
+traffic, queues, errors and real-time lag. USB/Wi-Fi symbols expose future settings
+and explicitly report unavailable controller/driver backends. They do not currently
+enumerate USB devices or run ESP Wi-Fi firmware. See the
+[Host Bridge architecture and coverage](../../docs/circuitalive/HOST_BRIDGE.md)
+and the [firmware-generated HTTP example](../../qa/data/simulation/host_bridge/README.md).
+
 ## Included PIC16 backend
 
 `pic16.js` independently interprets the PIC16F84A's 14-bit instructions, banked
@@ -231,6 +272,6 @@ CMake links the interpreter statically into `circuitalive-sim-worker` on Linux a
 Windows. The installed `share/circuitalive/runtime` directory supplies all JS
 modules and documentation; models refer to it by relative paths. No Node.js,
 Python, compiler, package manager or external emulator is needed by the runtime.
-Release packaging checks these files and licenses, then runs AVR and PIC firmware
+Release packaging checks these files and licenses, then runs AVR, PIC and STM32 firmware
 against the relocated worker. Developer scripts and release validation may use
 Python, which is separate from a user's simulation requirements.

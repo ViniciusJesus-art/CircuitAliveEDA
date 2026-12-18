@@ -9,7 +9,26 @@ namespace CIRCUITALIVE::PROTOCOL
 {
 using JSON = nlohmann::json;
 constexpr std::size_t MAX_MESSAGE = 8 * 1024 * 1024;
-constexpr int VERSION = 4;
+constexpr int VERSION = 6;
+
+inline std::string SerializeImage( const std::vector<std::uint8_t>& bytes )
+{
+    // Flash images are capacity-sized. Sending erased padding as hex makes two
+    // ordinary 2 MiB F427s exceed the IPC frame limit before any firmware runs.
+    auto end = bytes.size();
+    while( end && bytes[end-1] == 255 ) --end;
+    return MemoryHex( std::vector<std::uint8_t>( bytes.begin(), bytes.begin() + end ) );
+}
+
+inline std::vector<std::uint8_t> DeserializeImage( const JSON& json, const char* name )
+{
+    auto bytes = MemoryUnhex( json.at( name ) );
+    const auto size = json.at( std::string( name ) + "_size" ).get<std::size_t>();
+    if( size > MAX_MEMORY_BYTES || bytes.size() > size )
+        throw std::runtime_error( "Invalid programmable image capacity" );
+    bytes.resize( size, 255 );
+    return bytes;
+}
 
 inline JSON SerializeProgrammableDevice( const PROGRAMMABLE_DEVICE_CONFIG& config )
 {
@@ -19,7 +38,8 @@ inline JSON SerializeProgrammableDevice( const PROGRAMMABLE_DEVICE_CONFIG& confi
             {"low",p.lowSource},{"pullup",p.pullupSource},{"driver_slot",p.driverSlot}});
     return {{"id",config.id},{"engine",config.engine},{"device",config.device},
         {"source",config.source},{"clock_hz",config.clockHz},{"quantum",config.quantumSeconds},
-        {"firmware",MemoryHex(config.firmware)},{"eeprom",MemoryHex(config.eeprom)},
+        {"firmware",SerializeImage(config.firmware)},{"firmware_size",config.firmware.size()},
+        {"eeprom",SerializeImage(config.eeprom)},{"eeprom_size",config.eeprom.size()},
         {"options",config.optionsJson},{"pins",config.pins},{"bindings",bindings},
         {"autonomous_window",config.autonomousWindowSeconds}};
 }
@@ -30,7 +50,7 @@ inline PROGRAMMABLE_DEVICE_CONFIG DeserializeProgrammableDevice( const JSON& jso
     config.id=json.at("id");config.engine=json.at("engine");config.device=json.at("device");
     config.source=json.at("source");config.clockHz=json.at("clock_hz");config.quantumSeconds=json.at("quantum");
     config.autonomousWindowSeconds=json.value("autonomous_window",0.0);
-    config.firmware=MemoryUnhex(json.at("firmware"));config.eeprom=MemoryUnhex(json.at("eeprom"));
+    config.firmware=DeserializeImage(json,"firmware");config.eeprom=DeserializeImage(json,"eeprom");
     config.optionsJson=json.at("options");config.pins=json.at("pins").get<std::vector<std::string>>();
     for( const auto& p : json.at("bindings") )
         config.bindings.push_back({p.at("id"),p.at("signal"),p.at("high"),p.at("low"),p.at("pullup"),p.value("driver_slot",-1)});

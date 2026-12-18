@@ -33,9 +33,16 @@ PANEL_SELECTION_FILTER::PANEL_SELECTION_FILTER( wxWindow* aParent ) :
         m_frame( dynamic_cast<PCB_BASE_EDIT_FRAME*>( aParent ) ),
         m_onlyCheckbox( nullptr )
 {
+    m_cbMissingFootprints = new wxCheckBox( this, wxID_ANY, _( "Missing" ) );
+    m_cbMissingFootprints->SetToolTip( _( "Footprints whose schematic symbol was removed" ) );
+    static_cast<wxGridBagSizer*>( GetSizer() )->Add( m_cbMissingFootprints,
+            wxGBPosition( 6, 1 ), wxGBSpan( 1, 1 ), wxBOTTOM | wxLEFT | wxRIGHT, 5 );
+    m_cbMissingFootprints->Bind( wxEVT_CHECKBOX, &PANEL_SELECTION_FILTER::OnFilterChanged, this );
+
     wxFont font = KIUI::GetInfoFont( this );
     m_cbLockedItems->SetFont( font );
     m_cbFootprints->SetFont( font );
+    m_cbMissingFootprints->SetFont( font );
     m_cbText->SetFont( font );
     m_cbTracks->SetFont( font );
     m_cbVias->SetFont( font );
@@ -58,6 +65,7 @@ PANEL_SELECTION_FILTER::PANEL_SELECTION_FILTER( wxWindow* aParent ) :
     SetCheckboxesFromFilter( opts );
 
     m_cbFootprints->Bind( wxEVT_RIGHT_DOWN, &PANEL_SELECTION_FILTER::onRightClick, this );
+    m_cbMissingFootprints->Bind( wxEVT_RIGHT_DOWN, &PANEL_SELECTION_FILTER::onRightClick, this );
     m_cbText->Bind( wxEVT_RIGHT_DOWN, &PANEL_SELECTION_FILTER::onRightClick, this );
     m_cbTracks->Bind( wxEVT_RIGHT_DOWN, &PANEL_SELECTION_FILTER::onRightClick, this );
     m_cbVias->Bind( wxEVT_RIGHT_DOWN, &PANEL_SELECTION_FILTER::onRightClick, this );
@@ -102,6 +110,7 @@ void PANEL_SELECTION_FILTER::SetCheckboxesFromFilter( PCB_SELECTION_FILTER_OPTIO
 
     m_cbLockedItems->SetValue( aOptions.lockedItems );
     m_cbFootprints->SetValue( aOptions.footprints );
+    m_cbMissingFootprints->SetValue( aOptions.missingFootprints );
     m_cbText->SetValue( aOptions.text );
     m_cbTracks->SetValue( aOptions.tracks );
     m_cbVias->SetValue( aOptions.vias );
@@ -126,6 +135,7 @@ void PANEL_SELECTION_FILTER::OnFilterChanged( wxCommandEvent& aEvent )
         bool newState = m_cbAllItems->GetValue();
 
         m_cbFootprints->SetValue( newState );
+        m_cbMissingFootprints->SetValue( newState );
         m_cbText->SetValue( newState );
         m_cbTracks->SetValue( newState );
         m_cbVias->SetValue( newState );
@@ -150,6 +160,7 @@ bool PANEL_SELECTION_FILTER::setFilterFromCheckboxes( PCB_SELECTION_FILTER_OPTIO
 {
     aOptions.lockedItems = m_cbLockedItems->GetValue();
     aOptions.footprints  = m_cbFootprints->GetValue();
+    aOptions.missingFootprints = m_cbMissingFootprints->GetValue();
     aOptions.text        = m_cbText->GetValue();
     aOptions.tracks      = m_cbTracks->GetValue();
     aOptions.vias        = m_cbVias->GetValue();
@@ -194,6 +205,7 @@ void PANEL_SELECTION_FILTER::onPopupSelection( wxCommandEvent& aEvent )
 
     m_cbAllItems->SetValue( false );
     m_cbFootprints->SetValue( false );
+    m_cbMissingFootprints->SetValue( false );
     m_cbText->SetValue( false );
     m_cbTracks->SetValue( false );
     m_cbVias->SetValue( false );
@@ -219,6 +231,8 @@ void PANEL_SELECTION_FILTER::OnLanguageChanged( wxCommandEvent& aEvent )
     m_cbLockedItems->SetLabel( _( "Locked items" ) );
     m_cbLockedItems->SetToolTip( _( "Allow selection of locked items" ) );
     m_cbFootprints->SetLabel( _( "Footprints" ) );
+    m_cbMissingFootprints->SetLabel( _( "Missing" ) );
+    m_cbMissingFootprints->SetToolTip( _( "Footprints whose schematic symbol was removed" ) );
     m_cbText->SetLabel( _( "Text" ) );
     m_cbTracks->SetLabel( _( "Tracks" ) );
     m_cbVias->SetLabel( _( "Vias" ) );
@@ -330,6 +344,9 @@ void PANEL_SELECTION_FILTER::OnFlashEvent( PCB_SELECTION_FILTER_EVENT& aEvent )
 
     if( aOptions.footprints )
         flashCheckbox( m_cbFootprints );
+
+    if( aOptions.missingFootprints )
+        flashCheckbox( m_cbMissingFootprints );
 
     if( aOptions.text )
         flashCheckbox( m_cbText );

@@ -54,7 +54,9 @@ enum class PROGRAMMABLE_DRIVE : int
     HIGH_IMPEDANCE = 0,
     LOW = 1,
     HIGH = 2,
-    PULL_UP = 3
+    PULL_UP = 3,
+    PULL_DOWN = 4,
+    ANALOG = 5
 };
 
 /** A pin drive transition, stamped in seconds of simulated time. */
@@ -64,6 +66,7 @@ struct PROGRAMMABLE_PIN_STATE
     std::string pin;
     PROGRAMMABLE_DRIVE drive = PROGRAMMABLE_DRIVE::HIGH_IMPEDANCE;
     double time = 0.0;
+    double level = 0.0; // ANALOG: normalized output between GND (0) and VCC (1).
 };
 
 } // namespace CIRCUITALIVE

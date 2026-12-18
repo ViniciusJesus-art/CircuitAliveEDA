@@ -1,0 +1,105 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "host_usb",
+  "name": "Host USB (controller backend pending)",
+  "description": "USB host attachment contract with VBUS, GND and data pins. OS enumeration is unavailable until a firmware USB controller and a Raw Gadget/GadgetFS or Windows UDE backend are connected. This component never substitutes a UART port for USB.",
+  "license": "GPL-3.0-or-later",
+  "category": "Host Interfaces",
+  "family": "Host Bridge",
+  "simulation_only": true,
+  "pins": [
+    {
+      "id": "vbus",
+      "label": "VBUS",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "2"
+    },
+    {
+      "id": "dp",
+      "label": "D+",
+      "role": "bidirectional",
+      "default_pin": "3"
+    },
+    {
+      "id": "dm",
+      "label": "D-",
+      "role": "bidirectional",
+      "default_pin": "4"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "vid",
+      "label": "USB vendor ID",
+      "default": "4617",
+      "min": 0,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "pid",
+      "label": "USB product ID",
+      "default": "1",
+      "min": 0,
+      "max": 65535,
+      "unit": ""
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Ridle_${id} ${pin:vbus} ${pin:gnd} 1e12",
+      "Vbus_${id} ${pin:vbus} ${pin:gnd} 5"
+    ],
+    "definitions": []
+  },
+  "runtime": {
+    "api_version": 1,
+    "engine": "native",
+    "device": "host_usb",
+    "vcc": "vbus",
+    "gnd": "gnd",
+    "min_supply": 1.8,
+    "max_supply": 5.5,
+    "options": {
+      "transport": "usb"
+    },
+    "option_parameters": {
+      "vid": "vid",
+      "pid": "pid"
+    },
+    "pins": [
+      {
+        "id": "VCC",
+        "port": "vbus",
+        "drive": false
+      },
+      {
+        "id": "GND",
+        "port": "gnd",
+        "drive": false
+      },
+      {
+        "id": "DP",
+        "port": "dp",
+        "drive": false
+      },
+      {
+        "id": "DM",
+        "port": "dm",
+        "drive": false
+      }
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "CircuitAlive_Host:USB"
+    ]
+  }
+}

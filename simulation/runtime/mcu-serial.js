@@ -13,9 +13,9 @@
       this.clock=!!config.cpol;
       if(config.master)this.env.drive(this.pins.sck,this.clock?2:1,time);
     }
-    bit(index) { return (this.tx>>(this.config.lsbFirst?index:7-index))&1; }
+    bit(index) { return (this.tx>>(this.config.lsbFirst?index:(this.config.bits||8)-1-index))&1; }
     output(index,time,pin) { this.env.drive(pin,this.bit(index)?2:1,time); }
-    receive(pin,index) { if(this.env.read(pin))this.rx|=1<<(this.config.lsbFirst?index:7-index); }
+    receive(pin,index) { if(this.env.read(pin))this.rx|=1<<(this.config.lsbFirst?index:(this.config.bits||8)-1-index); }
     start(value,time) {
       this.tx=value;this.rx=0;this.bits=0;
       if(!this.config.master) {
@@ -33,9 +33,9 @@
         this.env.drive(this.pins.sck,this.clock?2:1,when);
         if(leading===!this.config.cpha)this.receive(this.pins.miso,index);
         else if(this.config.cpha)this.output(index,when,this.pins.mosi);
-        else if(index<7)this.output(index+1,when,this.pins.mosi);
+        else if(index<(this.config.bits||8)-1)this.output(index+1,when,this.pins.mosi);
         this.edge++;this.next+=this.config.halfPeriod;
-        if(this.edge===16) {
+        if(this.edge===2*(this.config.bits||8)) {
           this.busy=false;this.next=Infinity;this.env.complete(this.rx,when);
         }
       }
@@ -58,7 +58,7 @@
       if(leading||this.bits)this.busy=true;
       if(leading===!this.config.cpha) {
         this.receive(this.pins.mosi,this.bits++);
-        if(this.bits===8) {
+        if(this.bits===(this.config.bits||8)) {
           const value=this.rx;this.bits=0;this.rx=0;this.busy=false;
           this.env.complete(value,time);
         }

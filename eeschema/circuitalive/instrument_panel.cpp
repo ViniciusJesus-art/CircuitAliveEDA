@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 CircuitAliveEDA contributors. SPDX-License-Identifier: GPL-3.0-or-later */
 #include "instrument_panel.h"
 #include "choice_controls.h"
+#include "model_i18n.h"
 #include <eeschema_settings.h>
 #include <paths.h>
 #include <pgm_base.h>
@@ -17,11 +18,13 @@
 #include <wx/tglbtn.h>
 #include <wx/tooltip.h>
 #include <algorithm>
+#include <nlohmann/json.hpp>
 
 namespace CIRCUITALIVE
 {
 INSTRUMENT_PANEL::INSTRUMENT_PANEL( wxWindow* parent, std::function<void( PROBE_KIND )> choose,
-        std::function<void( double )> speed, std::function<void()> step ) : wxPanel( parent )
+        std::function<void( double )> speed, std::function<void()> step,
+        std::function<void(const std::string&)> host ) : wxPanel( parent )
 {
     auto* layout = new wxBoxSizer( wxVERTICAL );
     auto* time = new wxBoxSizer( wxHORIZONTAL );
@@ -134,10 +137,22 @@ INSTRUMENT_PANEL::INSTRUMENT_PANEL( wxWindow* parent, std::function<void( PROBE_
     scope->Add( m_scope, 1, wxEXPAND );
     m_scopePage->SetSizer( scope );
     m_tabs->AddPage( m_scopePage, _( "Oscilloscope" ) );
+    auto* hosts=new wxPanel(m_tabs);auto* hostLayout=new wxBoxSizer(wxVERTICAL);
+    for(const auto& [id,buttonLabel]:{std::pair{"host_uart",_("Place Host UART")},
+        {"host_network_uart",_("Place Host TCP / UDP")},{"host_usb",_("Place Host USB")},{"host_wifi",_("Place virtual Wi-Fi")}}){
+        auto* button=new wxButton(hosts,wxID_ANY,buttonLabel);hostLayout->Add(button,0,wxEXPAND|wxALL,4);button->Enable(bool(host));
+        button->Bind(wxEVT_BUTTON,[host,id](wxCommandEvent&){if(host)host(id);});
+    }
+    auto* hostHelp=new wxStaticText(hosts,wxID_ANY,_("Configure each interface through Simulation model. TX connects to circuit RX. Pause buffers external input; Stop closes connections. USB and Wi-Fi require additional controller/driver backends."));
+    hostHelp->Wrap(300);hostLayout->Add(hostHelp,0,wxEXPAND|wxALL,6);
+    m_hosts=new wxListCtrl(hosts,wxID_ANY,wxDefaultPosition,wxDefaultSize,wxLC_REPORT|wxLC_SINGLE_SEL);
+    int column=0;for(const auto& columnLabel:{_("Name"),_("Transport"),_("Connection state"),_("Host endpoint"),_("TX / RX bytes"),_("Communication errors"),_("Last TX / RX (hex)"),_("Queued TX / RX"),_("Real-time lag (ms)"),_("Dropped / framing errors")})
+        m_hosts->InsertColumn(column++,columnLabel,wxLIST_FORMAT_LEFT,150);
+    hostLayout->Add(m_hosts,1,wxEXPAND|wxALL,4);hosts->SetSizer(hostLayout);m_tabs->AddPage(hosts,_("Host Interfaces"));
     if( auto* cfg = GetAppSettings<EESCHEMA_SETTINGS>( "eeschema" ) )
     {
         const auto selected = cfg->Get<int>( "appearance.simulation_tab" );
-        m_tabs->ChangeSelection( std::clamp( selected.value_or( 0 ), 0, 2 ) );
+        m_tabs->ChangeSelection( std::clamp( selected.value_or( 0 ), 0, 3 ) );
     }
     m_tabs->Bind( wxEVT_NOTEBOOK_PAGE_CHANGED, &INSTRUMENT_PANEL::tabChanged, this );
     layout->Add( m_tabs, 1, wxEXPAND ); SetSizer( layout );
@@ -204,6 +219,22 @@ void INSTRUMENT_PANEL::SetPlacement( std::optional<PROBE_KIND> kind )
 
 void INSTRUMENT_PANEL::UpdateSession( const SCHEMATIC_SNAPSHOT& snapshot, const EDITOR_SESSION_VIEW& session, bool active )
 {
+    std::size_t hostRow=0;
+    for(const auto& [id,text]:session.sample.presentation){
+        try{
+            const auto info=nlohmann::json::parse(text);if(info.value("kind","")!="host")continue;
+            if(hostRow>=std::size_t(m_hosts->GetItemCount()))m_hosts->InsertItem(hostRow,wxString::FromUTF8(id));
+            m_hosts->SetItem(hostRow,0,wxString::FromUTF8(id));m_hosts->SetItem(hostRow,1,wxString::FromUTF8(info.value("transport","")));
+            m_hosts->SetItem(hostRow,2,wxGetTranslation(wxString::FromUTF8(info.value("state",""))));m_hosts->SetItem(hostRow,3,wxString::FromUTF8(info.value("endpoint","")));
+            m_hosts->SetItem(hostRow,4,wxString::Format("%llu / %llu",(unsigned long long)info.value("tx",0ull),(unsigned long long)info.value("rx",0ull)));
+            m_hosts->SetItem(hostRow,5,DiagnosticText(info.value("error","")));++hostRow;
+            m_hosts->SetItem(hostRow-1,6,wxString::FromUTF8(info.value("last_tx","")+" / "+info.value("last_rx","")));
+            m_hosts->SetItem(hostRow-1,7,wxString::Format("%llu / %llu",(unsigned long long)info.value("queued_tx",0ull),(unsigned long long)info.value("queued_rx",0ull)));
+            m_hosts->SetItem(hostRow-1,8,wxString::Format("%.2f",1000*info.value("lag_seconds",0.)));
+            m_hosts->SetItem(hostRow-1,9,wxString::Format("%llu / %llu",(unsigned long long)info.value("dropped",0ull),(unsigned long long)info.value("framing_errors",0ull)));
+        }catch(const nlohmann::json::exception&){}
+    }
+    while(std::size_t(m_hosts->GetItemCount())>hostRow)m_hosts->DeleteItem(hostRow);
     m_step->Enable( active && session.state == EDITOR_SESSION_STATE::PAUSED );
     auto rate = std::find( m_speedRates.begin(), m_speedRates.end(), session.speed );
     int speedIndex = rate - m_speedRates.begin();

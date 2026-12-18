@@ -420,6 +420,8 @@ void ANALOG_SIM_SESSION::Configure( const std::string& netlist, const SIM_SESSIO
 }
 void ANALOG_SIM_SESSION::AdvanceTo( double time )
 { m_impl->Each( [time]( auto& w ) { w.session.AdvanceTo( time ); } ); }
+void ANALOG_SIM_SESSION::SetHostPaused(bool paused)
+{m_impl->Each([paused](auto& w){w.session.SetHostPaused(paused);});}
 void ANALOG_SIM_SESSION::SetSourceValue( const std::string& reference, double value,
         const std::vector<SIM_PARAMETER_CHANGE>& changes )
 {

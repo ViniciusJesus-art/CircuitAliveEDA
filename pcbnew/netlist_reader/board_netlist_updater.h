@@ -111,6 +111,10 @@ public:
     static std::set<PCB_TRACK*> FindObsoleteTracks( BOARD& aBoard, NETLIST& aNetlist,
                                                    bool aLookupByTimestamp = false );
 
+    /// Revalidate copper after an edit without changing symbols/footprint assignments.
+    /// Automatic refresh appends to the edit's undo entry so undo/redo remains a single step.
+    bool RefreshRoutingStatus( NETLIST& aNetlist, bool aAppendUndo = false );
+
     void SetReporter( REPORTER* aReporter ) { m_reporter = aReporter; }
 
     ///< Enable dry run mode (just report, no changes to PCB).

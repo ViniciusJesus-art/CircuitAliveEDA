@@ -128,6 +128,7 @@ PROJECT_LOCAL_SETTINGS::PROJECT_LOCAL_SETTINGS( PROJECT* aProject, const wxStrin
 
                 ret["lockedItems"] = m_PcbSelectionFilter.lockedItems;
                 ret["footprints"]  = m_PcbSelectionFilter.footprints;
+                ret["missingFootprints"] = m_PcbSelectionFilter.missingFootprints;
                 ret["text"]        = m_PcbSelectionFilter.text;
                 ret["tracks"]      = m_PcbSelectionFilter.tracks;
                 ret["vias"]        = m_PcbSelectionFilter.vias;
@@ -147,6 +148,9 @@ PROJECT_LOCAL_SETTINGS::PROJECT_LOCAL_SETTINGS( PROJECT* aProject, const wxStrin
 
                 SetIfPresent( aVal, "lockedItems", m_PcbSelectionFilter.lockedItems );
                 SetIfPresent( aVal, "footprints", m_PcbSelectionFilter.footprints );
+                // Older projects used the footprint category for both states.
+                m_PcbSelectionFilter.missingFootprints = m_PcbSelectionFilter.footprints;
+                SetIfPresent( aVal, "missingFootprints", m_PcbSelectionFilter.missingFootprints );
                 SetIfPresent( aVal, "text", m_PcbSelectionFilter.text );
                 SetIfPresent( aVal, "tracks", m_PcbSelectionFilter.tracks );
                 SetIfPresent( aVal, "vias", m_PcbSelectionFilter.vias );
@@ -160,6 +164,7 @@ PROJECT_LOCAL_SETTINGS::PROJECT_LOCAL_SETTINGS( PROJECT* aProject, const wxStrin
             {
                 { "lockedItems", false },
                 { "footprints", true },
+                { "missingFootprints", true },
                 { "text", true },
                 { "tracks", true },
                 { "vias", true },

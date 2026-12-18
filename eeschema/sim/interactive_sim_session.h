@@ -127,6 +127,8 @@ public:
     /// Run/resume to an absolute simulated time, then pause with solver state intact.
     /// The configured finite horizon is explicit; it is never silently extended/reset.
     void AdvanceTo( double aTime );
+    /// Keep external endpoints open while freezing/resuming their simulated clock epoch.
+    void SetHostPaused( bool aPaused );
 
     /// Change a V/I source's DC value at the confirmed paused time, in request order.
     void SetSourceValue( const std::string& aReference, double aValue,

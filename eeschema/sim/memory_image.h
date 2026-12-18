@@ -7,7 +7,7 @@
 
 namespace CIRCUITALIVE
 {
-constexpr std::size_t MAX_MEMORY_BYTES = 1024 * 1024;
+constexpr std::size_t MAX_MEMORY_BYTES = 2 * 1024 * 1024;
 struct RESOURCE_SELECTION
 {
     std::string path, format = "auto";
@@ -33,7 +33,7 @@ struct MEMORY_SNAPSHOT
 };
 MEMORY_IMAGE EmptyMemory( std::size_t size, int fill ); // -1 = unknown, otherwise 0..255.
 void LoadMemoryImage( MEMORY_IMAGE& image, const std::filesystem::path& path, const std::string& format = "auto",
-                      std::uint64_t address = 0 );
+                      std::uint64_t address = 0, std::uint64_t imageBase = 0 );
 void SaveMemoryImage( const MEMORY_IMAGE& image, const std::filesystem::path& path, const std::string& format );
 std::string MemoryHex( const std::vector<std::uint8_t>& bytes );
 std::vector<std::uint8_t> MemoryUnhex( const std::string& text );

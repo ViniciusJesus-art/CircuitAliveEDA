@@ -27,6 +27,7 @@
 #include <netlist_reader/board_netlist_updater.h>
 #include <qa_utils/wx_utils/unit_test_utils.h>
 #include <board.h>
+#include <connectivity/connectivity_data.h>
 #include <footprint.h>
 #include <netlist_reader/pcb_netlist.h>
 #include <widgets/pending_footprints.h>
@@ -179,6 +180,181 @@ BOOST_FIXTURE_TEST_CASE( BoardOnlyCopperIsPreserved, ROUTING_FIXTURE )
     for( FOOTPRINT* footprint : board.Footprints() )
         footprint->SetBoardOnly( true );
     BOOST_CHECK( BOARD_NETLIST_UPDATER::FindObsoleteTracks( board, netlist ).empty() );
+}
+
+BOOST_FIXTURE_TEST_CASE( RoutingStatusUsesCurrentGeometryInsteadOfCachedContacts, ROUTING_FIXTURE )
+{
+    // The connectivity cache still contains the original pad contacts. Both ends
+    // have since been cut away, leaving a previously flagged, detached route.
+    for( PCB_TRACK* track : board.Tracks() )
+    {
+        track->SetSchematicConnectionMissing( true );
+        if( track->GetStart().x == 0 )
+            track->SetStart( VECTOR2I( pcbIUScale.mmToIU( 2 ), 0 ) );
+        else
+            track->SetEnd( VECTOR2I( pcbIUScale.mmToIU( 8 ), 0 ) );
+    }
+    BOOST_CHECK_EQUAL( BOARD_NETLIST_UPDATER::FindObsoleteTracks( board, netlist ).size(), 2u );
+}
+
+BOOST_FIXTURE_TEST_CASE( ReconnectingOldCopperRevalidatesTheWholeRoute, ROUTING_FIXTURE )
+{
+    for( PCB_TRACK* track : board.Tracks() )
+    {
+        track->SetSchematicConnectionMissing( true );
+        if( track->GetStart().x == 0 )
+            track->SetStart( VECTOR2I( pcbIUScale.mmToIU( 2 ), 0 ) );
+        else
+            track->SetEnd( VECTOR2I( pcbIUScale.mmToIU( 8 ), 0 ) );
+    }
+    board.BuildConnectivity();
+    BOOST_REQUIRE_EQUAL( BOARD_NETLIST_UPDATER::FindObsoleteTracks( board, netlist ).size(), 2u );
+
+    // Newly drawn bridges have not yet refreshed the old route's cached contacts.
+    for( int start : { 0, 8 } )
+    {
+        auto* bridge = new PCB_TRACK( &board );
+        bridge->SetStart( VECTOR2I( pcbIUScale.mmToIU( start ), 0 ) );
+        bridge->SetEnd( VECTOR2I( pcbIUScale.mmToIU( start + 2 ), 0 ) );
+        bridge->SetLayer( F_Cu );
+        board.Add( bridge );
+    }
+    BOOST_CHECK( BOARD_NETLIST_UPDATER::FindObsoleteTracks( board, netlist ).empty() );
+
+    // Matching labels on one end cannot make a physical short valid.
+    netlist.GetComponent( 1 )->ClearNets();
+    netlist.GetComponent( 1 )->AddNet( "1", "OTHER", "I/O", "bidirectional" );
+    BOOST_CHECK_EQUAL( BOARD_NETLIST_UPDATER::FindObsoleteTracks( board, netlist ).size(), 4u );
+}
+
+BOOST_FIXTURE_TEST_CASE( ThroughHolePadCarriesConflictsBetweenCopperLayers, ROUTING_FIXTURE )
+{
+    PAD* through = board.Footprints().front()->Pads().front();
+    through->SetAttribute( PAD_ATTRIB::PTH );
+    through->SetLayerSet( LSET::AllCuMask() );
+
+    auto* footprint = new FOOTPRINT( &board );
+    footprint->SetReference( "U3" );
+    auto* pad = new PAD( footprint );
+    pad->SetNumber( "1" );
+    pad->SetAttribute( PAD_ATTRIB::SMD );
+    pad->SetLayerSet( LSET( { B_Cu } ) );
+    pad->SetSize( B_Cu, VECTOR2I( pcbIUScale.mmToIU( 1 ), pcbIUScale.mmToIU( 1 ) ) );
+    pad->SetPosition( through->GetPosition() + VECTOR2I( 0, pcbIUScale.mmToIU( 10 ) ) );
+    footprint->Add( pad );
+    board.Add( footprint );
+    auto* component = new COMPONENT( LIB_ID(), "U3", "IC", {}, { KIID() } );
+    component->AddNet( "1", "OTHER", "I/O", "bidirectional" );
+    netlist.AddComponent( component );
+    auto* back = new PCB_TRACK( &board );
+    back->SetStart( through->GetPosition() );
+    back->SetEnd( pad->GetPosition() );
+    back->SetLayer( B_Cu );
+    board.Add( back );
+    board.BuildConnectivity();
+
+    BOOST_CHECK_EQUAL( BOARD_NETLIST_UPDATER::FindObsoleteTracks( board, netlist ).size(), 3u );
+}
+
+BOOST_FIXTURE_TEST_CASE( CurrentSchematicNetsRecoverDespiteAPhysicalShort, ROUTING_FIXTURE )
+{
+    // The old connector has been replaced and both ends now belong to the
+    // routed net again. A side contact with another current net is a DRC short,
+    // not a missing schematic connection on either of the two valid routes.
+    for( unsigned i = 0; i < netlist.GetCount(); ++i )
+    {
+        netlist.GetComponent( i )->ClearNets();
+        netlist.GetComponent( i )->AddNet( "1", "OLD", "I/O", "bidirectional" );
+    }
+
+    auto* otherNet = new NETINFO_ITEM( &board, "OTHER", 2 );
+    board.Add( otherNet );
+    auto* footprint = new FOOTPRINT( &board );
+    footprint->SetReference( "U3" );
+    auto* pad = new PAD( footprint );
+    pad->SetNumber( "1" );
+    pad->SetAttribute( PAD_ATTRIB::SMD );
+    pad->SetLayerSet( LSET( { F_Cu } ) );
+    pad->SetSize( F_Cu, VECTOR2I( pcbIUScale.mmToIU( 1 ), pcbIUScale.mmToIU( 1 ) ) );
+    pad->SetPosition( VECTOR2I( pcbIUScale.mmToIU( 5 ), 0 ) );
+    pad->SetNet( otherNet );
+    footprint->Add( pad );
+    board.Add( footprint );
+    auto* component = new COMPONENT( LIB_ID(), "U3", "IC", {}, { KIID() } );
+    component->AddNet( "1", "OTHER", "I/O", "bidirectional" );
+    netlist.AddComponent( component );
+
+    auto* side = new PCB_TRACK( &board );
+    side->SetStart( pad->GetPosition() );
+    side->SetEnd( pad->GetPosition() + VECTOR2I( 0, pcbIUScale.mmToIU( 5 ) ) );
+    side->SetLayer( F_Cu );
+    side->SetNet( otherNet );
+    board.Add( side );
+    for( PCB_TRACK* track : board.Tracks() )
+        track->SetSchematicConnectionMissing( true );
+
+    BOOST_CHECK( BOARD_NETLIST_UPDATER::FindObsoleteTracks( board, netlist ).empty() );
+
+    // A subsequent schematic split must still flag the obsolete OLD route,
+    // without contaminating the current OTHER route touching it.
+    netlist.GetComponentByReference( "U1" )->ClearNets();
+    netlist.GetComponentByReference( "U1" )->AddNet( "1", "NEW", "I/O", "bidirectional" );
+    netlist.GetComponentByReference( "U2" )->ClearNets();
+    netlist.GetComponentByReference( "U2" )->AddNet( "1", "DIFFERENT", "I/O", "bidirectional" );
+    const auto missing = BOARD_NETLIST_UPDATER::FindObsoleteTracks( board, netlist );
+    BOOST_CHECK_EQUAL( missing.size(), 2u );
+    BOOST_CHECK( !missing.count( side ) );
+
+    // A missing pin on the old route must not spread its MISS status onto
+    // another current net either.
+    netlist.GetComponentByReference( "U1" )->ClearNets();
+    const auto missingPin = BOARD_NETLIST_UPDATER::FindObsoleteTracks( board, netlist );
+    BOOST_CHECK_EQUAL( missingPin.size(), 2u );
+    BOOST_CHECK( !missingPin.count( side ) );
+
+    // Checking MISS must not rewrite net ownership or hide the physical short.
+    board.BuildConnectivity();
+    const auto contacts = board.GetConnectivity()->GetConnectedTracks( side );
+    BOOST_CHECK( !contacts.empty() );
+    BOOST_CHECK_EQUAL( side->GetNetname(), "OTHER" );
+}
+
+BOOST_FIXTURE_TEST_CASE( DeclaredJumpersDoNotTurnSeparateRoutesIntoMissingCopper, ROUTING_FIXTURE )
+{
+    auto* first = board.Footprints().front();
+    auto* second = board.Footprints().back();
+    PAD* pad = second->Pads().front();
+    second->Remove( pad );
+    pad->SetNumber( "2" );
+    first->Add( pad );
+    board.Remove( second );
+    delete second;
+    first->JumperPadGroups().push_back( { "1", "2" } );
+    netlist.GetComponentByReference( first->GetReference() )->AddNet( "2", "OTHER", "I/O", "bidirectional" );
+    for( PCB_TRACK* track : board.Tracks() )
+    {
+        const int start = track->GetStart().x == 0 ? -5 : 10;
+        track->SetStart( VECTOR2I( pcbIUScale.mmToIU( start ), 0 ) );
+        track->SetEnd( VECTOR2I( pcbIUScale.mmToIU( start + 5 ), 0 ) );
+    }
+    BOOST_CHECK( BOARD_NETLIST_UPDATER::FindObsoleteTracks( board, netlist ).empty() );
+}
+
+BOOST_FIXTURE_TEST_CASE( InspectingRoutingDoesNotChangeNetAssignmentsOrSavedWarnings, ROUTING_FIXTURE )
+{
+    auto* net = new NETINFO_ITEM( &board, "NEW", 2 );
+    board.Add( net );
+    for( FOOTPRINT* footprint : board.Footprints() )
+        footprint->Pads().front()->SetNet( net );
+    for( PCB_TRACK* track : board.Tracks() )
+        track->SetSchematicConnectionMissing( true );
+
+    BOOST_CHECK( BOARD_NETLIST_UPDATER::FindObsoleteTracks( board, netlist ).empty() );
+    for( PCB_TRACK* track : board.Tracks() )
+    {
+        BOOST_CHECK_EQUAL( track->GetNetname(), "OLD" );
+        BOOST_CHECK( track->IsSchematicConnectionMissing() );
+    }
 }
 
 BOOST_AUTO_TEST_CASE( MissingCopperIsDimmedWithoutChangingGeometryOrPrinting )

@@ -331,6 +331,7 @@ FOOTPRINT_EDITOR_SETTINGS::FOOTPRINT_EDITOR_SETTINGS() :
 
                 ret["lockedItems"] = m_SelectionFilter.lockedItems;
                 ret["footprints"]  = m_SelectionFilter.footprints;
+                ret["missingFootprints"] = m_SelectionFilter.missingFootprints;
                 ret["text"]        = m_SelectionFilter.text;
                 ret["tracks"]      = m_SelectionFilter.tracks;
                 ret["vias"]        = m_SelectionFilter.vias;
@@ -351,6 +352,8 @@ FOOTPRINT_EDITOR_SETTINGS::FOOTPRINT_EDITOR_SETTINGS() :
 
                 SetIfPresent( aVal, "lockedItems", m_SelectionFilter.lockedItems );
                 SetIfPresent( aVal, "footprints", m_SelectionFilter.footprints );
+                m_SelectionFilter.missingFootprints = m_SelectionFilter.footprints;
+                SetIfPresent( aVal, "missingFootprints", m_SelectionFilter.missingFootprints );
                 SetIfPresent( aVal, "text", m_SelectionFilter.text );
                 SetIfPresent( aVal, "tracks", m_SelectionFilter.tracks );
                 SetIfPresent( aVal, "vias", m_SelectionFilter.vias );
@@ -365,6 +368,7 @@ FOOTPRINT_EDITOR_SETTINGS::FOOTPRINT_EDITOR_SETTINGS() :
             {
                 { "lockedItems", false },
                 { "footprints", true },
+                { "missingFootprints", true },
                 { "text", true },
                 { "tracks", true },
                 { "vias", true },

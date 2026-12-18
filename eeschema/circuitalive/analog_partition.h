@@ -34,6 +34,7 @@ public:
     void Configure( const std::string& netlist, const SIM_SESSION_CONFIG& config,
                     bool partition = true, unsigned maximum = 0 );
     void AdvanceTo( double time );
+    void SetHostPaused( bool paused );
     void SetSourceValue( const std::string& reference, double value,
                         const std::vector<SIM_PARAMETER_CHANGE>& changes = {} );
     MEMORY_SNAPSHOT ReadMemory( const std::string& id, std::size_t offset, std::size_t length );

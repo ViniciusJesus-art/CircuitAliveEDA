@@ -202,6 +202,7 @@ void SESSION_RUNNER::run()
     bool hasScope = false;
     std::uint64_t revision = 0;
     bool running = false;
+    bool hostInterfaces = false;
     double speed = 1;
     SIMULATION_PREFERENCES preferences;
     double previousAdvance = 0, previousWorkSeconds = 0;
@@ -215,6 +216,8 @@ void SESSION_RUNNER::run()
             std::unique_lock lock( m_mutex );
             if( running )
                 m_wake.wait_until( lock, next, [&] { return m_quit || !m_commands.empty(); } );
+            else if(hostInterfaces&&session)
+                m_wake.wait_for(lock,std::chrono::milliseconds(100),[&]{return m_quit||!m_commands.empty();});
             else
                 m_wake.wait( lock, [&] { return m_quit || !m_commands.empty(); } );
             if( m_quit )
@@ -236,6 +239,9 @@ void SESSION_RUNNER::run()
                     preferences = command.preferences;
                     session.reset();
                     circuit = std::move( command.circuit );
+                    hostInterfaces=std::any_of(circuit.config.programmableDevices.begin(),circuit.config.programmableDevices.end(),
+                        [](const auto& device){return device.engine=="native"&&device.device.starts_with("host_");});
+                    if(hostInterfaces)speed=std::min(1.,speed);
                     controlValues.clear();
                     for(const auto& update:circuit.liveUpdates)for(std::size_t n=0;n<update.sources.size();++n)
                         controlValues[update.sources[n]]=update.initials.at(n);
@@ -281,12 +287,16 @@ void SESSION_RUNNER::run()
                 case COMMAND_TYPE::RESUME:
                     previousAdvance = previousWorkSeconds = 0;
                     if( session && view.sample.state != SIM_SESSION_STATE::COMPLETED )
+                    {
+                        if(hostInterfaces)session->SetHostPaused(false);
                         running = true;
+                    }
                     next = std::chrono::steady_clock::now();
                     break;
                 case COMMAND_TYPE::PAUSE:
                     if( running ) ++view.pauseSequence;
                     running = false; // AdvanceTo has already confirmed a quiescent solver.
+                    if(session&&hostInterfaces)session->SetHostPaused(true);
                     if( session && view.sample.state != SIM_SESSION_STATE::COMPLETED )
                         view.state = EDITOR_SESSION_STATE::PAUSED;
                     break;
@@ -294,6 +304,7 @@ void SESSION_RUNNER::run()
                     speed = command.value;
                     preferences = command.preferences;
                     session.reset();
+                    hostInterfaces=false;
                     view = {};
                     scopeHistory = SCOPE_HISTORY();
                     latchedWarnings.clear();
@@ -330,12 +341,14 @@ void SESSION_RUNNER::run()
                 case COMMAND_TYPE::SPEED:
                     previousAdvance = previousWorkSeconds = 0;
                     speed = command.value;
+                    if(hostInterfaces)speed=std::min(1.,speed);
                     next = std::chrono::steady_clock::now();
                     break;
                 case COMMAND_TYPE::PREFERENCES:
                     previousAdvance = previousWorkSeconds = 0;
                     if( preferences.playbackSpeed != command.preferences.playbackSpeed )
                         speed = command.preferences.playbackSpeed;
+                    if(hostInterfaces)speed=std::min(1.,speed);
                     preferences = command.preferences;
                     next = std::chrono::steady_clock::now() + preferences.FrameInterval();
                     break;
@@ -386,6 +399,7 @@ void SESSION_RUNNER::run()
                     {
                         session->AdvanceTo( std::min( view.sample.latest.time + preferences.stepMs * .001 * speed,
                                                      circuit.config.horizon ) );
+                        if(hostInterfaces)session->SetHostPaused(true);
                         view.sample = session->Snapshot( true, observations );
                         ++view.pauseSequence;
                     }
@@ -435,10 +449,12 @@ void SESSION_RUNNER::run()
                 if( view.sample.state == SIM_SESSION_STATE::FAILED )
                     throw std::runtime_error( view.sample.error );
                 running = view.sample.state != SIM_SESSION_STATE::COMPLETED;
+                if(hostInterfaces&&!running)session->SetHostPaused(true);
                 batchAdvance = view.sample.latest.time - before;
             }
             if( session )
             {
+                if(hostInterfaces&&!running)view.sample=session->Snapshot(false,observations);
                 if( view.sample.state == SIM_SESSION_STATE::COMPLETED && view.state != EDITOR_SESSION_STATE::COMPLETED )
                     ++view.pauseSequence;
                 view.state = view.sample.state == SIM_SESSION_STATE::COMPLETED

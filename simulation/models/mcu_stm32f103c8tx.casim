@@ -1,0 +1,616 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "mcu_stm32f103c8tx",
+  "name": "STM32F103C8Tx firmware (experimental)",
+  "description": "Experimental STM32 functional firmware model: Thumb/Thumb-2, RCC/GPIO/NVIC/EXTI, timers/PWM/capture, USART, SPI/I2C, ADC/DMA, Flash, CRC, RTC and watchdogs. Accepts ARM ELF, HEX and BIN. Coverage varies by mode; USB/CAN and other advanced blocks remain unsupported. CPU timing, clocks and analog peripherals are functional approximations. See STM32_SIMULATION.md.",
+  "license": "GPL-3.0-or-later",
+  "category": "Microcontrollers",
+  "family": "STM32",
+  "pins": [
+    {
+      "id": "vbat",
+      "label": "VBAT",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "pc13",
+      "label": "PC13",
+      "role": "bidirectional",
+      "default_pin": "2"
+    },
+    {
+      "id": "pc14",
+      "label": "PC14",
+      "role": "bidirectional",
+      "default_pin": "3"
+    },
+    {
+      "id": "pc15",
+      "label": "PC15",
+      "role": "bidirectional",
+      "default_pin": "4"
+    },
+    {
+      "id": "pd0",
+      "label": "PD0",
+      "role": "bidirectional",
+      "default_pin": "5"
+    },
+    {
+      "id": "pd1",
+      "label": "PD1",
+      "role": "bidirectional",
+      "default_pin": "6"
+    },
+    {
+      "id": "nrst",
+      "label": "NRST",
+      "role": "input",
+      "default_pin": "7"
+    },
+    {
+      "id": "vssa",
+      "label": "VSSA",
+      "role": "reference",
+      "default_pin": "8"
+    },
+    {
+      "id": "vdda",
+      "label": "VDDA",
+      "role": "power",
+      "default_pin": "9"
+    },
+    {
+      "id": "pa0",
+      "label": "PA0",
+      "role": "bidirectional",
+      "default_pin": "10"
+    },
+    {
+      "id": "pa1",
+      "label": "PA1",
+      "role": "bidirectional",
+      "default_pin": "11"
+    },
+    {
+      "id": "pa2",
+      "label": "PA2",
+      "role": "bidirectional",
+      "default_pin": "12"
+    },
+    {
+      "id": "pa3",
+      "label": "PA3",
+      "role": "bidirectional",
+      "default_pin": "13"
+    },
+    {
+      "id": "pa4",
+      "label": "PA4",
+      "role": "bidirectional",
+      "default_pin": "14"
+    },
+    {
+      "id": "pa5",
+      "label": "PA5",
+      "role": "bidirectional",
+      "default_pin": "15"
+    },
+    {
+      "id": "pa6",
+      "label": "PA6",
+      "role": "bidirectional",
+      "default_pin": "16"
+    },
+    {
+      "id": "pa7",
+      "label": "PA7",
+      "role": "bidirectional",
+      "default_pin": "17"
+    },
+    {
+      "id": "pb0",
+      "label": "PB0",
+      "role": "bidirectional",
+      "default_pin": "18"
+    },
+    {
+      "id": "pb1",
+      "label": "PB1",
+      "role": "bidirectional",
+      "default_pin": "19"
+    },
+    {
+      "id": "pb2",
+      "label": "PB2",
+      "role": "bidirectional",
+      "default_pin": "20"
+    },
+    {
+      "id": "pb10",
+      "label": "PB10",
+      "role": "bidirectional",
+      "default_pin": "21"
+    },
+    {
+      "id": "pb11",
+      "label": "PB11",
+      "role": "bidirectional",
+      "default_pin": "22"
+    },
+    {
+      "id": "vss",
+      "label": "VSS",
+      "role": "reference",
+      "default_pin": "23"
+    },
+    {
+      "id": "vdd",
+      "label": "VDD",
+      "role": "power",
+      "default_pin": "24"
+    },
+    {
+      "id": "pb12",
+      "label": "PB12",
+      "role": "bidirectional",
+      "default_pin": "25"
+    },
+    {
+      "id": "pb13",
+      "label": "PB13",
+      "role": "bidirectional",
+      "default_pin": "26"
+    },
+    {
+      "id": "pb14",
+      "label": "PB14",
+      "role": "bidirectional",
+      "default_pin": "27"
+    },
+    {
+      "id": "pb15",
+      "label": "PB15",
+      "role": "bidirectional",
+      "default_pin": "28"
+    },
+    {
+      "id": "pa8",
+      "label": "PA8",
+      "role": "bidirectional",
+      "default_pin": "29"
+    },
+    {
+      "id": "pa9",
+      "label": "PA9",
+      "role": "bidirectional",
+      "default_pin": "30"
+    },
+    {
+      "id": "pa10",
+      "label": "PA10",
+      "role": "bidirectional",
+      "default_pin": "31"
+    },
+    {
+      "id": "pa11",
+      "label": "PA11",
+      "role": "bidirectional",
+      "default_pin": "32"
+    },
+    {
+      "id": "pa12",
+      "label": "PA12",
+      "role": "bidirectional",
+      "default_pin": "33"
+    },
+    {
+      "id": "pa13",
+      "label": "PA13",
+      "role": "bidirectional",
+      "default_pin": "34"
+    },
+    {
+      "id": "vss_35",
+      "label": "VSS",
+      "role": "reference",
+      "default_pin": "35"
+    },
+    {
+      "id": "vdd_36",
+      "label": "VDD",
+      "role": "power",
+      "default_pin": "36"
+    },
+    {
+      "id": "pa14",
+      "label": "PA14",
+      "role": "bidirectional",
+      "default_pin": "37"
+    },
+    {
+      "id": "pa15",
+      "label": "PA15",
+      "role": "bidirectional",
+      "default_pin": "38"
+    },
+    {
+      "id": "pb3",
+      "label": "PB3",
+      "role": "bidirectional",
+      "default_pin": "39"
+    },
+    {
+      "id": "pb4",
+      "label": "PB4",
+      "role": "bidirectional",
+      "default_pin": "40"
+    },
+    {
+      "id": "pb5",
+      "label": "PB5",
+      "role": "bidirectional",
+      "default_pin": "41"
+    },
+    {
+      "id": "pb6",
+      "label": "PB6",
+      "role": "bidirectional",
+      "default_pin": "42"
+    },
+    {
+      "id": "pb7",
+      "label": "PB7",
+      "role": "bidirectional",
+      "default_pin": "43"
+    },
+    {
+      "id": "boot0",
+      "label": "BOOT0",
+      "role": "input",
+      "default_pin": "44"
+    },
+    {
+      "id": "pb8",
+      "label": "PB8",
+      "role": "bidirectional",
+      "default_pin": "45"
+    },
+    {
+      "id": "pb9",
+      "label": "PB9",
+      "role": "bidirectional",
+      "default_pin": "46"
+    },
+    {
+      "id": "vss_47",
+      "label": "VSS",
+      "role": "reference",
+      "default_pin": "47"
+    },
+    {
+      "id": "vdd_48",
+      "label": "VDD",
+      "role": "power",
+      "default_pin": "48"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "clock_hz",
+      "label": "External HSE oscillator frequency",
+      "unit": "Hz",
+      "default": "8Meg",
+      "min": 1000000,
+      "max": 16000000
+    },
+    {
+      "id": "sample_period",
+      "label": "Electrical input sampling period",
+      "unit": "s",
+      "default": "1u",
+      "min": 1e-09,
+      "max": 0.001
+    },
+    {
+      "id": "supply_min",
+      "label": "Minimum operating supply voltage",
+      "unit": "V",
+      "default": "2",
+      "min": 0.1,
+      "max": 100
+    },
+    {
+      "id": "supply_max",
+      "label": "Maximum operating supply voltage",
+      "unit": "V",
+      "default": "3.6",
+      "min": 0.1,
+      "max": 100
+    },
+    {
+      "id": "supply_current",
+      "label": "Approximate supply current",
+      "unit": "A",
+      "default": "10m",
+      "min": 0,
+      "max": 10
+    }
+  ],
+  "resources": [
+    {
+      "id": "firmware",
+      "label": "Firmware (Flash, ARM ELF/HEX/BIN)",
+      "kind": "firmware",
+      "formats": [
+        "elf",
+        "ihex",
+        "bin"
+      ],
+      "required": true,
+      "max_bytes": 8388608
+    }
+  ],
+  "runtime": {
+    "api_version": 1,
+    "engine": "javascript",
+    "device": "stm32f103c8",
+    "modules": [
+      "../runtime/mcu-serial.js",
+      "../runtime/cortex-m.js",
+      "../runtime/stm32-devices.js",
+      "../runtime/stm32-serial.js",
+      "../runtime/stm32-analog-dma.js",
+      "../runtime/stm32-timers.js",
+      "../runtime/stm32-system.js",
+      "../runtime/stm32.js"
+    ],
+    "clock_parameter": "clock_hz",
+    "firmware_resource": "firmware",
+    "firmware_bytes": 65536,
+    "firmware_base": 134217728,
+    "vcc": "vdd",
+    "gnd": "vss",
+    "min_supply": 2,
+    "max_supply": 3.6,
+    "min_supply_parameter": "supply_min",
+    "max_supply_parameter": "supply_max",
+    "supply_current_parameter": "supply_current",
+    "pins": [
+      {
+        "id": "PC13",
+        "port": "pc13",
+        "drive": true
+      },
+      {
+        "id": "PC14",
+        "port": "pc14",
+        "drive": true
+      },
+      {
+        "id": "PC15",
+        "port": "pc15",
+        "drive": true
+      },
+      {
+        "id": "PD0",
+        "port": "pd0",
+        "drive": true
+      },
+      {
+        "id": "PD1",
+        "port": "pd1",
+        "drive": true
+      },
+      {
+        "id": "RESET",
+        "port": "nrst",
+        "drive": false
+      },
+      {
+        "id": "PA0",
+        "port": "pa0",
+        "drive": true
+      },
+      {
+        "id": "PA1",
+        "port": "pa1",
+        "drive": true
+      },
+      {
+        "id": "PA2",
+        "port": "pa2",
+        "drive": true
+      },
+      {
+        "id": "PA3",
+        "port": "pa3",
+        "drive": true
+      },
+      {
+        "id": "PA4",
+        "port": "pa4",
+        "drive": true
+      },
+      {
+        "id": "PA5",
+        "port": "pa5",
+        "drive": true
+      },
+      {
+        "id": "PA6",
+        "port": "pa6",
+        "drive": true
+      },
+      {
+        "id": "PA7",
+        "port": "pa7",
+        "drive": true
+      },
+      {
+        "id": "PB0",
+        "port": "pb0",
+        "drive": true
+      },
+      {
+        "id": "PB1",
+        "port": "pb1",
+        "drive": true
+      },
+      {
+        "id": "PB2",
+        "port": "pb2",
+        "drive": true
+      },
+      {
+        "id": "PB10",
+        "port": "pb10",
+        "drive": true
+      },
+      {
+        "id": "PB11",
+        "port": "pb11",
+        "drive": true
+      },
+      {
+        "id": "GND",
+        "port": "vss",
+        "drive": false
+      },
+      {
+        "id": "VCC",
+        "port": "vdd",
+        "drive": false
+      },
+      {
+        "id": "PB12",
+        "port": "pb12",
+        "drive": true
+      },
+      {
+        "id": "PB13",
+        "port": "pb13",
+        "drive": true
+      },
+      {
+        "id": "PB14",
+        "port": "pb14",
+        "drive": true
+      },
+      {
+        "id": "PB15",
+        "port": "pb15",
+        "drive": true
+      },
+      {
+        "id": "PA8",
+        "port": "pa8",
+        "drive": true
+      },
+      {
+        "id": "PA9",
+        "port": "pa9",
+        "drive": true
+      },
+      {
+        "id": "PA10",
+        "port": "pa10",
+        "drive": true
+      },
+      {
+        "id": "PA11",
+        "port": "pa11",
+        "drive": true
+      },
+      {
+        "id": "PA12",
+        "port": "pa12",
+        "drive": true
+      },
+      {
+        "id": "PA13",
+        "port": "pa13",
+        "drive": true
+      },
+      {
+        "id": "PA14",
+        "port": "pa14",
+        "drive": true
+      },
+      {
+        "id": "PA15",
+        "port": "pa15",
+        "drive": true
+      },
+      {
+        "id": "PB3",
+        "port": "pb3",
+        "drive": true
+      },
+      {
+        "id": "PB4",
+        "port": "pb4",
+        "drive": true
+      },
+      {
+        "id": "PB5",
+        "port": "pb5",
+        "drive": true
+      },
+      {
+        "id": "PB6",
+        "port": "pb6",
+        "drive": true
+      },
+      {
+        "id": "PB7",
+        "port": "pb7",
+        "drive": true
+      },
+      {
+        "id": "BOOT0",
+        "port": "boot0",
+        "drive": false
+      },
+      {
+        "id": "PB8",
+        "port": "pb8",
+        "drive": true
+      },
+      {
+        "id": "PB9",
+        "port": "pb9",
+        "drive": true
+      },
+      {
+        "id": "VBAT",
+        "port": "vbat",
+        "drive": false
+      },
+      {
+        "id": "VDDA",
+        "port": "vdda",
+        "drive": false
+      }
+    ]
+  },
+  "spice": {
+    "instance": [
+      "Rinput_1_${id} ${pin:vbat} ${pin:vss} 1e12",
+      "Ralias_8_${id} ${pin:vssa} ${pin:vss} 1m",
+      "Rinput_9_${id} ${pin:vdda} ${pin:vss} 1e12",
+      "Ralias_35_${id} ${pin:vss_35} ${pin:vss} 1m",
+      "Ralias_36_${id} ${pin:vdd_36} ${pin:vdd} 1m",
+      "Ralias_47_${id} ${pin:vss_47} ${pin:vss} 1m",
+      "Ralias_48_${id} ${pin:vdd_48} ${pin:vdd} 1m"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "MCU_ST_STM32F1:STM32F103C8Tx"
+    ]
+  }
+}

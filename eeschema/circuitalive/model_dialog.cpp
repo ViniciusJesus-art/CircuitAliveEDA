@@ -4,6 +4,7 @@
 #include "resource_dialog.h"
 #include "simulation_model.h"
 #include "model_profiles.h"
+#include <sim/host_bridge.h>
 #include <sim/platform_runtime.h>
 #include "panel_led_appearance.h"
 #include "panel_model_pin_mapping.h"
@@ -367,6 +368,14 @@ private:
                 m_parameters->SetCellValue( row, 2, wxString::FromUTF8( parameter.unit ) );
                 m_parameters->SetCellValue( row, 3, wxString::FromUTF8( parameter.defaultValue ) );
                 for( const int col : { 0, 2, 3 } ) m_parameters->SetReadOnly( row, col );
+                if(parameter.type=="choice"){
+                    wxArrayString choices;for(const auto& choice:parameter.choices)choices.Add(wxString::FromUTF8(choice));
+                    m_parameters->SetCellEditor(row,1,new wxGridCellChoiceEditor(choices));
+                }
+                if(parameter.id=="endpoint"&&m_model->category=="Host Interfaces"){
+                    wxArrayString ports;ports.Add("");for(const auto& port:HOST_BRIDGE::SerialPorts())ports.Add(wxString::FromUTF8(port));
+                    m_parameters->SetCellEditor(row,1,new wxGridCellChoiceEditor(ports,true));
+                }
             }
         }
         m_parameters->SetRowLabelSize( 30 ); m_parameters->AutoSizeColumns();

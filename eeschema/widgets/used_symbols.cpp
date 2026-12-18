@@ -22,6 +22,7 @@
 #include <wx/aui/aui.h>
 #include <wx/button.h>
 #include <wx/listbox.h>
+#include <wx/menu.h>
 #include <wx/sizer.h>
 #include <wx/splitter.h>
 #include <wx/stattext.h>
@@ -84,6 +85,7 @@ public:
         m_panel->SetSizer( layout );
         m_preview->SetStatusText( _( "Select a component" ) );
         m_list->Bind( wxEVT_LISTBOX, &USED_SYMBOLS_TOOL::choose, this );
+        m_list->Bind( wxEVT_CONTEXT_MENU, &USED_SYMBOLS_TOOL::contextMenu, this );
         m_panel->Bind( wxEVT_SIZE, &USED_SYMBOLS_TOOL::resize, this );
         auto* manager = wxAuiManager::GetManager( m_frame );
         manager->AddPane( m_panel.get(), wxAuiPaneInfo().Name( "UsedComponents" )
@@ -123,6 +125,7 @@ public:
         m_panel->Unbind( wxEVT_SIZE, &USED_SYMBOLS_TOOL::resize, this );
         m_splitter->Unbind( wxEVT_SPLITTER_SASH_POS_CHANGED, &USED_SYMBOLS_TOOL::sashChanged, this );
         m_list->Unbind( wxEVT_LISTBOX, &USED_SYMBOLS_TOOL::choose, this );
+        m_list->Unbind( wxEVT_CONTEXT_MENU, &USED_SYMBOLS_TOOL::contextMenu, this );
         m_preview->GetCanvas()->SetEvtHandlerEnabled( false );
         m_preview->GetCanvas()->StopDrawing();
         m_frame->Schematic().RemoveListener( this );
@@ -424,6 +427,56 @@ private:
         m_list->SetSelection( index );
         showPreview();
         m_frame->GetCanvas()->SetFocus();
+    }
+
+    void contextMenu( wxContextMenuEvent& event )
+    {
+        const wxPoint position = event.GetPosition();
+        const bool fromKeyboard = position == wxDefaultPosition;
+        const int index = fromKeyboard ? m_list->GetSelection()
+                                      : m_list->HitTest( m_list->ScreenToClient( position ) );
+        if( index == wxNOT_FOUND || std::size_t( index ) >= m_entries.size() )
+            return;
+
+        // The refresh timer may rebuild the list while the popup is open. Keep the
+        // library ID and sheet, rather than an index or a pointer to a representative.
+        const wxString choice = m_entries[index].key;
+        const SCH_SHEET_PATH sheet = m_frame->GetCurrentSheet();
+        m_list->SetSelection( index );
+        wxMenu menu;
+        auto* locate = menu.Append( wxID_ANY, _( "Locate" ) );
+        menu.Bind( wxEVT_MENU, [this, choice, sheet]( wxCommandEvent& )
+        {
+            if( m_frame->IsClosing() || m_frame->GetCurrentSheet() != sheet )
+                return;
+
+            m_toolMgr->RunAction( ACTIONS::cancelInteractive );
+            cancel();
+            if( !m_frame->GetScreen() )
+                return;
+
+            EDA_ITEMS matches;
+            for( SCH_ITEM* item : m_frame->GetScreen()->Items().OfType( SCH_SYMBOL_T ) )
+            {
+                auto* symbol = static_cast<SCH_SYMBOL*>( item );
+                if( wxString( symbol->GetLibId().Format() ) == choice )
+                    matches.push_back( symbol );
+            }
+
+            m_toolMgr->RunAction( ACTIONS::selectionClear );
+            if( !matches.empty() )
+            {
+                m_toolMgr->RunAction<EDA_ITEMS*>( ACTIONS::selectItems, &matches );
+                m_toolMgr->RunAction( ACTIONS::zoomFitSelection );
+            }
+            m_frame->GetCanvas()->SetFocus();
+            m_frame->GetCanvas()->Refresh( false );
+        }, locate->GetId() );
+        if( fromKeyboard )
+            m_list->PopupMenu( &menu );
+        else
+            m_list->PopupMenu( &menu, m_list->ScreenToClient( position ) );
+        refresh();
     }
 
     SCH_SYMBOL* chosenSymbol()

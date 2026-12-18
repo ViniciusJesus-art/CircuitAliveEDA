@@ -12,6 +12,7 @@
 #include "simulation_model.h"
 #include "instrument_panel.h"
 #include "probe_placement.h"
+#include "host_interface_symbol.h"
 #include "source_probe_dialog.h"
 #include "probe_symbol.h"
 #include <tools/ee_grid_helper.h>
@@ -62,6 +63,7 @@ namespace
 {
 TOOL_ACTION placeProbes( TOOL_ACTION_ARGS().Name( "circuitalive.Interactive.placeProbes" )
         .Scope( AS_GLOBAL ).Flags( AF_ACTIVATE ) );
+TOOL_ACTION placeHost(TOOL_ACTION_ARGS().Name("circuitalive.Interactive.placeHost").Scope(AS_GLOBAL).Flags(AF_ACTIVATE));
 }
 
 class EDITOR_SIMULATION_TOOL : public wxEvtHandler, public SCH_TOOL_BASE<SCH_EDIT_FRAME>,
@@ -111,6 +113,7 @@ private:
         Go( &EDITOR_SIMULATION_TOOL::Configure, SIMULATION_ACTIONS::configure.MakeEvent() );
         Go( &EDITOR_SIMULATION_TOOL::Configure, SIMULATION_ACTIONS::probeProperties.MakeEvent() );
         Go( &EDITOR_SIMULATION_TOOL::PlaceProbes, placeProbes.MakeEvent() );
+        Go(&EDITOR_SIMULATION_TOOL::PlaceHost,placeHost.MakeEvent());
         Go( &EDITOR_SIMULATION_TOOL::ToggleProbes, SIMULATION_ACTIONS::probes.MakeEvent() );
         Go( &EDITOR_SIMULATION_TOOL::ToggleLogic, SIMULATION_ACTIONS::logicLevels.MakeEvent() );
     }
@@ -124,6 +127,7 @@ private:
     int Stop( const TOOL_EVENT& );
     int Configure( const TOOL_EVENT& );
     int PlaceProbes( const TOOL_EVENT& );
+    int PlaceHost(const TOOL_EVENT&);
     int Memory( const TOOL_EVENT& );
     int ToggleProbes( const TOOL_EVENT& );
     int ToggleLogic( const TOOL_EVENT& );
@@ -256,7 +260,9 @@ void EDITOR_SIMULATION_TOOL::Install()
             m_frame->eeconfig()->m_RealtimeSimulation.playbackSpeed = speed;
             m_frame->GetSettingsManager()->Save( m_frame->eeconfig() );
             m_runner->SetSpeed( speed );
-        }, [this]() { m_runner->Step(); } );
+        }, [this]() { m_runner->Step(); }, [this](const std::string& id){
+            m_toolMgr->RunAction(ACTIONS::cancelInteractive);m_toolMgr->PostAction(placeHost,id);m_frame->GetCanvas()->SetFocus();
+        } );
     if( auto* manager = wxAuiManager::GetManager( m_frame ) )
     {
         wxAuiPaneInfo pane = wxAuiPaneInfo().Name( "CircuitAliveInstruments" )
@@ -625,6 +631,7 @@ int EDITOR_SIMULATION_TOOL::Configure( const TOOL_EVENT& )
                                                    m_frame->Schematic().GetCurrentVariant() );
         if( EditSimulationModel( m_frame, component, excluded, *symbol ) )
         {
+            const bool simulationOnly=!excluded&&MODEL_REPOSITORY(MODEL_REPOSITORY::DefaultDirectories(component.projectDirectory)).SelectModel(component).simulationOnly;
             SCH_COMMIT commit( m_frame );
             for( auto& sheet : m_frame->Schematic().Hierarchy() )
                 for( auto* item : sheet.LastScreen()->Items().OfType( SCH_SYMBOL_T ) )
@@ -635,6 +642,7 @@ int EDITOR_SIMULATION_TOOL::Configure( const TOOL_EVENT& )
                     commit.Modify( unit, sheet.LastScreen() );
                     unit->SetExcludedFromSim( excluded, &sheet, m_frame->Schematic().GetCurrentVariant() );
                     if( !excluded ) WriteSymbolModelSettings( *unit, component );
+                    if(simulationOnly)ExcludeHostInterfaceFromManufacturing(*unit);
                 }
             commit.Push( _( "Configure simulation model" ) );
             Invalidate();
@@ -959,6 +967,31 @@ int EDITOR_SIMULATION_TOOL::PlaceProbes( const TOOL_EVENT& action )
     m_frame->PopTool( action );
     setStatus( _( "Probe placement finished" ) );
     return 0;
+}
+
+int EDITOR_SIMULATION_TOOL::PlaceHost(const TOOL_EVENT& action)
+{
+    const auto id=action.Parameter<std::string>();m_placing.reset();
+    m_toolMgr->RunAction(ACTIONS::selectionClear);m_frame->PushTool(action);Activate();
+    auto* controls=getViewControls();auto* screen=m_frame->GetScreen();EE_GRID_HELPER grid(m_toolMgr);
+    std::unique_ptr<SCH_SYMBOL> preview;
+    try{
+        preview=MakeHostInterfaceSymbol(id,m_frame->GetCurrentSheet(),controls->GetMousePosition(),NextHostInterfaceSequence(m_frame->Schematic()));
+        preview->SetParent(screen);preview->SetFlags(IS_NEW|IS_MOVING);getView()->AddToPreview(preview.get(),false);
+        controls->ShowCursor(true);controls->CaptureCursor(true);controls->SetAutoPan(true);
+        setStatus(_("Click to place the Host Interface. Esc cancels."));
+        while(auto* event=Wait()){
+            if(event->IsCancelInteractive()||event->IsActivate()||m_frame->GetScreen()!=screen)break;
+            if(event->IsMotion()||event->IsClick(BUT_LEFT)){
+                preview->SetPosition(grid.Align(controls->GetMousePosition(),GRID_HELPER_GRIDS::GRID_CONNECTABLE));getView()->ClearPreview();getView()->AddToPreview(preview.get(),false);
+                if(event->IsClick(BUT_LEFT)){
+                    getView()->ClearPreview();preview->ClearFlags();SCH_COMMIT commit(m_frame);commit.Add(preview.release(),screen);
+                    commit.Push(_("Place Host Interface"));break;
+                }
+            }else event->SetPassEvent();
+        }
+    }catch(const std::exception& error){wxMessageBox(DiagnosticText(error.what()),_("Host Interfaces"),wxOK,m_frame);}
+    getView()->ClearPreview();controls->CaptureCursor(false);controls->SetAutoPan(false);m_frame->PopTool(action);return 0;
 }
 
 int EDITOR_SIMULATION_TOOL::Audio(const TOOL_EVENT&)

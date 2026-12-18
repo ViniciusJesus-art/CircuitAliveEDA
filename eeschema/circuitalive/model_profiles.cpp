@@ -132,6 +132,12 @@ void MODEL_PROFILES::MakeDefault(const CIRCUIT_COMPONENT& component,const SIMULA
         auto parameter=std::find_if(model.parameters.begin(),model.parameters.end(),[&](const auto& p){return p.id==id;});
         if(parameter==model.parameters.end())throw std::runtime_error("Unknown model parameter: "+id);
         if(value.empty())continue;
+        if(parameter->type!="number"){
+            if(value.size()>1024||value.find_first_of("\r\n")!=std::string::npos
+               ||(parameter->type=="choice"&&std::find(parameter->choices.begin(),parameter->choices.end(),value)==parameter->choices.end()))
+                throw std::runtime_error("Invalid text parameter default: "+id);
+            defaults[id]=value;continue;
+        }
         const auto number=ParseComponentValue(value=="$value"?component.value:value);
         if(number<parameter->minimum||number>parameter->maximum)throw std::runtime_error("Parameter default outside limits: "+id);
         defaults[id]=value;

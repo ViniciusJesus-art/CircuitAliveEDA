@@ -12,6 +12,7 @@
 #include <netlist_reader/board_netlist_updater.h>
 #include <tools/pcb_tool_base.h>
 #include <tools/pcb_actions.h>
+#include <router/router_tool.h>
 #include <tool/action_manager.h>
 #include <tool/actions.h>
 #include <tool/tool_manager.h>
@@ -331,6 +332,22 @@ private:
             m_needsSync = false;
             synchronize();
         }
+        auto* router = m_toolMgr->GetTool<ROUTER_TOOL>();
+        const bool routerIdle = router && m_toolMgr->GetCurrentTool() == router
+                                && !router->RoutingInProgress();
+        if( m_netlist && focused && !m_needsSync && ( m_frame->ToolStackIsEmpty() || routerIdle )
+            && m_routingStamp != m_frame->GetBoard()->GetTimeStamp() )
+        {
+            // A completed route/cut/move can reconnect old MISS copper while the PCB
+            // remains focused. Revalidate without canceling an active routing preview.
+            BOARD_NETLIST_UPDATER updater( m_frame, m_frame->GetBoard() );
+            if( updater.RefreshRoutingStatus( *m_netlist, true ) )
+            {
+                getView()->UpdateAllItems( KIGFX::ALL );
+                m_frame->GetCanvas()->Refresh();
+            }
+            m_routingStamp = m_frame->GetBoard()->GetTimeStamp();
+        }
         if( m_netlist && m_boardStamp != m_frame->GetBoard()->GetTimeStamp() ) rebuildList();
         if( m_deferredPlacement && !m_needsSync )
         {
@@ -395,6 +412,7 @@ private:
                     return;
                 }
                 m_frame->OnNetlistChanged( updater, nullptr );
+                m_routingStamp = m_frame->GetBoard()->GetTimeStamp();
                 m_frame->GetCanvas()->GetView()->UpdateAllItems( KIGFX::ALL );
                 m_frame->GetCanvas()->Refresh();
                 if( !reporter.error.empty() )
@@ -576,6 +594,7 @@ private:
     wxString m_choice, m_document;
     std::optional<VECTOR2I> m_deferredPlacement;
     int m_boardStamp = -1;
+    int m_routingStamp = -1;
     bool m_hasFocus = false;
     bool m_needsSync = false, m_syncing = false, m_placing = false, m_armed = false;
 };

@@ -7,7 +7,10 @@ def validate_programmable_assets(stage):
     stage = Path(stage).resolve()
     models = stage / 'share/circuitalive/models'
     required = ('mcu_arduino_uno_r3', 'mcu_atmega48p_p', 'mcu_atmega88p_p',
-                'mcu_atmega168p_p', 'mcu_atmega328p_p', 'mcu_pic16f84a_p')
+                'mcu_atmega168p_p', 'mcu_atmega328p_p', 'mcu_pic16f84a_p',
+                'mcu_stm32f103c8tx', 'mcu_stm32f103cbtx', 'mcu_stm32f103r8tx', 'mcu_stm32f103rbtx',
+                'mcu_stm32f427vgtx', 'mcu_stm32f427vitx', 'mcu_stm32f427zgtx', 'mcu_stm32f427zitx',
+                'host_uart', 'host_network_uart', 'host_usb', 'host_wifi')
     for name in required:
         if not (models / (name + '.casim')).is_file():
             raise FileNotFoundError(f'Missing installed programmable model: {name}')
@@ -34,7 +37,7 @@ def validate_programmable_assets(stage):
             path = (file.parent / module).resolve()
             if not path.is_relative_to(stage) or not path.is_file() or not path.stat().st_size:
                 raise FileNotFoundError(f'Missing bundled runtime for {file.name}: {module}')
-    for name in ('quickjs-ng', 'avr8js'):
+    for name in ('quickjs-ng', 'avr8js', 'stm32-pin-data'):
         if not (stage / 'share/circuitalive/licenses' / name / 'LICENSE').is_file():
             raise FileNotFoundError(f'Missing bundled interpreter license: {name}')
     return count

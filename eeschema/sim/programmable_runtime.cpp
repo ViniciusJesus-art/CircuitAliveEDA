@@ -302,10 +302,20 @@ struct DEVICE
         if( !JS_IsFunction( context, factory.value ) )
             Error( "module must define globalThis.createDevice(config)" );
         JSON description = { { "id", config.id }, { "device", config.device },
-                             { "clockHz", config.clockHz }, { "firmware", config.firmware },
-                             { "eeprom", config.eeprom }, { "options", options },
+                             { "clockHz", config.clockHz }, { "options", options },
                              { "pins", config.pins }, { "quantumSeconds", config.quantumSeconds } };
         VALUE arg( context, Parse( description ) );
+        // Images are bytes, not JSON numbers. A 2 MiB STM32 image represented as
+        // boxed array elements exhausts the 64 MiB interpreter budget before
+        // the backend can allocate its Flash. Copies stay private to this
+        // context; Reset still rebuilds them from the frozen host images.
+        for( const auto& [name, bytes] : { std::pair{ "firmware", &config.firmware },
+                                         std::pair{ "eeprom", &config.eeprom } } )
+        {
+            JSValue image = JS_NewUint8ArrayCopy( context, bytes->data(), bytes->size() );
+            Check( image );
+            if( JS_SetPropertyStr( context, arg.value, name, image ) < 0 ) Check( JS_EXCEPTION );
+        }
         interrupts = 0;
         object = JS_Call( context, factory.value, global.value, 1, &arg.value );
         Check( object );
@@ -371,13 +381,20 @@ struct DEVICE
             double at = 0.0;
             std::string name = String( context, pin.value );
             if( !pins.count( name ) || !JS_IsNumber( drive.value )
-                || JS_ToInt32( context, &mode, drive.value ) < 0 || mode < 0 || mode > 3
+                || JS_ToInt32( context, &mode, drive.value ) < 0 || mode < 0 || mode > 5
                 || !JS_IsNumber( stamp.value ) || JS_ToFloat64( context, &at, stamp.value ) < 0
                 || !std::isfinite( at ) || at < previous - 1e-15 || at > to + 1e-15 )
                 Error( "invalid, unordered or out-of-window pin transition" );
             at = std::clamp( at, from, to );
             previous = at;
             PROGRAMMABLE_PIN_STATE state{ config.id, name, static_cast<PROGRAMMABLE_DRIVE>( mode ), at };
+            if( state.drive == PROGRAMMABLE_DRIVE::ANALOG )
+            {
+                VALUE level( context, JS_GetPropertyStr( context, event.value, "level" ) );
+                if( !JS_IsNumber( level.value ) || JS_ToFloat64( context, &state.level, level.value ) < 0
+                    || !std::isfinite( state.level ) || state.level < 0 || state.level > 1 )
+                    Error( "analog pin level must be between zero and one" );
+            }
             events.push_back( std::move( state ) );
         }
         UpdateNext( to );

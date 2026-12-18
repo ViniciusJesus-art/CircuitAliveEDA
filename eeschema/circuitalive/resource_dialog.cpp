@@ -88,7 +88,7 @@ bool EditModelResources( wxWindow* parent, CIRCUIT_COMPONENT& component, const S
                 {
                     wxFileDialog picker(
                             &dialog, _( "Select component data" ), wxString::FromUTF8( component.projectDirectory ), "",
-                            _( "Memory data (*.bin;*.hex;*.ihex;*.camem)|*.bin;*.hex;*.ihex;*.camem|All files|*" ),
+                            _( "Memory and firmware (*.bin;*.hex;*.ihex;*.elf;*.axf;*.camem)|*.bin;*.hex;*.ihex;*.elf;*.axf;*.camem|All files|*" ),
                             wxFD_OPEN | wxFD_FILE_MUST_EXIST );
                     if( picker.ShowModal() == wxID_OK )
                     {

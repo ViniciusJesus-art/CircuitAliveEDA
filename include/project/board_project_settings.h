@@ -40,6 +40,7 @@ struct KICOMMON_API PCB_SELECTION_FILTER_OPTIONS
 {
     bool lockedItems;   ///< Allow selecting locked items
     bool footprints;    ///< Allow selecting entire footprints
+    bool missingFootprints; ///< Footprints whose schematic symbol was removed
     bool text;          ///< Text (free or attached to a footprint)
     bool tracks;        ///< Copper tracks
     bool vias;          ///< Vias (all types>
@@ -55,6 +56,7 @@ struct KICOMMON_API PCB_SELECTION_FILTER_OPTIONS
     {
         lockedItems = true;
         footprints  = true;
+        missingFootprints = true;
         text        = true;
         tracks      = true;
         vias        = true;
@@ -72,7 +74,7 @@ struct KICOMMON_API PCB_SELECTION_FILTER_OPTIONS
      */
     bool Any()
     {
-        return ( footprints || text || tracks || vias || pads || graphics || zones
+        return ( footprints || missingFootprints || text || tracks || vias || pads || graphics || zones
                  || keepouts || dimensions || points || otherItems );
     }
 
@@ -81,13 +83,14 @@ struct KICOMMON_API PCB_SELECTION_FILTER_OPTIONS
      */
     bool All()
     {
-        return ( footprints && text && tracks && vias && pads && graphics && zones
+        return ( footprints && missingFootprints && text && tracks && vias && pads && graphics && zones
                  && keepouts && dimensions && points && otherItems );
     }
 
     void SetAll( bool aState )
     {
         footprints  = aState;
+        missingFootprints = aState;
         text        = aState;
         tracks      = aState;
         vias        = aState;

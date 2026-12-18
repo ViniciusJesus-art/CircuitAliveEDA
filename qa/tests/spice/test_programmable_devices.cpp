@@ -2195,7 +2195,9 @@ BOOST_FIXTURE_TEST_CASE( ProgrammableRepeatedEditorBatchesKeepAnalogSourcesConve
             // A requested pause breakpoint can differ from the rounded stop
             // expression by a few ULPs. It must not leave a femtosecond step
             // for the next request, including with the sine source's branch.
-            session.AdvanceTo( .5 );
+            // Reach the long pause through the same bounded requests as Play.
+            // A single 350 ms analog solve can exceed the IPC deadline.
+            for(double target=until;target<.5;){target=std::min(.5,target+.008);session.AdvanceTo(target);}
             session.AdvanceTo( .500017 );
             const auto sample = session.Snapshot( true ).latest;
             BOOST_CHECK_SMALL( sample.time - .500017, 1e-10 );

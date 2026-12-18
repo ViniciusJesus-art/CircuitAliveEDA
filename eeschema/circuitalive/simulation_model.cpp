@@ -150,6 +150,7 @@ SIMULATION_MODEL MODEL_REPOSITORY::LoadText( const std::string& text, const fs::
         m.id = j.at( "id" );
         m.name = j.at( "name" );
         m.description = j.value( "description", "" );
+        m.simulationOnly = j.value("simulation_only",false);
         if( !Identifier( m.id ) || m.name.empty() ) throw std::runtime_error( "Invalid model identity" );
         std::set<std::string> ports, physical;
         for( const auto& p : j.at( "pins" ) )
@@ -171,6 +172,11 @@ SIMULATION_MODEL MODEL_REPOSITORY::LoadText( const std::string& text, const fs::
             MODEL_PARAMETER param{ p.at( "id" ), p.at( "label" ), p.value( "unit", "" ),
                 p.at( "default" ), p.value( "min", -std::numeric_limits<double>::max() ),
                 p.value( "max", std::numeric_limits<double>::max() ) };
+            param.type=p.value("type","number");param.choices=p.value("choices",std::vector<std::string>{});
+            if((param.type!="number"&&param.type!="text"&&param.type!="choice")||param.choices.size()>64
+               ||param.defaultValue.size()>1024||(param.type=="choice"&&(param.choices.empty()
+               ||std::find(param.choices.begin(),param.choices.end(),param.defaultValue)==param.choices.end())))
+                throw std::runtime_error("Invalid parameter type or choices");
             if( !Identifier( param.id ) || !parameters.insert( param.id ).second
                 || !std::isfinite( param.minimum ) || !std::isfinite( param.maximum )
                 || param.minimum > param.maximum ) throw std::runtime_error( "Invalid parameter definition" );
@@ -261,6 +267,7 @@ SIMULATION_MODEL MODEL_REPOSITORY::LoadText( const std::string& text, const fs::
             descriptor.clockParameter = r.value( "clock_parameter", "" );
             descriptor.firmwareResource = r.value( "firmware_resource", "" );
             descriptor.firmwareBytes = r.value( "firmware_bytes", std::size_t(0) );
+            descriptor.firmwareBase = r.value( "firmware_base", std::uint64_t(0) );
             descriptor.eepromResource = r.value( "eeprom_resource", "" );
             descriptor.eepromBytes = r.value( "eeprom_bytes", std::size_t( 0 ) );
             descriptor.optionsJson = r.value( "options", JSON::object() ).dump();
@@ -282,13 +289,16 @@ SIMULATION_MODEL MODEL_REPOSITORY::LoadText( const std::string& text, const fs::
                 if( !parameter.empty() && !parameters.contains( parameter ) )
                     throw std::runtime_error( "Unknown programmable supply parameter: " + parameter );
             const bool native = descriptor.engine == "native";
+            if(native&&descriptor.device.starts_with("host_"))m.simulationOnly=true;
             if( ( descriptor.engine != "javascript" && !native ) || !Identifier( descriptor.device )
-                || ( native && ( (descriptor.device != "ir_demodulator"&&descriptor.device!="hd44780") || !descriptor.modules.empty()
+                || ( native && ( (descriptor.device != "ir_demodulator"&&descriptor.device!="hd44780"&&descriptor.device!="host_uart"&&descriptor.device!="host_usb"&&descriptor.device!="host_wifi") || !descriptor.modules.empty()
                                   || !descriptor.firmwareResource.empty() ) )
                 || ( !native && descriptor.modules.empty() ) || descriptor.modules.size() > 8
                 || ( !descriptor.clockParameter.empty() && !parameters.contains( descriptor.clockParameter ) )
                 || ( !descriptor.firmwareResource.empty() && ( !resourceIds.contains( descriptor.firmwareResource ) || !descriptor.firmwareBytes ) )
                 || ( descriptor.firmwareResource.empty() && descriptor.firmwareBytes ) || descriptor.firmwareBytes > MAX_MEMORY_BYTES
+                || descriptor.firmwareBase > 0xffffffffULL
+                || descriptor.firmwareBytes > 0x100000000ULL - descriptor.firmwareBase
                 || descriptor.eepromBytes > MAX_MEMORY_BYTES
                 || ( descriptor.eepromBytes && !resourceIds.contains( descriptor.eepromResource ) )
                 || !ports.contains( descriptor.vcc ) || !ports.contains( descriptor.ground )
@@ -811,6 +821,12 @@ RESOLVED_MODEL MODEL_REPOSITORY::Resolve( const CIRCUIT_COMPONENT& c ) const
         if( ( it == c.modelParameters.end() || it->second.empty() ) && inheritedParameters.contains( p.id ) )
             text = inheritedParameters.at( p.id );
         r.parameterText[p.id] = text;
+        if(p.type!="number"){
+            if(text.size()>1024||text.find('\0')!=std::string::npos||text.find('\n')!=std::string::npos||text.find('\r')!=std::string::npos
+               ||(p.type=="choice"&&std::find(p.choices.begin(),p.choices.end(),text)==p.choices.end()))
+                throw std::runtime_error("Invalid text parameter: "+p.label);
+            continue;
+        }
         const double value = ParseComponentValue( text == "$value" ? c.value : text );
         if( value < p.minimum || value > p.maximum )
         {
@@ -827,7 +843,7 @@ RESOLVED_MODEL MODEL_REPOSITORY::Resolve( const CIRCUIT_COMPONENT& c ) const
         // Native receivers observe electrical events and have no sampling clock.
         if( id == "sample_period" && r.model.runtime && r.model.runtime->engine == "native"
             && r.model.runtime->device == "ir_demodulator" ) continue;
-        if( !r.parameters.contains( id ) ) throw std::runtime_error( "Unknown model parameter: " + id );
+        if( !r.parameterText.contains( id ) ) throw std::runtime_error( "Unknown model parameter: " + id );
     }
     if( !r.model.brightnessParameter.empty() && r.parameters.at( r.model.brightnessParameter ) <= 0 )
         throw std::runtime_error( "Brightness current must be positive" );
@@ -923,7 +939,8 @@ PROGRAMMABLE_DEVICE_CONFIG InitialModelRuntime( const CIRCUIT_COMPONENT& compone
     if( config.clockHz <= 0 ) throw std::runtime_error( "Runtime clock must be positive" );
     auto options = JSON::parse( descriptor.optionsJson );
     for( const auto& [option, parameter] : descriptor.optionParameters )
-        options[option] = model.parameters.at( parameter );
+        if(model.parameters.contains(parameter))options[option] = model.parameters.at(parameter);
+        else options[option]=model.parameterText.at(parameter);
     const double minimumSupply = descriptor.minimumSupplyParameter.empty() ? descriptor.minimumSupply
             : model.parameters.at( descriptor.minimumSupplyParameter );
     const double maximumSupply = descriptor.maximumSupplyParameter.empty() ? descriptor.maximumSupply
@@ -957,7 +974,7 @@ PROGRAMMABLE_DEVICE_CONFIG InitialModelRuntime( const CIRCUIT_COMPONENT& compone
         config.source.append( std::istreambuf_iterator<char>( stream ), {} );
         config.source += "\n;\n";
     }
-    auto image = [&]( const std::string& resource, std::size_t bytes, bool required )
+    auto image = [&]( const std::string& resource, std::size_t bytes, bool required, std::uint64_t base = 0 )
     {
         auto contents = EmptyMemory( bytes, 255 );
         const auto selection = component.resources.find( resource );
@@ -969,7 +986,7 @@ PROGRAMMABLE_DEVICE_CONFIG InitialModelRuntime( const CIRCUIT_COMPONENT& compone
         auto path = fs::u8path( selection->second.path );
         if( path.is_relative() ) path = fs::u8path( component.projectDirectory ) / path;
         auto data = EmptyMemory( bytes, -1 );
-        LoadMemoryImage( data, path, selection->second.format, selection->second.address );
+        LoadMemoryImage( data, path, selection->second.format, selection->second.address, base );
         bool loaded = false;
         for( std::size_t i = 0; i < data.data.size(); ++i )
         {
@@ -980,7 +997,7 @@ PROGRAMMABLE_DEVICE_CONFIG InitialModelRuntime( const CIRCUIT_COMPONENT& compone
         if( required && !loaded ) throw std::runtime_error( "Firmware image contains no data" );
         return contents.data;
     };
-    if( descriptor.firmwareBytes ) config.firmware = image( descriptor.firmwareResource, descriptor.firmwareBytes, true );
+    if( descriptor.firmwareBytes ) config.firmware = image( descriptor.firmwareResource, descriptor.firmwareBytes, true, descriptor.firmwareBase );
     if( descriptor.eepromBytes ) config.eeprom = image( descriptor.eepromResource, descriptor.eepromBytes, false );
     return config;
 }

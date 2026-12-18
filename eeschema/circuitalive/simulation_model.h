@@ -32,6 +32,8 @@ struct MODEL_PARAMETER
     std::string defaultValue; // "$value" follows the schematic Value field.
     double minimum;
     double maximum;
+    std::string type = "number";
+    std::vector<std::string> choices = {};
 };
 
 struct MODEL_ADJUSTMENT
@@ -91,6 +93,7 @@ struct MODEL_RUNTIME
     std::string engine, device, clockParameter, firmwareResource, eepromResource;
     std::vector<std::string> modules;
     std::size_t firmwareBytes = 0, eepromBytes = 0;
+    std::uint64_t firmwareBase = 0;
     std::string optionsJson = "{}";
     std::map<std::string, std::string> optionParameters;
     std::vector<MODEL_RUNTIME_PIN> pins;
@@ -110,6 +113,7 @@ struct SIMULATION_MODEL
     std::vector<MODEL_PARAMETER> parameters;
     std::vector<std::string> libraryIds, symbolNames, deviceHints;
     bool automaticAssociation = true;
+    bool simulationOnly = false;
     std::vector<std::string> excludedLibraryIds;
     // Per-library physical pin mapping and presentation; the electrical core is shared.
     std::map<std::string, std::string> symbolVariants;
