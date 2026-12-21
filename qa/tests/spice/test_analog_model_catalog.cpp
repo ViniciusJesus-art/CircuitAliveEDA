@@ -48,6 +48,8 @@ const std::vector<AMP> amplifiers{
     {"LM2902",4,11,quadP,quadN,quadO},
     {"TL071",7,4,{3},{2},{6},true}, {"TL072",8,4,dualP,dualN,dualO,true},
     {"TL074",4,11,quadP,quadN,quadO,true}, {"LM741",7,4,{3},{2},{6},true},
+    {"OPA1641",7,4,{3},{2},{6},true}, {"OPA1642",8,4,dualP,dualN,dualO,true},
+    {"OPA1644",4,11,quadP,quadN,quadO,true},
     {"MCP6001-OT",5,2,{3},{4},{1}}, {"MCP6001R",2,5,{3},{4},{1}},
     {"MCP6001U",5,2,{1},{3},{4}}, {"MCP6002-xP",8,4,dualP,dualN,dualO},
     {"MCP6002-xMC",8,4,dualP,dualN,dualO}, {"MCP6004",4,11,quadP,quadN,quadO}
@@ -98,7 +100,7 @@ BOOST_AUTO_TEST_CASE( AnalogCatalogEveryAmplifierChannelFollowsItsOwnInput )
 
 BOOST_AUTO_TEST_CASE( AnalogCatalogAmplifiersLimitSourceAndSinkCurrentAndReleaseWhenUnpowered )
 {
-    for( const std::string chip:{"LM358","TL072","LM741","MCP6002-xP"} ) BOOST_TEST_CONTEXT(chip)
+    for( const std::string chip:{"LM358","TL072","LM741","MCP6002-xP","OPA1641"} ) BOOST_TEST_CONTEXT(chip)
     {
         const auto spec=*std::find_if(amplifiers.begin(),amplifiers.end(),[&](const AMP& a){return a.library==chip;});
         auto parts=Followers(spec);const auto device=2+spec.out.size();
@@ -147,6 +149,102 @@ BOOST_AUTO_TEST_CASE( AnalogCatalogClosedLoopGainAndSlewAreFinite )
     const double after=session.Snapshot().latest.values[0];
     BOOST_CHECK_GT(after-start,.3);BOOST_CHECK_LT(after-start,.7); // nominal 0.3 V/us
     session.AdvanceTo(150e-6);BOOST_CHECK_SMALL(session.Snapshot().latest.values[0]-6,.015);
+}
+
+BOOST_AUTO_TEST_CASE( AnalogCatalogOpa164xUsesSharedCoresAndIndependentPackageProfiles )
+{
+    MODEL_REPOSITORY repository;
+    for( const auto& pair : std::vector<std::pair<std::string,std::string>>{
+            {"OPA1641","TL071"},{"OPA1642","TL072"},{"OPA1644","TL074"}} )
+    {
+        const auto model=repository.Resolve(Device("Amplifier_Operational:"+pair.first));
+        const auto other=repository.Resolve(Device("Amplifier_Operational:"+pair.second));
+        BOOST_CHECK_EQUAL(model.model.id,other.model.id);
+        BOOST_CHECK_EQUAL(model.parameters.at("gbw"),11e6);
+        BOOST_CHECK_EQUAL(model.parameters.at("slew"),20e6);
+        const int channels=pair.first=="OPA1641"?1:pair.first=="OPA1642"?2:4;
+        BOOST_CHECK_CLOSE(model.parameters.at("iq"),channels*.0018,1e-8);
+        auto explicitDevice=Device("Amplifier_Operational:"+pair.second);
+        explicitDevice.modelFile="builtin:opamp_"+std::string(channels==1?"opa1641":channels==2?"opa1642":"opa1644");
+        BOOST_CHECK_EQUAL(repository.Resolve(explicitDevice).parameters.at("gbw"),11e6);
+        // The original profile must retain its own electrical values.
+        BOOST_CHECK_EQUAL(other.parameters.at("gbw"),3e6);
+    }
+    const auto spec=*std::find_if(amplifiers.begin(),amplifiers.end(),[](const AMP& a){return a.library=="OPA1641";});
+    auto parts=Followers(spec);
+    parts[1]=Source("VN","vn",0);parts[2]=Source("VI0","in0",1);
+    // The actual operating range starts at 4.5 V; an invalid supply releases the output.
+    for( double supply : {4.,4.5,36.,37.} )
+    {
+        parts[0]=Source("VP","vp",supply);
+        auto c=BuildCircuitSnapshot(parts);c.config.signals={Voltage(c,3,6)};
+        INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);
+        session.Configure(c.netlist,c.config);session.AdvanceTo(.001);
+        BOOST_CHECK_SMALL(session.Snapshot().latest.values[0]-(supply>=4.5&&supply<=36?1.:0.),.003);
+    }
+}
+
+BOOST_AUTO_TEST_CASE( AnalogCatalogMultiplierSupportsFourQuadrantsGainsOffsetsAndIsolationBetweenInstances )
+{
+    CIRCUIT_COMPONENT first{"A1","XSPICE_BasicAnalog:MULTIPLIER","MULTIPLIER",{{"1","x"},{"2","y"},{"3","product"}}};
+    auto second=first;second.reference="A2";second.pins["3"]="scaled";
+    second.modelParameters={{"input1_offset",".5"},{"input2_offset","-.25"},
+        {"input1_gain","2"},{"input2_gain","-3"},{"output_gain",".1"},{"output_offset",".7"}};
+    auto c=BuildCircuitSnapshot({Source("VX","x",2),Source("VY","y",3),first,second,
+        Resistor("RL1","product","0","1k"),Resistor("RL2","scaled","0","1k")});
+    c.config.signals={Voltage(c,2,3),Voltage(c,3,3)};
+    INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);session.Configure(c.netlist,c.config);
+    double time=.001;session.AdvanceTo(time);
+    for( double x : {2.,-2.} ) for( double y : {3.,-3.} )
+    {
+        session.SetSourceValue("Vca1",x);session.SetSourceValue("Vca2",y);session.AdvanceTo(time+=.001);
+        const auto sample=session.Snapshot().latest;
+        BOOST_CHECK_SMALL(sample.values.at(0)-x*y,1e-6);
+        BOOST_CHECK_SMALL(sample.values.at(1)-(.7-.6*(x+.5)*(y-.25)),1e-6);
+    }
+}
+
+BOOST_AUTO_TEST_CASE( AnalogCatalogTransformerPreservesRatioPolarityLoadingAndGalvanicIsolation )
+{
+    for( bool reversed : {false,true} ) for( const std::string resistance : {"1","100"} )
+    {
+        CIRCUIT_COMPONENT transformer{"T1","Device:Transformer_1P_1S","Transformer_1P_1S",
+            {{"1","primary"},{"2","0"},{"3",reversed?"return":"secondary"},{"4",reversed?"secondary":"return"}}};
+        transformer.modelParameters={{"primary_inductance","10"},{"turns_ratio","2"},
+            {"primary_resistance",".1"},{"secondary_resistance",resistance},{"coupling","1"}};
+        std::vector<CIRCUIT_COMPONENT> parts{Source("VP","primary",0),transformer,
+            Resistor("RL","secondary","return","100")};
+        auto c=BuildCircuitSnapshot(parts);
+        const auto primary=c.pinNodes[1].at("1"),positive=c.pinNodes[2].at("1"),negative=c.pinNodes[2].at("2");
+        BOOST_REQUIRE_EQUAL(c.floatingIslands.size(),1);
+        const auto source=c.netlist.find("Vca1 ");
+        BOOST_REQUIRE(source!=std::string::npos);
+        c.netlist.replace(source,c.netlist.find('\n',source)-source,"Vca1 "+primary+" 0 SIN(0 10 1000)");
+        Extra(c,"Bdiff transformer_output 0 V={v("+positive+","+negative+")}");
+        Extra(c,"Bcommon secondary_common 0 V={v("+negative+")}");
+        c.config.signals={"v(transformer_output)","v(secondary_common)","i(Vca1)"};
+        c.config.step=c.config.maxStep=1e-6;c.config.horizon=.01;
+        INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);session.Configure(c.netlist,c.config);
+        session.AdvanceTo(.00425); // input positive peak after four cycles
+        const auto sample=session.Snapshot().latest;
+        const double output=sample.values[0];
+        const double expected=(reversed?-1:1)*5*100/(100+std::stod(resistance)+.1/4);
+        BOOST_CHECK_SMALL(output-expected,.03);
+        // A large DC common-mode bias on the secondary cannot feed through magnetically.
+        parts.push_back(Source("VB","return",100));
+        auto biased=BuildCircuitSnapshot(parts);
+        const auto biasedSource=biased.netlist.find("Vca1 ");
+        biased.netlist.replace(biasedSource,biased.netlist.find('\n',biasedSource)-biasedSource,
+            "Vca1 "+biased.pinNodes[1].at("1")+" 0 SIN(0 10 1000)");
+        Extra(biased,"Bdiff transformer_output 0 V={v("+biased.pinNodes[2].at("1")+","+biased.pinNodes[2].at("2")+")}");
+        Extra(biased,"Bcommon secondary_common 0 V={v("+biased.pinNodes[2].at("2")+")}");
+        biased.config=c.config;
+        INTERACTIVE_SIM_SESSION isolated(CIRCUITALIVE_TEST_WORKER);isolated.Configure(biased.netlist,biased.config);
+        isolated.AdvanceTo(.00425);const auto other=isolated.Snapshot().latest;
+        BOOST_CHECK_SMALL(other.values[1]-100,1e-6);
+        BOOST_CHECK_SMALL(other.values[0]-output,.002);
+        BOOST_CHECK_SMALL(other.values[2]-sample.values[2],1e-5);
+    }
 }
 
 BOOST_AUTO_TEST_CASE( AnalogCatalogComparatorsUseEveryPhysicalChannelAndOpenCollector )

@@ -14,3 +14,13 @@ Its SHA-256 with LF line endings is
 CMake checks the version and checksum and stages only this file in a separate
 include directory; the bundled ngspice 47 ABI headers are not on the MSVC include
 path. The port's RFSPICE, KLU and CIDER settings remain intact.
+
+`sharedspice-callback-vectors.patch` fixes ngspice 47's shared data callback:
+frontend evaluation can add temporary vectors to a plot after `sh_vecinit` has
+allocated the callback table. Walking the mutable plot list can then overwrite
+the table or associate samples with the wrong names on resume. The patch keeps
+the vector pointers identified by the initialization callback and reads those
+vectors in the same order at each accepted point. It does not change the public
+API or the circuit equations. Linux release builds apply it; the Q17 resume
+regression exercises the actual worker. Windows source integration remains to
+be validated separately.

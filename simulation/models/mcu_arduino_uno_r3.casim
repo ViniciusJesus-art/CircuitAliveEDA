@@ -3,7 +3,7 @@
   "backend": "ngspice+runtime",
   "id": "mcu_arduino_uno_r3",
   "name": "Arduino UNO R3 firmware",
-  "description": "Firmware-driven AVR functional model: GPIO, timers/PWM/capture, ADC/comparator, USART, SPI/TWI, watchdog, sleep and Flash self-programming. Configure clock, fuses, supply range/current and input sampling. Oscillator, calibration and consumption use functional approximations. UNO USB controller, VIN and board regulators are not modeled.",
+  "description": "Firmware-driven AVR functional model: GPIO, timers/PWM/capture, ADC/comparator, USART, SPI/TWI, watchdog, sleep and Flash self-programming. Configure clock, fuses, supply range/current and input sampling. Oscillator, calibration and consumption use functional approximations. Arduino IDE upload is enabled by default and exposes a virtual board after Host Bridge authorization (Linux). Firmware files are optional in that mode; successful uploads are saved per board in the project and restored on subsequent runs. Uses a functional STK500v1 programmer and electrical UART, without emulating the ATmega16U2 USB chip. VIN and board regulators are not modeled.",
   "license": "GPL-3.0-or-later",
   "category": "Microcontrollers",
   "family": "AVR8",
@@ -203,6 +203,14 @@
   ],
   "parameters": [
     {
+      "id": "arduino_ide",
+      "label": "Enable Arduino IDE upload (0 / 1)",
+      "default": "1",
+      "min": 0,
+      "max": 1,
+      "unit": ""
+    },
+    {
       "id": "clock_hz",
       "label": "CPU clock",
       "unit": "Hz",
@@ -324,7 +332,8 @@
     "min_supply": 1.8,
     "max_supply": 5.5,
     "options": {
-      "sramBytes": 2048
+      "sramBytes": 2048,
+      "arduinoBoard": "uno"
     },
     "pins": [
       {
@@ -459,7 +468,8 @@
       "fuseHigh": "fuse_high",
       "fuseExtended": "fuse_extended",
       "lockBits": "lock_bits",
-      "timer2Hz": "timer2_hz"
+      "timer2Hz": "timer2_hz",
+      "arduinoIde": "arduino_ide"
     }
   },
   "spice": {

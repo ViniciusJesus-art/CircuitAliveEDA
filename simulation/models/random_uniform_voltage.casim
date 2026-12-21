@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "random_uniform_voltage",
+  "name": "Random Uniform voltage source",
+  "description": "Configurable ideal test source for interactive schematic simulation.",
+  "license": "GPL-3.0-or-later",
+  "category": "Sources",
+  "family": "Voltage and current",
+  "pins": [
+    {
+      "id": "p",
+      "label": "Positive (+)",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "n",
+      "label": "Negative (-)",
+      "role": "reference",
+      "default_pin": "2"
+    }
+  ],
+  "ignore_legacy_spice_fields": true,
+  "reference_pin": "n",
+  "measurement_ports": {
+    "positive": "p",
+    "negative": "n"
+  },
+  "sources": [
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "model_notes": [
+    "Ideal configured test source. Mathematical waveform follows the ngspice source specification; this is not a physical signal-generator IC.",
+    "The schematic integration step and waveform breakpoints determine resolution. No output-impedance, compliance, bandwidth or power-limit model."
+  ],
+  "parameters": [
+    {
+      "id": "sample_period",
+      "label": "Random sample interval",
+      "default": "1u",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "delay",
+      "label": "Start delay",
+      "default": "0",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "range",
+      "label": "Uniform range",
+      "default": "1",
+      "unit": "V",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "offset",
+      "label": "Offset",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    }
+  ],
+  "spice": {
+    "instance": [
+      "V${id} ${pin:p} ${pin:n} TRRANDOM(1 ${param:sample_period} ${param:delay} ${param:range} ${param:offset})"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "Simulation_SPICE:VTRRANDOM",
+      "v_i_sources:VTRRANDOM-Simulation_SPICE"
+    ],
+    "symbol_names": [
+      "VTRRANDOM"
+    ]
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "am_voltage",
+  "name": "Am voltage source",
+  "description": "Configurable ideal test source for interactive schematic simulation.",
+  "license": "GPL-3.0-or-later",
+  "category": "Sources",
+  "family": "Voltage and current",
+  "pins": [
+    {
+      "id": "p",
+      "label": "Positive (+)",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "n",
+      "label": "Negative (-)",
+      "role": "reference",
+      "default_pin": "2"
+    }
+  ],
+  "ignore_legacy_spice_fields": true,
+  "reference_pin": "n",
+  "measurement_ports": {
+    "positive": "p",
+    "negative": "n"
+  },
+  "sources": [
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "model_notes": [
+    "Ideal configured test source. Mathematical waveform follows the ngspice source specification; this is not a physical signal-generator IC.",
+    "The schematic integration step and waveform breakpoints determine resolution. No output-impedance, compliance, bandwidth or power-limit model.",
+    "Uses the ngspice 47 eight-argument AM waveform: VO + (VMO + VMA*sin(2*pi*FM*(t-TD)+phaseM))*sin(2*pi*FC*(t-TD)+phaseC), zero before TD."
+  ],
+  "parameters": [
+    {
+      "id": "offset",
+      "label": "Output offset",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "amplitude",
+      "label": "Amplitude",
+      "default": "1",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "modulation_offset",
+      "label": "Modulation offset",
+      "default": "1",
+      "unit": "",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "signal",
+      "label": "Modulating frequency",
+      "default": "1k",
+      "unit": "Hz",
+      "min": 1e-09,
+      "max": 1000000000000.0
+    },
+    {
+      "id": "carrier",
+      "label": "Carrier frequency",
+      "default": "100k",
+      "unit": "Hz",
+      "min": 1e-09,
+      "max": 1000000000000.0
+    },
+    {
+      "id": "delay",
+      "label": "Start delay",
+      "default": "0",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "phase_signal",
+      "label": "Modulating phase",
+      "default": "0",
+      "unit": "deg",
+      "min": -360,
+      "max": 360
+    },
+    {
+      "id": "phase_carrier",
+      "label": "Carrier phase",
+      "default": "0",
+      "unit": "deg",
+      "min": -360,
+      "max": 360
+    }
+  ],
+  "spice": {
+    "instance": [
+      "V${id} ${pin:p} ${pin:n} AM(${param:offset} ${param:modulation_offset} ${param:amplitude} ${param:signal} ${param:carrier} ${param:delay} ${param:phase_signal} ${param:phase_carrier})"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "Simulation_SPICE:VAM",
+      "v_i_sources:VAM-Simulation_SPICE"
+    ],
+    "symbol_names": [
+      "VAM"
+    ]
+  }
+}

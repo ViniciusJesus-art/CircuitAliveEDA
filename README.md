@@ -357,6 +357,7 @@ For anyone interested in understanding the software in greater detail or studyin
 - [Apply properties by click](docs/circuitalive/PROPERTY_STAMP.md)
 - [Schematic pages](docs/circuitalive/PAGES.md)
 - [Bundled libraries](docs/circuitalive/BUNDLED_LIBRARIES.md)
+- [Ready-to-open examples: File → Examples New Feature](docs/circuitalive/EXAMPLES.md)
 - [Overall development map](docs/circuitalive/Mapa_KiCad_Simulacao_Interativa.md)
 
 ## Building and running

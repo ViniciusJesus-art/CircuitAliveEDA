@@ -68,7 +68,12 @@
       "Device:Thermistor_NTC_US",
       "Device:Thermistor_PTC",
       "Device:Thermistor_PTC_US",
-      "Device:Thermistor_US"
+      "Device:Thermistor_US",
+      "SPICE_Basic:R",
+      "laser_driver_schlib:R",
+      "rectifier_schlib:R",
+      "sallen_key_schlib:R",
+      "v_i_sources:R-Device"
     ]
   },
   "ignore_legacy_spice_fields": true,

@@ -3,7 +3,7 @@
   "backend": "ngspice+runtime",
   "id": "host_usb",
   "name": "Host USB (controller backend pending)",
-  "description": "USB host attachment contract with VBUS, GND and data pins. OS enumeration is unavailable until a firmware USB controller and a Raw Gadget/GadgetFS or Windows UDE backend are connected. This component never substitutes a UART port for USB.",
+  "description": "USB FS transaction bridge to an STM32 device controller connected through D+/D-. Descriptors and endpoints are owned by firmware. Exports a localhost USB/IP device after descriptor discovery. OS attachment requires an installed USB/IP virtual host controller and explicit attach; no driver or kernel module is installed automatically. Control, bulk and interrupt transfers are supported; isochronous, USB host mode and high-speed PHY are not implemented.",
   "license": "GPL-3.0-or-later",
   "category": "Host Interfaces",
   "family": "Host Bridge",
@@ -36,18 +36,10 @@
   ],
   "parameters": [
     {
-      "id": "vid",
-      "label": "USB vendor ID",
-      "default": "4617",
-      "min": 0,
-      "max": 65535,
-      "unit": ""
-    },
-    {
-      "id": "pid",
-      "label": "USB product ID",
-      "default": "1",
-      "min": 0,
+      "id": "port",
+      "label": "Local USB/IP port",
+      "default": "3240",
+      "min": 1,
       "max": 65535,
       "unit": ""
     }
@@ -55,7 +47,9 @@
   "spice": {
     "instance": [
       "Ridle_${id} ${pin:vbus} ${pin:gnd} 1e12",
-      "Vbus_${id} ${pin:vbus} ${pin:gnd} 5"
+      "Vbus_${id} ${pin:vbus} ${pin:gnd} 5",
+      "Rdp_${id} ${pin:dp} ${pin:gnd} 1e12",
+      "Rdm_${id} ${pin:dm} ${pin:gnd} 1e12"
     ],
     "definitions": []
   },
@@ -68,11 +62,11 @@
     "min_supply": 1.8,
     "max_supply": 5.5,
     "options": {
-      "transport": "usb"
+      "transport": "usb",
+      "address": "127.0.0.1"
     },
     "option_parameters": {
-      "vid": "vid",
-      "pid": "pid"
+      "port": "port"
     },
     "pins": [
       {

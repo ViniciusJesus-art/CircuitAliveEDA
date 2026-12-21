@@ -1,0 +1,21 @@
+# CircuitAlive simulation boards; uses the installed official Arduino AVR core.
+uno.name=CircuitAlive Uno R3 (simulation)
+uno.build.mcu=atmega328p
+uno.build.f_cpu=16000000L
+uno.build.board=AVR_UNO
+uno.build.core=arduino:arduino
+uno.build.variant=arduino:standard
+uno.upload.tool=circuitalive
+uno.upload.tool.default=circuitalive
+uno.upload.tool.serial=circuitalive
+uno.upload.protocol=arduino
+uno.upload.speed=115200
+uno.upload.maximum_size=32256
+uno.upload.maximum_data_size=2048
+uno.upload.disable_flushing=true
+uno.upload.use_1200bps_touch=false
+uno.upload.wait_for_upload_port=false
+uno.monitor_port.serial.baudrate=9600
+uno.monitor_port.serial.dtr=off
+uno.monitor_port.serial.rts=off
+uno.upload_port.0.board=circuitalive_uno

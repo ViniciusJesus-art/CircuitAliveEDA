@@ -131,7 +131,7 @@ std::vector<MODEL_PARAMETER> MODEL_DESIGN::SymbolParameters() const
 {
     auto result=parameters;
     if(const auto it=symbolVariants.find(libraryId);it!=symbolVariants.end())
-        ApplySymbolParameterDefaults(result,JSON::parse(it->second));
+        ApplySymbolParameterDefaults(result,ResolveSymbolVariant(symbolVariants,libraryId));
     return result;
 }
 void MODEL_DESIGN::SetSymbolParameters(const std::vector<MODEL_PARAMETER>& edited)
@@ -202,7 +202,7 @@ void MODEL_DESIGN::SelectSymbol(const std::string& symbol)
         }
     libraryId=symbol;
     if(!symbolVariants.contains(symbol))return;
-    const auto variant=JSON::parse(symbolVariants.at(symbol));
+    const auto variant=ResolveSymbolVariant(symbolVariants,symbol);
     auto base=baseJson.empty()?JSON::object():JSON::parse(baseJson);
     const auto segments=variant.value("segments",JSON::object());
     if(base.contains("segments"))for(auto& item:base["segments"])
@@ -260,7 +260,11 @@ void MODEL_DESIGN::MakeCoreVisible()
     auto core = JSON::parse( baseJson );
     const auto model = MODEL_REPOSITORY::LoadText( core.dump() );
     core.erase( "authoring" );
-    DESIGN_BLOCK block; block.id = "Core"; block.modelJson = core.dump(); block.x = 400; block.y = 70;
+    // The outer component owns profile selection. Its internal core receives
+    // public parameter bindings, so carrying the same profiles into the block
+    // would duplicate metadata and invalidate profiles when decomposing it.
+    auto functionalCore=core;functionalCore.erase("symbol_variants");
+    DESIGN_BLOCK block; block.id = "Core"; block.modelJson = functionalCore.dump(); block.x = 400; block.y = 70;
     for( const auto& p : model.pins ) block.connections[p.id] = "@" + p.id;
     for( const auto& p : model.parameters ) block.values[p.id] = "@" + p.id;
     // Compile the core once, in the block. Keep component-level observations on
@@ -756,6 +760,26 @@ std::string MODEL_DESIGN::Export() const
             }
             j["logic"] = logic; break;
         }
+    // Imported behavioral cores generate current ratings as well as SPICE.
+    // Rebind these observations when an electrical profile recompiles the core.
+    if( !j.contains("current_warnings") )
+        for( std::size_t i=0;i<blocks.size();++i ) if(blocks[i].id==coreBlock)
+            for(const auto& warning:models[i].currentWarnings)
+            {
+                const auto token=tokens[i].at("param:"+warning.parameter);
+                std::string parameter;
+                if(token.starts_with("${param:"))parameter=token.substr(8,token.size()-9);
+                else
+                {
+                    auto spec=*std::find_if(models[i].parameters.begin(),models[i].parameters.end(),
+                        [&](const auto& p){return p.id==warning.parameter;});
+                    spec.id="rating_"+warning.parameter;spec.defaultValue=token;
+                    if(!parameterIds.contains(spec.id))addParameter(spec);
+                    parameter=spec.id;
+                }
+                j["current_warnings"].push_back({{"label",warning.label},
+                    {"signal",Expand(warning.signal,tokens[i])},{"limit_parameter",parameter}});
+            }
     JSON saved = JSON::array();
     for( const auto& b : blocks ) saved.push_back( { { "id", b.id }, { "model", JSON::parse( b.modelJson ) },
         { "connections", b.connections }, { "values", b.values }, { "x", b.x }, { "y", b.y } } );
@@ -807,5 +831,26 @@ std::string MODEL_DESIGN::Export() const
     }
     if( anchor ) j["spice"]["instance"].push_back( "Rbuilder_anchor_${id} builder_anchor_${id} 0 1e12" );
     const auto result = j.dump( 2 ); MODEL_REPOSITORY::LoadText( result ); return result + '\n';
+}
+
+std::string CompileDesignElectricalVariant(const std::string& source,const std::string& electrical)
+{
+    auto design=MODEL_DESIGN::Open(source);
+    if(design.coreBlock.empty())throw std::runtime_error("Electrical variants require a behavioral core block");
+    auto block=std::find_if(design.blocks.begin(),design.blocks.end(),
+        [&](const auto& b){return b.id==design.coreBlock;});
+    if(block==design.blocks.end())throw std::runtime_error("Missing electrical core block");
+    auto core=JSON::parse(block->modelJson);
+    if(!core.contains("behavioral"))throw std::runtime_error("Electrical variants require a behavioral core block");
+    core.erase("symbol_variants");
+    core["behavioral"]["electrical"]=JSON::parse(electrical);
+    block->modelJson=core.dump();
+    // The stored outer observations were generated for the original interface.
+    // Export derives replacements from the new core and its current bindings.
+    auto base=JSON::parse(design.baseJson);
+    base.erase("logic");base.erase("current_warnings");
+    design.baseJson=base.dump();
+    design.symbolVariants.clear();
+    return design.Export();
 }
 }

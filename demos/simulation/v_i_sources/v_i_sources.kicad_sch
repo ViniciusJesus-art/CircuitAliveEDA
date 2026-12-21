@@ -8066,6 +8066,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:random_uniform_current" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"sample_period\":\"1.0000000000000001e-07\",\"delay\":\"1e-08\",\"range\":\"1\",\"offset\":\"0\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:ITRNOISE-Simulation_SPICE")
@@ -8171,6 +8174,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:white_noise_current" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"rms\":\"0.10000000000000001\",\"sample_period\":\"5.0000000000000003e-10\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:ISIN-Simulation_SPICE")
@@ -8276,6 +8282,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:sine_current" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"0\",\"amplitude\":\"1\",\"frequency\":\"100000000\",\"delay\":\"1.0000000000000001e-09\",\"damping\":\"10000000000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:ISFFM-Simulation_SPICE")
@@ -8372,6 +8381,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:sffm_current" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"-5\",\"amplitude\":\"1\",\"carrier\":\"100000000\",\"modulation_index\":\"5\",\"signal\":\"10000000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:IPWL-Simulation_SPICE")
@@ -8468,6 +8480,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:pwl_current" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time0\":\"0\",\"level0\":\"-7\",\"time1\":\"5.0000000000000004e-08\",\"level1\":\"-7\",\"time2\":\"5.1e-08\",\"level2\":\"-3\",\"time3\":\"9.7000000000000008e-08\",\"level3\":\"-4\",\"time4\":\"1.7100000000000001e-07\",\"level4\":\"-6.5\",\"time5\":\"2.0000000000000002e-07\",\"level5\":\"-6.5\",\"time6\":\"1.0000001999999999\",\"level6\":\"-6.5\",\"time7\":\"2.0000001999999997\",\"level7\":\"-6.5\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:IPULSE-Simulation_SPICE")
@@ -8573,6 +8588,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:pulse_current" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"low\":\"-1\",\"high\":\"1\",\"delay\":\"2.0000000000000001e-09\",\"rise\":\"3.0000000000000004e-08\",\"fall\":\"2.0000000000000001e-09\",\"width\":\"5.0000000000000004e-08\",\"period\":\"1.0000000000000001e-07\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:IEXP-Simulation_SPICE")
@@ -8678,6 +8696,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:exp_current" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"initial\":\"-4\",\"pulsed\":\"-1\",\"rise_delay\":\"2.0000000000000001e-09\",\"rise_tau\":\"3.0000000000000004e-08\",\"fall_delay\":\"6.0000000000000008e-08\",\"fall_tau\":\"4.0000000000000001e-08\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:IDC-Simulation_SPICE")
@@ -8870,6 +8891,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:am_current" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"amplitude\":\"0.5\",\"modulation_offset\":\"1\",\"signal\":\"10000000\",\"carrier\":\"50000000\",\"delay\":\"2e-08\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:VTRRANDOM-Simulation_SPICE")
@@ -8975,6 +8999,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:random_uniform_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"sample_period\":\"1.0000000000000001e-07\",\"delay\":\"1e-08\",\"range\":\"2\",\"offset\":\"0\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:VTRNOISE-Simulation_SPICE")
@@ -9080,6 +9107,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:white_noise_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"rms\":\"0.10000000000000001\",\"sample_period\":\"5.0000000000000003e-10\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:VSIN-Simulation_SPICE")
@@ -9185,6 +9215,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ac_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"0\",\"amplitude\":\"1\",\"frequency\":\"100000000\",\"delay\":\"1.0000000000000001e-09\",\"damping\":\"10000000000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:VSFFM-Simulation_SPICE")
@@ -9281,6 +9314,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:sffm_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"-5\",\"amplitude\":\"1\",\"carrier\":\"100000000\",\"modulation_index\":\"5\",\"signal\":\"10000000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:VPWL-Simulation_SPICE")
@@ -9377,6 +9413,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:pwl_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time0\":\"0\",\"level0\":\"-7\",\"time1\":\"5.0000000000000004e-08\",\"level1\":\"-7\",\"time2\":\"5.1e-08\",\"level2\":\"-3\",\"time3\":\"9.7000000000000008e-08\",\"level3\":\"-4\",\"time4\":\"1.7100000000000001e-07\",\"level4\":\"-6.5\",\"time5\":\"2.0000000000000002e-07\",\"level5\":\"-6.5\",\"time6\":\"1.0000001999999999\",\"level6\":\"-6.5\",\"time7\":\"2.0000001999999997\",\"level7\":\"-6.5\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:VPULSE-Simulation_SPICE")
@@ -9482,6 +9521,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:pulse_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"low\":\"-1\",\"high\":\"1\",\"delay\":\"2.0000000000000001e-09\",\"rise\":\"3.0000000000000004e-08\",\"fall\":\"2.0000000000000001e-09\",\"width\":\"5.0000000000000004e-08\",\"period\":\"1.0000000000000001e-07\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:VEXP-Simulation_SPICE")
@@ -9587,6 +9629,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:exp_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"initial\":\"-4\",\"pulsed\":\"-1\",\"rise_delay\":\"2.0000000000000001e-09\",\"rise_tau\":\"3.0000000000000004e-08\",\"fall_delay\":\"6.0000000000000008e-08\",\"fall_tau\":\"4.0000000000000001e-08\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "v_i_sources:VDC-Simulation_SPICE")
@@ -9779,6 +9824,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:am_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"amplitude\":\"0.5\",\"modulation_offset\":\"1\",\"signal\":\"10000000\",\"carrier\":\"50000000\",\"delay\":\"2e-08\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")

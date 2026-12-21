@@ -25,7 +25,8 @@ fi
 mkdir -p .circuitalive/logs
 exec > >(tee .circuitalive/logs/linux-release.log) 2>&1
 dnf install -y git ca-certificates curl python3 rpm-build cpio tar gzip zstd \
-    binutils findutils which diffutils make desktop-file-utils python3-six python3-typing-extensions
+    binutils findutils which diffutils patch make desktop-file-utils python3-six python3-typing-extensions \
+    autoconf automake libtool flex bison fftw-devel suitesparse-devel
 bash tools/circuitalive/dependencies-fedora.sh --system --assumeyes
 source tools/circuitalive/env.sh
 # The checkout belongs to the hosted runner user; the container builds as root.
@@ -46,17 +47,22 @@ ccache --zero-stats
 trap 'ccache --show-stats || true' EXIT
 jobs=${CIRCUITALIVE_JOBS:-2}
 prefix="$PWD/stage/linux"
+ngroot="$CIRCUITALIVE_WORK/.circuitalive/ngspice-runtime"
+bash tools/circuitalive/build-ngspice.sh "$ngroot"
 cmake --preset circuitalive-fedora \
     -DCMAKE_BUILD_TYPE=Release '-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG' \
     '-DCMAKE_C_FLAGS_RELEASE=-O2 -DNDEBUG' \
-    "-DCMAKE_INSTALL_PREFIX=$prefix" "-DCIRCUITALIVE_RELEASE_VERSION=$RELEASE_VERSION"
+    "-DCMAKE_INSTALL_PREFIX=$prefix" "-DCIRCUITALIVE_RELEASE_VERSION=$RELEASE_VERSION" \
+    "-DNGSPICE_INCLUDE_DIR=$ngroot/include" "-DNGSPICE_LIBRARY=$ngroot/lib/libngspice.so"
 cmake --build build/circuitalive --parallel "$jobs" --target qa_interactive_sim
-python3 tools/circuitalive/release/prepare-runtime.py build/circuitalive/eeschema/sim /usr/lib64/ngspice
+python3 tools/circuitalive/release/prepare-runtime.py build/circuitalive/eeschema/sim "$ngroot/lib/ngspice"
 export SPICE_SCRIPTS="$PWD/build/circuitalive/eeschema/sim/ngspice/scripts"
 ctest --test-dir build/circuitalive --output-on-failure --no-tests=error -R '^qa_interactive_sim$'
 cmake --build build/circuitalive --parallel "$jobs"
 cmake --install build/circuitalive
-python3 tools/circuitalive/release/prepare-runtime.py "$prefix/bin" /usr/lib64/ngspice
+mkdir -p "$prefix/share/licenses/ngspice47"
+cp -a "$ngroot/share/licenses/ngspice47/." "$prefix/share/licenses/ngspice47/"
+python3 tools/circuitalive/release/prepare-runtime.py "$prefix/bin" "$ngroot/lib/ngspice"
 python3 tools/circuitalive/prepare-local-libraries.py --download
 package_args=(
     --prefix "$prefix" --libraries "$PWD/.circuitalive/libraries/usr/share/kicad" \

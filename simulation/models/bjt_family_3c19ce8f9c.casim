@@ -1,0 +1,490 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "bjt_family_3c19ce8f9c",
+  "name": "BJT_FAMILY_3C19CE8F9C — shared Transistors",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "c",
+      "label": "Collector",
+      "role": "passive",
+      "default_pin": "1"
+    },
+    {
+      "id": "b",
+      "label": "Base",
+      "role": "input",
+      "default_pin": "2"
+    },
+    {
+      "id": "e",
+      "label": "Emitter",
+      "role": "reference",
+      "default_pin": "3"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "beta",
+      "label": "Forward current gain (nominal)",
+      "default": "180",
+      "unit": "",
+      "min": 1,
+      "max": 2000
+    },
+    {
+      "id": "saturation_current",
+      "label": "Saturation current",
+      "default": "10f",
+      "unit": "A",
+      "min": 1e-20,
+      "max": 1
+    },
+    {
+      "id": "early_voltage",
+      "label": "Early voltage",
+      "default": "80",
+      "unit": "V",
+      "min": 1,
+      "max": 10000.0
+    },
+    {
+      "id": "transit_time",
+      "label": "Forward transit time",
+      "default": "0.6n",
+      "unit": "s",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "base_capacitance",
+      "label": "Base-emitter capacitance",
+      "default": "15p",
+      "unit": "F",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "collector_capacitance",
+      "label": "Base-collector capacitance",
+      "default": "5p",
+      "unit": "F",
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Q${id} ${pin:c} ${pin:b} ${pin:e} model_${id}"
+    ],
+    "definitions": [
+      ".model model_${id} PNP(Is=${param:saturation_current} Bf=${param:beta} Vaf=${param:early_voltage} Tf=${param:transit_time} Cje=${param:base_capacitance} Cjc=${param:collector_capacitance})"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "matches": {
+    "library_ids": [
+      "Transistor_BJT:BC327",
+      "Transistor_BJT:BC557",
+      "Transistor_BJT:BC558",
+      "Transistor_BJT:2SA970",
+      "Simulation_SPICE:PNP"
+    ],
+    "symbol_names": [
+      "BC327",
+      "BC557",
+      "BC558"
+    ],
+    "part_names": [
+      "BC327",
+      "BC557",
+      "BC558",
+      "QBC327",
+      "QBC557",
+      "QBC558",
+      "2SA970",
+      "QSA970"
+    ],
+    "pin_names": {
+      "b": [
+        "B"
+      ],
+      "c": [
+        "C"
+      ],
+      "e": [
+        "E"
+      ]
+    }
+  },
+  "measurement_ports": {
+    "positive": "c",
+    "negative": "e"
+  },
+  "category": "Semiconductors/Transistors",
+  "family": "BJT_FAMILY_3C19CE8F9C",
+  "aliases": [
+    "bjt_bc327",
+    "bjt_bc557",
+    "bjt_bc558",
+    "bjt_2sa970",
+    "bjt_generic_pnp"
+  ],
+  "symbol_variants": {
+    "builtin:bjt_bc327": {
+      "description": "Modelo didático configurável; não é um macromodelo certificado pelo fabricante.",
+      "family": "Bipolar",
+      "measurement_ports": {
+        "positive": "c",
+        "negative": "e"
+      },
+      "name": "BC327 PNP transistor",
+      "default_footprint": "",
+      "pin_labels": {
+        "c": "Collector",
+        "b": "Base",
+        "e": "Emitter"
+      },
+      "parameter_defaults": {
+        "beta": "180",
+        "saturation_current": "10f",
+        "early_voltage": "80",
+        "transit_time": "0.6n",
+        "base_capacitance": "15p",
+        "collector_capacitance": "5p"
+      },
+      "parameter_labels": {
+        "beta": "Forward current gain (nominal)",
+        "saturation_current": "Saturation current",
+        "early_voltage": "Early voltage",
+        "transit_time": "Forward transit time",
+        "base_capacitance": "Base-emitter capacitance",
+        "collector_capacitance": "Base-collector capacitance"
+      },
+      "parameter_limits": {
+        "beta": {
+          "min": 1,
+          "max": 2000
+        },
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "early_voltage": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "base_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "collector_capacitance": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "Transistor_BJT:BC327": {
+      "inherits": "builtin:bjt_bc327"
+    },
+    "part:BC327": {
+      "inherits": "builtin:bjt_bc327"
+    },
+    "part:QBC327": {
+      "inherits": "builtin:bjt_bc327"
+    },
+    "builtin:bjt_bc557": {
+      "description": "Modelo didático configurável; não é um macromodelo certificado pelo fabricante.",
+      "family": "Bipolar",
+      "measurement_ports": {
+        "positive": "c",
+        "negative": "e"
+      },
+      "name": "BC557 PNP transistor",
+      "default_footprint": "",
+      "pin_labels": {
+        "c": "Collector",
+        "b": "Base",
+        "e": "Emitter"
+      },
+      "parameter_defaults": {
+        "beta": "180",
+        "saturation_current": "10f",
+        "early_voltage": "80",
+        "transit_time": "0.6n",
+        "base_capacitance": "15p",
+        "collector_capacitance": "5p"
+      },
+      "parameter_labels": {
+        "beta": "Forward current gain (nominal)",
+        "saturation_current": "Saturation current",
+        "early_voltage": "Early voltage",
+        "transit_time": "Forward transit time",
+        "base_capacitance": "Base-emitter capacitance",
+        "collector_capacitance": "Base-collector capacitance"
+      },
+      "parameter_limits": {
+        "beta": {
+          "min": 1,
+          "max": 2000
+        },
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "early_voltage": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "base_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "collector_capacitance": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "Transistor_BJT:BC557": {
+      "inherits": "builtin:bjt_bc557"
+    },
+    "part:BC557": {
+      "inherits": "builtin:bjt_bc557"
+    },
+    "part:QBC557": {
+      "inherits": "builtin:bjt_bc557"
+    },
+    "builtin:bjt_bc558": {
+      "description": "Modelo didático configurável; não é um macromodelo certificado pelo fabricante.",
+      "family": "Bipolar",
+      "measurement_ports": {
+        "positive": "c",
+        "negative": "e"
+      },
+      "name": "BC558 PNP transistor",
+      "default_footprint": "",
+      "pin_labels": {
+        "c": "Collector",
+        "b": "Base",
+        "e": "Emitter"
+      },
+      "parameter_defaults": {
+        "beta": "180",
+        "saturation_current": "10f",
+        "early_voltage": "80",
+        "transit_time": "0.6n",
+        "base_capacitance": "15p",
+        "collector_capacitance": "5p"
+      },
+      "parameter_labels": {
+        "beta": "Forward current gain (nominal)",
+        "saturation_current": "Saturation current",
+        "early_voltage": "Early voltage",
+        "transit_time": "Forward transit time",
+        "base_capacitance": "Base-emitter capacitance",
+        "collector_capacitance": "Base-collector capacitance"
+      },
+      "parameter_limits": {
+        "beta": {
+          "min": 1,
+          "max": 2000
+        },
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "early_voltage": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "base_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "collector_capacitance": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "Transistor_BJT:BC558": {
+      "inherits": "builtin:bjt_bc558"
+    },
+    "part:BC558": {
+      "inherits": "builtin:bjt_bc558"
+    },
+    "part:QBC558": {
+      "inherits": "builtin:bjt_bc558"
+    },
+    "builtin:bjt_2sa970": {
+      "description": "Modelo didático configurável; não é um macromodelo certificado pelo fabricante.",
+      "family": "Bipolar",
+      "measurement_ports": {
+        "positive": "c",
+        "negative": "e"
+      },
+      "name": "2SA970 low-noise PNP",
+      "default_footprint": "",
+      "pin_labels": {
+        "c": "Collector",
+        "b": "Base",
+        "e": "Emitter"
+      },
+      "parameter_defaults": {
+        "beta": "400",
+        "saturation_current": "20f",
+        "early_voltage": "100",
+        "transit_time": "1.4n",
+        "base_capacitance": "14p",
+        "collector_capacitance": "8p"
+      },
+      "parameter_labels": {
+        "beta": "Forward current gain (nominal)",
+        "saturation_current": "Saturation current",
+        "early_voltage": "Early voltage",
+        "transit_time": "Forward transit time",
+        "base_capacitance": "Base-emitter capacitance",
+        "collector_capacitance": "Base-collector capacitance"
+      },
+      "parameter_limits": {
+        "beta": {
+          "min": 1,
+          "max": 2000
+        },
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "early_voltage": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "base_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "collector_capacitance": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "sources": [
+        "https://www.pcpaudio.com/pcpfiles/transistores/2SA970.pdf"
+      ],
+      "model_notes": [
+        "Own compact 25 C profile using the existing functional core. Datasheet operating points set nominal parameters; exact device spread, noise, thermal drift and damage are not modeled.",
+        "Intermediate transport, series resistance and capacitance values are compact-model fits, not independently guaranteed manufacturer parameters.",
+        "Toshiba original datasheet, 2007-11-01 (archived manufacturer document). Nominal 400 gain lies within the 200-700 grade range; E-C-B package mapping is explicit.",
+        "Noise performance and reverse-breakdown/thermal ratings are not modeled. Use within 120 V Vce and 100 mA collector current; those are operating constraints, not simulated protection."
+      ],
+      "pin_map": {
+        "e": "1",
+        "c": "2",
+        "b": "3"
+      }
+    },
+    "Transistor_BJT:2SA970": {
+      "inherits": "builtin:bjt_2sa970"
+    },
+    "part:2SA970": {
+      "inherits": "builtin:bjt_2sa970"
+    },
+    "part:QSA970": {
+      "inherits": "builtin:bjt_2sa970"
+    },
+    "builtin:bjt_generic_pnp": {
+      "description": "Modelo didático configurável; não é um macromodelo certificado pelo fabricante.",
+      "family": "Bipolar",
+      "measurement_ports": {
+        "positive": "c",
+        "negative": "e"
+      },
+      "name": "Configurable generic PNP",
+      "default_footprint": "",
+      "pin_labels": {
+        "c": "Collector",
+        "b": "Base",
+        "e": "Emitter"
+      },
+      "parameter_defaults": {
+        "beta": "100",
+        "saturation_current": "10f",
+        "early_voltage": "10000",
+        "transit_time": "0",
+        "base_capacitance": "0",
+        "collector_capacitance": "0"
+      },
+      "parameter_labels": {
+        "beta": "Forward current gain (nominal)",
+        "saturation_current": "Saturation current",
+        "early_voltage": "Early voltage",
+        "transit_time": "Forward transit time",
+        "base_capacitance": "Base-emitter capacitance",
+        "collector_capacitance": "Base-collector capacitance"
+      },
+      "parameter_limits": {
+        "beta": {
+          "min": 1,
+          "max": 2000
+        },
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "early_voltage": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "base_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "collector_capacitance": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "sources": [
+        "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+      ],
+      "model_notes": [
+        "Generic configurable PNP with a nominal gain of 100 and no default storage capacitance. No manufacturer part or datasheet is implied."
+      ]
+    },
+    "Simulation_SPICE:PNP": {
+      "inherits": "builtin:bjt_generic_pnp"
+    }
+  },
+  "sources": [
+    "https://toshiba.semicon-storage.com/",
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ]
+}

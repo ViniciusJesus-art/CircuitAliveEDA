@@ -136,10 +136,20 @@
   },
   "matches": {
     "library_ids": [
-      "Transistor_FET:IRF9540N"
+      "Transistor_FET:IRF9540N",
+      "Transistor_FET:FQA36P15",
+      "Transistor_FET:FQP3P20",
+      "Transistor_FET:IRF9610",
+      "Transistor_FET:BS250"
     ],
     "part_names": [
-      "IRF9540N"
+      "IRF9540N",
+      "FQA36P15",
+      "FQP3P20",
+      "IRF9610",
+      "IRF9610h",
+      "BS250",
+      "BS250P"
     ],
     "pin_names": {
       "d": [
@@ -162,7 +172,11 @@
     "negative": "s"
   },
   "sources": [
-    "https://www.infineon.com/assets/row/public/documents/24/49/infineon-irf9540n-datasheet-en.pdf"
+    "https://www.infineon.com/assets/row/public/documents/24/49/infineon-irf9540n-datasheet-en.pdf",
+    "https://www.onsemi.com/download/data-sheet/pdf/fqa36p15-d.pdf",
+    "https://www.onsemi.com/download/data-sheet/pdf/fqp3p20-d.pdf",
+    "https://www.vishay.com/docs/91080/91080.pdf",
+    "https://www.diodes.com/assets/Datasheets/BS250.pdf"
   ],
   "model_notes": [
     "One native VDMOS with body diode, approximate Miller capacitance, avalanche and gate/lead resistance.",
@@ -176,5 +190,168 @@
     "limit_parameter": "current_warning"
   },
   "category": "Semiconductors/Transistors",
-  "family": "MOSFET"
+  "family": "MOSFET",
+  "symbol_variants": {
+    "builtin:mosfet_fqa36p15": {
+      "name": "FQA36P15 P-channel MOSFET",
+      "description": "Own native VDMOS approximation at selected datasheet operating points; see docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "MOSFET",
+      "sources": [
+        "https://www.onsemi.com/download/data-sheet/pdf/fqa36p15-d.pdf"
+      ],
+      "model_notes": [
+        "Own compact 25 C profile using the existing functional core. Datasheet operating points set nominal parameters; exact device spread, noise, thermal drift and damage are not modeled.",
+        "Intermediate transport, series resistance and capacitance values are compact-model fits, not independently guaranteed manufacturer parameters."
+      ],
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "parameter_defaults": {
+        "threshold": "3",
+        "transconductance": "16",
+        "drain_resistance": ".034",
+        "source_resistance": ".033",
+        "gate_resistance": "3",
+        "gate_source_capacitance": "2440p",
+        "miller_min": "110p",
+        "miller_max": "1700p",
+        "body_capacitance": "3.4n",
+        "body_transit": "198n",
+        "breakdown": "150",
+        "current_warning": "36"
+      }
+    },
+    "Transistor_FET:FQA36P15": {
+      "inherits": "builtin:mosfet_fqa36p15"
+    },
+    "part:FQA36P15": {
+      "inherits": "builtin:mosfet_fqa36p15"
+    },
+    "builtin:mosfet_fqp3p20": {
+      "name": "FQP3P20 P-channel MOSFET",
+      "description": "Own native VDMOS approximation at selected datasheet operating points; see docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "MOSFET",
+      "sources": [
+        "https://www.onsemi.com/download/data-sheet/pdf/fqp3p20-d.pdf"
+      ],
+      "model_notes": [
+        "Own compact 25 C profile using the existing functional core. Datasheet operating points set nominal parameters; exact device spread, noise, thermal drift and damage are not modeled.",
+        "Intermediate transport, series resistance and capacitance values are compact-model fits, not independently guaranteed manufacturer parameters."
+      ],
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "parameter_defaults": {
+        "threshold": "4",
+        "transconductance": ".5",
+        "drain_resistance": "1.1",
+        "source_resistance": ".7",
+        "gate_resistance": "3",
+        "gate_source_capacitance": "182p",
+        "miller_min": "8p",
+        "miller_max": "180p",
+        "body_capacitance": "210p",
+        "body_transit": "100n",
+        "breakdown": "200",
+        "current_warning": "2.8"
+      }
+    },
+    "Transistor_FET:FQP3P20": {
+      "inherits": "builtin:mosfet_fqp3p20"
+    },
+    "part:FQP3P20": {
+      "inherits": "builtin:mosfet_fqp3p20"
+    },
+    "builtin:mosfet_irf9610": {
+      "name": "IRF9610 P-channel MOSFET",
+      "description": "Own native VDMOS approximation at selected datasheet operating points; see docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "MOSFET",
+      "sources": [
+        "https://www.vishay.com/docs/91080/91080.pdf"
+      ],
+      "model_notes": [
+        "Own compact 25 C profile using the existing functional core. Datasheet operating points set nominal parameters; exact device spread, noise, thermal drift and damage are not modeled.",
+        "Intermediate transport, series resistance and capacitance values are compact-model fits, not independently guaranteed manufacturer parameters."
+      ],
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "parameter_defaults": {
+        "threshold": "3.6",
+        "transconductance": ".35",
+        "drain_resistance": "1.2",
+        "source_resistance": "1",
+        "gate_resistance": "3",
+        "gate_source_capacitance": "155p",
+        "miller_min": "15p",
+        "miller_max": "120p",
+        "body_capacitance": "200p",
+        "body_transit": "300n",
+        "breakdown": "200",
+        "current_warning": "1.8"
+      }
+    },
+    "Transistor_FET:IRF9610": {
+      "inherits": "builtin:mosfet_irf9610"
+    },
+    "part:IRF9610": {
+      "inherits": "builtin:mosfet_irf9610"
+    },
+    "part:IRF9610H": {
+      "inherits": "builtin:mosfet_irf9610"
+    },
+    "builtin:mosfet_bs250": {
+      "name": "BS250 P-channel MOSFET",
+      "description": "Own native VDMOS approximation at selected datasheet operating points; see docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "MOSFET",
+      "sources": [
+        "https://www.diodes.com/assets/Datasheets/BS250.pdf"
+      ],
+      "model_notes": [
+        "Own compact 25 C profile using the existing functional core. Datasheet operating points set nominal parameters; exact device spread, noise, thermal drift and damage are not modeled.",
+        "Intermediate transport, series resistance and capacitance values are compact-model fits, not independently guaranteed manufacturer parameters."
+      ],
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "parameter_defaults": {
+        "threshold": "2.5",
+        "transconductance": ".08",
+        "drain_resistance": "3",
+        "source_resistance": "3",
+        "gate_resistance": "3",
+        "gate_source_capacitance": "40p",
+        "miller_min": "5p",
+        "miller_max": "20p",
+        "body_capacitance": "40p",
+        "body_transit": "20n",
+        "breakdown": "60",
+        "current_warning": ".23"
+      },
+      "pin_map": {
+        "d": "1",
+        "g": "2",
+        "s": "3"
+      }
+    },
+    "Transistor_FET:BS250": {
+      "inherits": "builtin:mosfet_bs250"
+    },
+    "part:BS250": {
+      "inherits": "builtin:mosfet_bs250"
+    },
+    "part:BS250P": {
+      "inherits": "builtin:mosfet_bs250"
+    }
+  },
+  "aliases": [
+    "mosfet_fqa36p15",
+    "mosfet_fqp3p20",
+    "mosfet_irf9610",
+    "mosfet_bs250"
+  ]
 }

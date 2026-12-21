@@ -1,0 +1,793 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "bridge_family_dc7a7b9d1d",
+  "name": "BRIDGE_FAMILY_DC7A7B9D1D — shared Diodes",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "positive",
+      "label": "DC +",
+      "default_pin": "1",
+      "role": "passive"
+    },
+    {
+      "id": "negative",
+      "label": "DC -",
+      "default_pin": "3",
+      "role": "passive"
+    },
+    {
+      "id": "ac1",
+      "label": "AC 1",
+      "default_pin": "2",
+      "role": "passive"
+    },
+    {
+      "id": "ac2",
+      "label": "AC 2",
+      "default_pin": "4",
+      "role": "passive"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "saturation_current",
+      "label": "Per-diode saturation current",
+      "default": "20n",
+      "unit": "A",
+      "min": 1e-20,
+      "max": 1
+    },
+    {
+      "id": "emission",
+      "label": "Per-diode emission coefficient",
+      "default": "1.7",
+      "unit": "",
+      "min": 0.5,
+      "max": 5
+    },
+    {
+      "id": "series_resistance",
+      "label": "Per-diode series resistance",
+      "default": ".15",
+      "unit": "Ohm",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "breakdown",
+      "label": "Per-diode approximate reverse breakdown",
+      "default": "100",
+      "unit": "V",
+      "min": 1,
+      "max": 1000000.0
+    },
+    {
+      "id": "junction_capacitance",
+      "label": "Per-diode zero-bias junction capacitance",
+      "default": "30p",
+      "unit": "F",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "transit_time",
+      "label": "Per-diode transit time (not calibrated recovery time)",
+      "default": "0",
+      "unit": "s",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "current_warning",
+      "label": "Average output rating used as instantaneous warning",
+      "default": "1",
+      "unit": "A",
+      "min": 0,
+      "max": 1000
+    }
+  ],
+  "ignore_legacy_spice_fields": true,
+  "matches": {
+    "library_ids": [
+      "Device:D_Bridge_+A-A",
+      "Diode_Bridge:W005G",
+      "Diode_Bridge:W01G",
+      "Diode_Bridge:W02G",
+      "Diode_Bridge:W04G",
+      "Diode_Bridge:W06G",
+      "Diode_Bridge:W08G",
+      "Diode_Bridge:W10G"
+    ],
+    "symbol_names": [
+      "D_Bridge_+A-A",
+      "W005G",
+      "W01G",
+      "W02G",
+      "W04G",
+      "W06G",
+      "W08G",
+      "W10G"
+    ]
+  },
+  "spice": {
+    "instance": [
+      "Vbridge_${id} ${pin:positive} rectified_${id} 0",
+      "D1_${id} ${pin:ac1} rectified_${id} diode_${id}",
+      "D2_${id} ${pin:ac2} rectified_${id} diode_${id}",
+      "D3_${id} ${pin:negative} ${pin:ac1} diode_${id}",
+      "D4_${id} ${pin:negative} ${pin:ac2} diode_${id}"
+    ],
+    "definitions": [
+      ".model diode_${id} D(Is=${param:saturation_current} N=${param:emission} Rs=${param:series_resistance} BV=${param:breakdown} Cjo=${param:junction_capacitance} Tt=${param:transit_time})",
+      ".options method=gear maxord=2"
+    ]
+  },
+  "category": "Semiconductors/Diodes",
+  "family": "BRIDGE_FAMILY_DC7A7B9D1D",
+  "measurement_ports": {
+    "positive": "positive",
+    "negative": "negative"
+  },
+  "current_warning": {
+    "signal": "abs(i(Vbridge_${id}))",
+    "limit_parameter": "current_warning"
+  },
+  "sources": [
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf",
+    "https://www.vishay.com/docs/88769/w005g.pdf"
+  ],
+  "nominal_temperature_c": 25,
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ],
+  "aliases": [
+    "bridge_generic_13",
+    "bridge_w005g",
+    "bridge_w01g",
+    "bridge_w02g",
+    "bridge_w04g",
+    "bridge_w06g",
+    "bridge_w08g",
+    "bridge_w10g"
+  ],
+  "symbol_variants": {
+    "builtin:bridge_generic_13": {
+      "description": "Own compact electrical model. See docs/circuitalive/PASSIVE_BRIDGE_RELAY_MODELS.md.",
+      "family": "Bridge rectifiers",
+      "measurement_ports": {
+        "positive": "positive",
+        "negative": "negative"
+      },
+      "model_notes": [
+        "Own four-diode native SPICE circuit; forward drop, leakage and capacitance are compact approximations, not copied vendor SPICE code.",
+        "Rated repetitive reverse voltage is used as an approximate avalanche knee, not a guaranteed breakdown curve. Zero-bias capacitance differs from the datasheet capacitance at 4 V reverse bias.",
+        "Transit time defaults to zero; reverse recovery and high-frequency switching losses are not calibrated. No self-heating, derating, surge-energy assessment or destructive failure.",
+        "The output average-current rating drives an instantaneous warning; it neither limits current nor qualifies capacitor charging pulses.",
+        "Connect the AC source between AC terminals. DC output may float; do not ground one AC terminal and DC minus together in a full-wave bench.",
+        "Displayed current enters DC plus, and is negative while the bridge delivers output power. The displayed port power is not total bridge dissipation.",
+        "Generic silicon defaults (100 V, 1 A) are configurable placeholders, not a manufacturer part rating.",
+        "Requests circuit-wide Gear order 2 to damp trapezoidal current ringing after abrupt live source changes; no fixed small global timestep."
+      ],
+      "name": "D_Bridge_+A-A full-wave bridge",
+      "sources": [
+        "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "positive": "DC +",
+        "negative": "DC -",
+        "ac1": "AC 1",
+        "ac2": "AC 2"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.7",
+        "series_resistance": ".15",
+        "breakdown": "100",
+        "junction_capacitance": "30p",
+        "transit_time": "0",
+        "current_warning": "1"
+      },
+      "parameter_labels": {
+        "saturation_current": "Per-diode saturation current",
+        "emission": "Per-diode emission coefficient",
+        "series_resistance": "Per-diode series resistance",
+        "breakdown": "Per-diode approximate reverse breakdown",
+        "junction_capacitance": "Per-diode zero-bias junction capacitance",
+        "transit_time": "Per-diode transit time (not calibrated recovery time)",
+        "current_warning": "Average output rating used as instantaneous warning"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Device:D_Bridge_+A-A": {
+      "inherits": "builtin:bridge_generic_13"
+    },
+    "builtin:bridge_w005g": {
+      "description": "Own compact electrical model. See docs/circuitalive/PASSIVE_BRIDGE_RELAY_MODELS.md.",
+      "family": "Bridge rectifiers",
+      "measurement_ports": {
+        "positive": "positive",
+        "negative": "negative"
+      },
+      "model_notes": [
+        "Own four-diode native SPICE circuit; forward drop, leakage and capacitance are compact approximations, not copied vendor SPICE code.",
+        "Rated repetitive reverse voltage is used as an approximate avalanche knee, not a guaranteed breakdown curve. Zero-bias capacitance differs from the datasheet capacitance at 4 V reverse bias.",
+        "Transit time defaults to zero; reverse recovery and high-frequency switching losses are not calibrated. No self-heating, derating, surge-energy assessment or destructive failure.",
+        "The output average-current rating drives an instantaneous warning; it neither limits current nor qualifies capacitor charging pulses.",
+        "Connect the AC source between AC terminals. DC output may float; do not ground one AC terminal and DC minus together in a full-wave bench.",
+        "Displayed current enters DC plus, and is negative while the bridge delivers output power. The displayed port power is not total bridge dissipation.",
+        "Requests circuit-wide Gear order 2 to damp trapezoidal current ringing after abrupt live source changes; no fixed small global timestep."
+      ],
+      "name": "W005G full-wave bridge",
+      "sources": [
+        "https://www.vishay.com/docs/88769/w005g.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "positive": "DC +",
+        "negative": "DC -",
+        "ac1": "AC 1",
+        "ac2": "AC 2"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.7",
+        "series_resistance": ".15",
+        "breakdown": "50",
+        "junction_capacitance": "35p",
+        "transit_time": "0",
+        "current_warning": "1.5"
+      },
+      "parameter_labels": {
+        "saturation_current": "Per-diode saturation current",
+        "emission": "Per-diode emission coefficient",
+        "series_resistance": "Per-diode series resistance",
+        "breakdown": "Per-diode approximate reverse breakdown",
+        "junction_capacitance": "Per-diode zero-bias junction capacitance",
+        "transit_time": "Per-diode transit time (not calibrated recovery time)",
+        "current_warning": "Average output rating used as instantaneous warning"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode_Bridge:W005G": {
+      "inherits": "builtin:bridge_w005g"
+    },
+    "builtin:bridge_w01g": {
+      "description": "Own compact electrical model. See docs/circuitalive/PASSIVE_BRIDGE_RELAY_MODELS.md.",
+      "family": "Bridge rectifiers",
+      "measurement_ports": {
+        "positive": "positive",
+        "negative": "negative"
+      },
+      "model_notes": [
+        "Own four-diode native SPICE circuit; forward drop, leakage and capacitance are compact approximations, not copied vendor SPICE code.",
+        "Rated repetitive reverse voltage is used as an approximate avalanche knee, not a guaranteed breakdown curve. Zero-bias capacitance differs from the datasheet capacitance at 4 V reverse bias.",
+        "Transit time defaults to zero; reverse recovery and high-frequency switching losses are not calibrated. No self-heating, derating, surge-energy assessment or destructive failure.",
+        "The output average-current rating drives an instantaneous warning; it neither limits current nor qualifies capacitor charging pulses.",
+        "Connect the AC source between AC terminals. DC output may float; do not ground one AC terminal and DC minus together in a full-wave bench.",
+        "Displayed current enters DC plus, and is negative while the bridge delivers output power. The displayed port power is not total bridge dissipation.",
+        "Requests circuit-wide Gear order 2 to damp trapezoidal current ringing after abrupt live source changes; no fixed small global timestep."
+      ],
+      "name": "W01G full-wave bridge",
+      "sources": [
+        "https://www.vishay.com/docs/88769/w005g.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "positive": "DC +",
+        "negative": "DC -",
+        "ac1": "AC 1",
+        "ac2": "AC 2"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.7",
+        "series_resistance": ".15",
+        "breakdown": "100",
+        "junction_capacitance": "35p",
+        "transit_time": "0",
+        "current_warning": "1.5"
+      },
+      "parameter_labels": {
+        "saturation_current": "Per-diode saturation current",
+        "emission": "Per-diode emission coefficient",
+        "series_resistance": "Per-diode series resistance",
+        "breakdown": "Per-diode approximate reverse breakdown",
+        "junction_capacitance": "Per-diode zero-bias junction capacitance",
+        "transit_time": "Per-diode transit time (not calibrated recovery time)",
+        "current_warning": "Average output rating used as instantaneous warning"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode_Bridge:W01G": {
+      "inherits": "builtin:bridge_w01g"
+    },
+    "builtin:bridge_w02g": {
+      "description": "Own compact electrical model. See docs/circuitalive/PASSIVE_BRIDGE_RELAY_MODELS.md.",
+      "family": "Bridge rectifiers",
+      "measurement_ports": {
+        "positive": "positive",
+        "negative": "negative"
+      },
+      "model_notes": [
+        "Own four-diode native SPICE circuit; forward drop, leakage and capacitance are compact approximations, not copied vendor SPICE code.",
+        "Rated repetitive reverse voltage is used as an approximate avalanche knee, not a guaranteed breakdown curve. Zero-bias capacitance differs from the datasheet capacitance at 4 V reverse bias.",
+        "Transit time defaults to zero; reverse recovery and high-frequency switching losses are not calibrated. No self-heating, derating, surge-energy assessment or destructive failure.",
+        "The output average-current rating drives an instantaneous warning; it neither limits current nor qualifies capacitor charging pulses.",
+        "Connect the AC source between AC terminals. DC output may float; do not ground one AC terminal and DC minus together in a full-wave bench.",
+        "Displayed current enters DC plus, and is negative while the bridge delivers output power. The displayed port power is not total bridge dissipation.",
+        "Requests circuit-wide Gear order 2 to damp trapezoidal current ringing after abrupt live source changes; no fixed small global timestep."
+      ],
+      "name": "W02G full-wave bridge",
+      "sources": [
+        "https://www.vishay.com/docs/88769/w005g.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "positive": "DC +",
+        "negative": "DC -",
+        "ac1": "AC 1",
+        "ac2": "AC 2"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.7",
+        "series_resistance": ".15",
+        "breakdown": "200",
+        "junction_capacitance": "35p",
+        "transit_time": "0",
+        "current_warning": "1.5"
+      },
+      "parameter_labels": {
+        "saturation_current": "Per-diode saturation current",
+        "emission": "Per-diode emission coefficient",
+        "series_resistance": "Per-diode series resistance",
+        "breakdown": "Per-diode approximate reverse breakdown",
+        "junction_capacitance": "Per-diode zero-bias junction capacitance",
+        "transit_time": "Per-diode transit time (not calibrated recovery time)",
+        "current_warning": "Average output rating used as instantaneous warning"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode_Bridge:W02G": {
+      "inherits": "builtin:bridge_w02g"
+    },
+    "builtin:bridge_w04g": {
+      "description": "Own compact electrical model. See docs/circuitalive/PASSIVE_BRIDGE_RELAY_MODELS.md.",
+      "family": "Bridge rectifiers",
+      "measurement_ports": {
+        "positive": "positive",
+        "negative": "negative"
+      },
+      "model_notes": [
+        "Own four-diode native SPICE circuit; forward drop, leakage and capacitance are compact approximations, not copied vendor SPICE code.",
+        "Rated repetitive reverse voltage is used as an approximate avalanche knee, not a guaranteed breakdown curve. Zero-bias capacitance differs from the datasheet capacitance at 4 V reverse bias.",
+        "Transit time defaults to zero; reverse recovery and high-frequency switching losses are not calibrated. No self-heating, derating, surge-energy assessment or destructive failure.",
+        "The output average-current rating drives an instantaneous warning; it neither limits current nor qualifies capacitor charging pulses.",
+        "Connect the AC source between AC terminals. DC output may float; do not ground one AC terminal and DC minus together in a full-wave bench.",
+        "Displayed current enters DC plus, and is negative while the bridge delivers output power. The displayed port power is not total bridge dissipation.",
+        "Requests circuit-wide Gear order 2 to damp trapezoidal current ringing after abrupt live source changes; no fixed small global timestep."
+      ],
+      "name": "W04G full-wave bridge",
+      "sources": [
+        "https://www.vishay.com/docs/88769/w005g.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "positive": "DC +",
+        "negative": "DC -",
+        "ac1": "AC 1",
+        "ac2": "AC 2"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.7",
+        "series_resistance": ".15",
+        "breakdown": "400",
+        "junction_capacitance": "35p",
+        "transit_time": "0",
+        "current_warning": "1.5"
+      },
+      "parameter_labels": {
+        "saturation_current": "Per-diode saturation current",
+        "emission": "Per-diode emission coefficient",
+        "series_resistance": "Per-diode series resistance",
+        "breakdown": "Per-diode approximate reverse breakdown",
+        "junction_capacitance": "Per-diode zero-bias junction capacitance",
+        "transit_time": "Per-diode transit time (not calibrated recovery time)",
+        "current_warning": "Average output rating used as instantaneous warning"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode_Bridge:W04G": {
+      "inherits": "builtin:bridge_w04g"
+    },
+    "builtin:bridge_w06g": {
+      "description": "Own compact electrical model. See docs/circuitalive/PASSIVE_BRIDGE_RELAY_MODELS.md.",
+      "family": "Bridge rectifiers",
+      "measurement_ports": {
+        "positive": "positive",
+        "negative": "negative"
+      },
+      "model_notes": [
+        "Own four-diode native SPICE circuit; forward drop, leakage and capacitance are compact approximations, not copied vendor SPICE code.",
+        "Rated repetitive reverse voltage is used as an approximate avalanche knee, not a guaranteed breakdown curve. Zero-bias capacitance differs from the datasheet capacitance at 4 V reverse bias.",
+        "Transit time defaults to zero; reverse recovery and high-frequency switching losses are not calibrated. No self-heating, derating, surge-energy assessment or destructive failure.",
+        "The output average-current rating drives an instantaneous warning; it neither limits current nor qualifies capacitor charging pulses.",
+        "Connect the AC source between AC terminals. DC output may float; do not ground one AC terminal and DC minus together in a full-wave bench.",
+        "Displayed current enters DC plus, and is negative while the bridge delivers output power. The displayed port power is not total bridge dissipation.",
+        "Requests circuit-wide Gear order 2 to damp trapezoidal current ringing after abrupt live source changes; no fixed small global timestep."
+      ],
+      "name": "W06G full-wave bridge",
+      "sources": [
+        "https://www.vishay.com/docs/88769/w005g.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "positive": "DC +",
+        "negative": "DC -",
+        "ac1": "AC 1",
+        "ac2": "AC 2"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.7",
+        "series_resistance": ".15",
+        "breakdown": "600",
+        "junction_capacitance": "35p",
+        "transit_time": "0",
+        "current_warning": "1.5"
+      },
+      "parameter_labels": {
+        "saturation_current": "Per-diode saturation current",
+        "emission": "Per-diode emission coefficient",
+        "series_resistance": "Per-diode series resistance",
+        "breakdown": "Per-diode approximate reverse breakdown",
+        "junction_capacitance": "Per-diode zero-bias junction capacitance",
+        "transit_time": "Per-diode transit time (not calibrated recovery time)",
+        "current_warning": "Average output rating used as instantaneous warning"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode_Bridge:W06G": {
+      "inherits": "builtin:bridge_w06g"
+    },
+    "builtin:bridge_w08g": {
+      "description": "Own compact electrical model. See docs/circuitalive/PASSIVE_BRIDGE_RELAY_MODELS.md.",
+      "family": "Bridge rectifiers",
+      "measurement_ports": {
+        "positive": "positive",
+        "negative": "negative"
+      },
+      "model_notes": [
+        "Own four-diode native SPICE circuit; forward drop, leakage and capacitance are compact approximations, not copied vendor SPICE code.",
+        "Rated repetitive reverse voltage is used as an approximate avalanche knee, not a guaranteed breakdown curve. Zero-bias capacitance differs from the datasheet capacitance at 4 V reverse bias.",
+        "Transit time defaults to zero; reverse recovery and high-frequency switching losses are not calibrated. No self-heating, derating, surge-energy assessment or destructive failure.",
+        "The output average-current rating drives an instantaneous warning; it neither limits current nor qualifies capacitor charging pulses.",
+        "Connect the AC source between AC terminals. DC output may float; do not ground one AC terminal and DC minus together in a full-wave bench.",
+        "Displayed current enters DC plus, and is negative while the bridge delivers output power. The displayed port power is not total bridge dissipation.",
+        "Requests circuit-wide Gear order 2 to damp trapezoidal current ringing after abrupt live source changes; no fixed small global timestep."
+      ],
+      "name": "W08G full-wave bridge",
+      "sources": [
+        "https://www.vishay.com/docs/88769/w005g.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "positive": "DC +",
+        "negative": "DC -",
+        "ac1": "AC 1",
+        "ac2": "AC 2"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.7",
+        "series_resistance": ".15",
+        "breakdown": "800",
+        "junction_capacitance": "35p",
+        "transit_time": "0",
+        "current_warning": "1.5"
+      },
+      "parameter_labels": {
+        "saturation_current": "Per-diode saturation current",
+        "emission": "Per-diode emission coefficient",
+        "series_resistance": "Per-diode series resistance",
+        "breakdown": "Per-diode approximate reverse breakdown",
+        "junction_capacitance": "Per-diode zero-bias junction capacitance",
+        "transit_time": "Per-diode transit time (not calibrated recovery time)",
+        "current_warning": "Average output rating used as instantaneous warning"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode_Bridge:W08G": {
+      "inherits": "builtin:bridge_w08g"
+    },
+    "builtin:bridge_w10g": {
+      "description": "Own compact electrical model. See docs/circuitalive/PASSIVE_BRIDGE_RELAY_MODELS.md.",
+      "family": "Bridge rectifiers",
+      "measurement_ports": {
+        "positive": "positive",
+        "negative": "negative"
+      },
+      "model_notes": [
+        "Own four-diode native SPICE circuit; forward drop, leakage and capacitance are compact approximations, not copied vendor SPICE code.",
+        "Rated repetitive reverse voltage is used as an approximate avalanche knee, not a guaranteed breakdown curve. Zero-bias capacitance differs from the datasheet capacitance at 4 V reverse bias.",
+        "Transit time defaults to zero; reverse recovery and high-frequency switching losses are not calibrated. No self-heating, derating, surge-energy assessment or destructive failure.",
+        "The output average-current rating drives an instantaneous warning; it neither limits current nor qualifies capacitor charging pulses.",
+        "Connect the AC source between AC terminals. DC output may float; do not ground one AC terminal and DC minus together in a full-wave bench.",
+        "Displayed current enters DC plus, and is negative while the bridge delivers output power. The displayed port power is not total bridge dissipation.",
+        "Requests circuit-wide Gear order 2 to damp trapezoidal current ringing after abrupt live source changes; no fixed small global timestep."
+      ],
+      "name": "W10G full-wave bridge",
+      "sources": [
+        "https://www.vishay.com/docs/88769/w005g.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "positive": "DC +",
+        "negative": "DC -",
+        "ac1": "AC 1",
+        "ac2": "AC 2"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.7",
+        "series_resistance": ".15",
+        "breakdown": "1000",
+        "junction_capacitance": "35p",
+        "transit_time": "0",
+        "current_warning": "1.5"
+      },
+      "parameter_labels": {
+        "saturation_current": "Per-diode saturation current",
+        "emission": "Per-diode emission coefficient",
+        "series_resistance": "Per-diode series resistance",
+        "breakdown": "Per-diode approximate reverse breakdown",
+        "junction_capacitance": "Per-diode zero-bias junction capacitance",
+        "transit_time": "Per-diode transit time (not calibrated recovery time)",
+        "current_warning": "Average output rating used as instantaneous warning"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode_Bridge:W10G": {
+      "inherits": "builtin:bridge_w10g"
+    }
+  }
+}

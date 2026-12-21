@@ -42,9 +42,10 @@ class NATIVE_PERIPHERALS
     };
 public:
     void Configure( const std::vector<PROGRAMMABLE_DEVICE_CONFIG>& devices,
-                    const std::vector<std::string>& signals )
+                    const std::vector<std::string>& signals,
+                    const std::vector<std::string>& hostGrants = {} )
     {
-        m_receivers.clear();m_lcds.clear();m_host.Configure(devices,signals);
+        m_receivers.clear();m_lcds.clear();m_host.Configure(devices,signals,hostGrants);
         for( const auto& device : devices )
         {
             if( device.engine != "native" ) continue;
@@ -218,5 +219,8 @@ private:
     std::vector<PROGRAMMABLE_PIN_STATE> m_events;
 public:
     void HostPause(bool value){m_host.Pause(value);}
+    void ExchangeUSB(PROGRAMMABLE_PIPELINE& runtime,double time){m_host.ExchangeUSB(runtime,time);}
+    void ExchangeNetwork(PROGRAMMABLE_PIPELINE& runtime,double time){m_host.ExchangeNetwork(runtime,time);}
+    void ExchangeProgramming(PROGRAMMABLE_PIPELINE& runtime,double time){m_host.ExchangeProgramming(runtime,time);}
 };
 }

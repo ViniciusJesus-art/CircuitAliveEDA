@@ -1,0 +1,246 @@
+{
+  "amplifier-ac/amplifier-ac.kicad_sch": {
+    "duration": 0.02,
+    "checks": [
+      {
+        "reference": "R2",
+        "pin": "1",
+        "minimum_span": 5
+      }
+    ]
+  },
+  "analog-multiplier/a-multi.kicad_sch": {
+    "duration": 0.01,
+    "checks": [
+      {
+        "reference": "A1",
+        "pin": "3",
+        "minimum_span": 1.4,
+        "minimum": -0.8,
+        "maximum": 0.8
+      }
+    ]
+  },
+  "class-d/Class-D.kicad_sch": {
+    "duration": 0.01,
+    "checks": [
+      {
+        "reference": "L1",
+        "pin": "2",
+        "minimum_span": 30
+      }
+    ]
+  },
+  "gain_control/mult_vca810.kicad_sch": {
+    "duration": 0.025,
+    "checks": [
+      {
+        "reference": "U1",
+        "pin": "5",
+        "minimum_span": 1,
+        "minimum": -5.5,
+        "maximum": 5.5
+      }
+    ]
+  },
+  "generic_models/generic_opamp_bip.kicad_sch": {
+    "duration": 0.02,
+    "checks": [
+      {
+        "reference": "U1",
+        "pin": "5",
+        "minimum_span": 1,
+        "minimum": -5.5,
+        "maximum": 5.5
+      }
+    ]
+  },
+  "ibis/ibis.kicad_sch": {
+    "duration": 2e-07,
+    "checks": [
+      {
+        "reference": "U4",
+        "pin": "2",
+        "minimum_span": 4,
+        "minimum": -0.5,
+        "maximum": 5.5
+      }
+    ]
+  },
+  "laser_driver/laser_driver.kicad_sch": {
+    "duration": 1.5e-07,
+    "checks": [
+      {
+        "reference": "U1",
+        "pin": "5",
+        "minimum_span": 3,
+        "minimum": -4.5,
+        "maximum": 4.5
+      },
+      {
+        "reference": "D1",
+        "pin": "2",
+        "minimum_span": 2,
+        "minimum": -1,
+        "maximum": 4
+      }
+    ]
+  },
+  "power_supplies/LM317_power_supply/power_supply.kicad_sch": {
+    "duration": 0.5,
+    "checks": [
+      {
+        "reference": "Rload1",
+        "pin": "1",
+        "minimum_span": 5,
+        "minimum": -0.2,
+        "maximum": 12
+      }
+    ]
+  },
+  "power_supplies/boost/smps-com.kicad_sch": {
+    "duration": 0.02,
+    "checks": [
+      {
+        "reference": "R2",
+        "pin": "1",
+        "minimum_span": 0.5,
+        "minimum": -0.2,
+        "maximum": 15
+      }
+    ]
+  },
+  "power_supplies/buck_conv/buck_conv.kicad_sch": {
+    "duration": 0.02,
+    "checks": [
+      {
+        "reference": "R103",
+        "pin": "1",
+        "minimum_span": 0.03,
+        "minimum": -0.2,
+        "maximum": 15
+      }
+    ]
+  },
+  "power_supplies/hv_converter/hv_converter.kicad_sch": {
+    "duration": 0.12,
+    "checks": [
+      {
+        "reference": "R1",
+        "pin": "1",
+        "minimum_span": 300,
+        "minimum": -2,
+        "maximum": 1200
+      }
+    ]
+  },
+  "power_supplies/royer/royer1.kicad_sch": {
+    "duration": 0.02,
+    "checks": [
+      {
+        "reference": "L2",
+        "pin": "1",
+        "minimum_span": 20
+      },
+      {
+        "reference": "R2",
+        "pin": "1",
+        "minimum_span": 3,
+        "minimum": -0.2,
+        "maximum": 30
+      }
+    ]
+  },
+  "q17/Q17ng.kicad_sch": {
+    "duration": 0.4,
+    "checks": [
+      {
+        "reference": "RLoad2",
+        "pin": "2",
+        "minimum_span": 50,
+        "minimum": -55,
+        "maximum": 55
+      }
+    ]
+  },
+  "rectifier/rectifier.kicad_sch": {
+    "duration": 0.01,
+    "checks": [
+      {
+        "reference": "C1",
+        "pin": "1",
+        "minimum_span": 0.03,
+        "minimum": -0.02,
+        "maximum": 1.1
+      }
+    ]
+  },
+  "sallen_key/sallen_key.kicad_sch": {
+    "duration": 0.02,
+    "checks": [
+      {
+        "reference": "U1",
+        "pin": "3",
+        "minimum": 4.9,
+        "maximum": 5.1
+      },
+      {
+        "reference": "U1",
+        "pin": "5",
+        "minimum_span": 1,
+        "minimum": -5.1,
+        "maximum": 5.1
+      }
+    ]
+  },
+  "subsheets/mainsheet.kicad_sch": {
+    "duration": 0.01,
+    "checks": [
+      {
+        "reference": "C1",
+        "pin": "1",
+        "minimum_span": 1.5,
+        "minimum": -1.6,
+        "maximum": 1.6
+      }
+    ]
+  },
+  "up-down-counter/up-down-c.kicad_sch": {
+    "duration": 0.02,
+    "checks": [
+      {
+        "reference": "U1",
+        "pin": "3",
+        "minimum_span": 4.8,
+        "minimum": -0.1,
+        "maximum": 5.1
+      },
+      {
+        "reference": "U1",
+        "pin": "4",
+        "minimum_span": 4.8,
+        "minimum": -0.1,
+        "maximum": 5.1
+      },
+      {
+        "reference": "U1",
+        "pin": "5",
+        "minimum_span": 4.8,
+        "minimum": -0.1,
+        "maximum": 5.1
+      }
+    ]
+  },
+  "v_i_sources/v_i_sources.kicad_sch": {
+    "duration": 3e-07,
+    "checks": [
+      {
+        "reference": "R4",
+        "pin": "1",
+        "minimum_span": 1.5,
+        "minimum": -1.1,
+        "maximum": 1.1
+      }
+    ]
+  }
+}

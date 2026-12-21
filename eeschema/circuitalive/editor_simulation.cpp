@@ -8,11 +8,14 @@
 #include "simulation_audio.h"
 #include "simulation_toolbar.h"
 #include "model_dialog.h"
+#include "arduino_setup_dialog.h"
 #include "memory_viewer.h"
 #include "simulation_model.h"
 #include "instrument_panel.h"
 #include "probe_placement.h"
 #include "host_interface_symbol.h"
+#include "host_access_dialog.h"
+#include <sim/host_bridge_access.h>
 #include "source_probe_dialog.h"
 #include "probe_symbol.h"
 #include <tools/ee_grid_helper.h>
@@ -123,6 +126,7 @@ private:
     int Audio(const TOOL_EVENT&);
     void applyLinks(const std::vector<SCH_SYMBOL*>&, bool);
     void redrawLinks();
+    void redrawProbeAnnotations();
     int Pause( const TOOL_EVENT& );
     int Stop( const TOOL_EVENT& );
     int Configure( const TOOL_EVENT& );
@@ -157,6 +161,10 @@ private:
     bool m_statusPending = false;
     std::shared_ptr<SESSION_RUNNER> m_runner;
     std::unique_ptr<SIMULATION_OVERLAY> m_overlay;
+    std::unique_ptr<SIMULATION_OVERLAY> m_probeOverlay;
+    std::vector<PROBE_ANNOTATION> m_probeAnnotations;
+    wxString m_probeAnnotationSheet;
+    std::chrono::steady_clock::time_point m_lastProbeAnnotations{};
     std::unique_ptr<KIGFX::VIEW_OVERLAY> m_linkOverlay;
     std::string m_linkVisualKey;
     bool m_linking=false,m_audioEnabled=true;
@@ -197,6 +205,7 @@ private:
     };
     std::optional<DISPLAY_DRAG> m_displayDrag;
     bool m_savingDisplayPosition = false;
+    std::uint64_t m_circuitRevision = 0;
 };
 
 void EDITOR_SIMULATION_TOOL::Install()
@@ -206,6 +215,7 @@ void EDITOR_SIMULATION_TOOL::Install()
     m_runner = std::make_shared<SESSION_RUNNER>( FindSessionWorker(
             wxStandardPaths::Get().GetExecutablePath().ToStdString(wxConvUTF8) ) );
     m_overlay = std::make_unique<SIMULATION_OVERLAY>();
+    m_probeOverlay = std::make_unique<SIMULATION_OVERLAY>();
     m_linkOverlay=std::make_unique<KIGFX::VIEW_OVERLAY>();
     m_audio=std::make_unique<SIMULATION_AUDIO>();
     m_frame->Schematic().AddListener( this );
@@ -326,6 +336,9 @@ void EDITOR_SIMULATION_TOOL::Shutdown()
         m_frame->GetCanvas()->GetView()->Remove( m_overlay.get() );
     if(m_linkOverlay&&m_frame->GetCanvas()->GetView()->HasItem(m_linkOverlay.get()))m_frame->GetCanvas()->GetView()->Remove(m_linkOverlay.get());
     m_linkOverlay.reset();
+    if( m_probeOverlay && m_frame->GetCanvas()->GetView()->HasItem( m_probeOverlay.get() ) )
+        m_frame->GetCanvas()->GetView()->Remove( m_probeOverlay.get() );
+    m_probeOverlay.reset();
     m_overlay.reset();
     m_audio.reset();
     m_runner.reset(); // bounded IPC shutdown; no queued callbacks refer to GUI objects
@@ -355,6 +368,7 @@ void EDITOR_SIMULATION_TOOL::Invalidate()
     // OnModify still marks the schematic dirty and records undo for this
     // visual-only commit; its frozen electrical circuit remains valid.
     if( m_savingDisplayPosition ) return;
+    ++m_circuitRevision;
     finishDisplayDrag( false );
     dismissControl();
     if(m_audio)m_audio->Flush();
@@ -393,12 +407,34 @@ int EDITOR_SIMULATION_TOOL::Play( const TOOL_EVENT& )
     {
         try
         {
+            // A completed previous run may still own paused host endpoints.
+            // Revoke it before reviewing a fresh simulation request.
+            if(m_active){m_runner->Stop();m_active=false;}
             // Freeze a complete graph/model snapshot on this thread; the solver never reads it live.
             SCH_COMMIT probeIds( m_frame );
             EnsureUniqueProbeIdentities( m_frame->Schematic(), {}, &probeIds );
             if( !probeIds.Empty() ) probeIds.Push( _( "Assign probe identifiers" ) );
             m_frame->RecalculateConnections( nullptr, NO_CLEANUP );
-            m_circuit = CaptureSchematic( m_frame->Schematic(), true, m_preferences );
+            const auto revision=m_circuitRevision;
+            auto candidate = CaptureSchematic( m_frame->Schematic(), true, m_preferences );
+            const auto requests=HostConnectionRequests(candidate.circuit.config.programmableDevices);
+            if(!RequestHostAccess(m_frame,requests))
+            {
+                m_circuit={};m_session={};
+                if(m_instruments)m_instruments->UpdateSession(m_circuit,m_session,false);
+                redraw();setStatus(_("External connections were not authorized. Simulation was not started."));
+                return 0;
+            }
+            if(revision!=m_circuitRevision)
+                throw std::runtime_error("The schematic changed during authorization. Press Play to review its connections again.");
+            if(std::any_of(requests.begin(),requests.end(),[](const auto& r){return r.transport=="arduino";}))
+            {
+                if(!EnsureArduinoIntegration(m_frame))return 0;
+                if(revision!=m_circuitRevision)
+                    throw std::runtime_error("The schematic changed during authorization. Press Play to review its connections again.");
+            }
+            candidate.circuit.config.hostAccessGrants=HostAccessGrantsFor(requests);
+            m_circuit=std::move(candidate);
             m_runner->SetSpeed( m_preferences.playbackSpeed );
             m_runner->Start( m_circuit.circuit );
             m_resultOpened = false;
@@ -976,7 +1012,7 @@ int EDITOR_SIMULATION_TOOL::PlaceHost(const TOOL_EVENT& action)
     auto* controls=getViewControls();auto* screen=m_frame->GetScreen();EE_GRID_HELPER grid(m_toolMgr);
     std::unique_ptr<SCH_SYMBOL> preview;
     try{
-        preview=MakeHostInterfaceSymbol(id,m_frame->GetCurrentSheet(),controls->GetMousePosition(),NextHostInterfaceSequence(m_frame->Schematic()));
+        preview=MakeHostInterfaceSymbol(id,m_frame->GetCurrentSheet(),controls->GetMousePosition(),NextHostInterfaceSequence(m_frame->Schematic(),id));
         preview->SetParent(screen);preview->SetFlags(IS_NEW|IS_MOVING);getView()->AddToPreview(preview.get(),false);
         controls->ShowCursor(true);controls->CaptureCursor(true);controls->SetAutoPan(true);
         setStatus(_("Click to place the Host Interface. Esc cancels."));
@@ -1112,6 +1148,22 @@ int EDITOR_SIMULATION_TOOL::LinkComponents(const TOOL_EVENT& action)
     setStatus(_("Component link tool finished"));return 0;
 }
 
+void EDITOR_SIMULATION_TOOL::redrawProbeAnnotations()
+{
+    if( !m_probeOverlay ) return;
+    auto annotations = CaptureProbeAnnotations( m_frame->Schematic() );
+    const auto sheet = m_frame->GetCurrentSheet().Path().AsString();
+    auto* view = m_frame->GetCanvas()->GetView();
+    if( annotations == m_probeAnnotations && sheet == m_probeAnnotationSheet
+        && view->HasItem( m_probeOverlay.get() ) ) return;
+    m_probeAnnotations = std::move( annotations );
+    m_probeAnnotationSheet = sheet;
+    m_probeOverlay->RenderProbeAnnotations( m_probeAnnotations, sheet );
+    if( !view->HasItem( m_probeOverlay.get() ) ) view->Add( m_probeOverlay.get() );
+    view->Update( m_probeOverlay.get() );
+    m_frame->GetCanvas()->Refresh();
+}
+
 void EDITOR_SIMULATION_TOOL::redrawLinks()
 {
     if(!m_linkOverlay||!m_frame->GetScreen())return;
@@ -1218,6 +1270,11 @@ void EDITOR_SIMULATION_TOOL::tick( wxTimerEvent& )
         return;
     const auto now = std::chrono::steady_clock::now();
     redrawLinks();
+    if( now - m_lastProbeAnnotations >= std::chrono::milliseconds( 200 ) )
+    {
+        redrawProbeAnnotations();
+        m_lastProbeAnnotations = now;
+    }
     rememberInstruments();
     if( m_instrumentLayoutPending && now - m_instrumentLayoutChanged >= std::chrono::milliseconds( 400 ) )
         saveInstrumentLayout();

@@ -2,6 +2,7 @@
 #pragma once
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -105,18 +106,32 @@ struct MODEL_RUNTIME
 struct SIMULATION_MODEL
 {
     std::filesystem::path file;
+    std::filesystem::path selectionFile; // Original redirect used for an explicit selection.
     std::string id;
     std::string name;
+    std::vector<std::string> aliases;
+    std::map<std::string,std::string> portAliases;
+    std::string behavioralSource;
     std::string description;
+    // Catalog entries that failed validation retain only association metadata.
+    // They stay visible for diagnosis, but ForSymbol refuses to use them.
+    std::string catalogError;
     std::string category, family;
     std::vector<MODEL_PIN> pins;
     std::vector<MODEL_PARAMETER> parameters;
     std::vector<std::string> libraryIds, symbolNames, deviceHints;
     bool automaticAssociation = true;
     bool simulationOnly = false;
+    std::string defaultFootprint;
     std::vector<std::string> excludedLibraryIds;
     // Per-library physical pin mapping and presentation; the electrical core is shared.
     std::map<std::string, std::string> symbolVariants;
+    // A legacy file redirect explicitly selects its profile, independently of
+    // the symbol drawing on which that file was manually assigned.
+    std::string selectedVariant;
+    // Re-select profiles from the canonical pin contract and defaults, rather
+    // than applying one package/electrical adapter over another.
+    std::shared_ptr<const SIMULATION_MODEL> variantBase;
     std::vector<std::string> partNames;
     std::map<std::string, std::vector<std::string>> pinNames;
     std::map<std::string, std::string> legacyParameterMap, legacyParameterDefaults;
@@ -199,4 +214,5 @@ std::string ExpandModelTemplate( const std::string& aText, const RESOLVED_MODEL&
         const std::map<std::string, std::string>& aPhysicalNodes, std::size_t aIndex );
 std::vector<MEMORY_REGION_CONFIG> InitialModelMemories( const CIRCUIT_COMPONENT&, const SIMULATION_MODEL& );
 PROGRAMMABLE_DEVICE_CONFIG InitialModelRuntime( const CIRCUIT_COMPONENT&, const RESOLVED_MODEL& );
+bool ArduinoIdeUploadEnabled(const CIRCUIT_COMPONENT&,const SIMULATION_MODEL&);
 }

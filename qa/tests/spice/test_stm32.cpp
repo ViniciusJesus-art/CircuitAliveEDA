@@ -6,6 +6,7 @@
 #include <sim/interactive_sim_protocol.h>
 #include <sim/platform_runtime.h>
 #include <sim/programmable_runtime.h>
+#include <nlohmann/json.hpp>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -31,6 +32,74 @@ PROGRAMMABLE_DRIVE Drive( const PROGRAMMABLE_RUNTIME& runtime, const std::string
     throw std::runtime_error( "Missing pin: " + pin );
 }
 }
+BOOST_AUTO_TEST_CASE( CortexNativeInstructionsMatchReferenceAndStopBeforeMmio )
+{
+    PROGRAMMABLE_DEVICE_CONFIG config;config.id="U1";config.device="native-cortex-audit";config.pins={"PB0"};
+    auto root=DATA;for(unsigned i=0;i<4;++i)root=root.parent_path();
+    std::ifstream in(root/"simulation/runtime/cortex-m.js");
+    config.source.assign(std::istreambuf_iterator<char>(in),{});
+    config.source+=R"JS(
+globalThis.createDevice=function(){
+ const flash=new Uint8Array(256),ram=new Uint8Array(256),nativeRam=new Uint8Array(256),ccm=new Uint8Array(0);
+ const view=new DataView(flash.buffer);view.setUint32(0,0x200000fc,true);view.setUint32(4,0x08000021,true);
+ const locate=(a,n)=>a>=0x08000000&&a+n<=0x08000100?[flash,a-0x08000000]:a>=0x20000000&&a+n<=0x20000100?[ram,a-0x20000000]:null;
+ const cpu=new CircuitAliveCortexM.CortexM({read(a,n){const x=locate(a,n);if(!x)throw Error('MMIO');let v=0;for(let i=0;i<n;i++)v|=x[0][x[1]+i]<<(8*i);return v>>>0;},
+ write(a,v,n){const x=locate(a,n);if(!x||x[0]!==ram)throw Error('MMIO');for(let i=0;i<n;i++)ram[x[1]+i]=v>>>(8*i);},validSP:()=>true,returned:()=>{},svc:()=>{throw Error('SVC');}});
+ let code=0,covered=0,stamp=0,seed=0x12345678;
+ const random=()=>seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+ return {nextEventTime:()=>stamp+1e-6,advanceTo(time){
+  for(let k=0;k<256&&code<65536;k++,code++){
+   for(let i=8;i<256;i+=2)view.setUint16(i,0xde00,true);
+   view.setUint16(32,code,true);view.setUint16(34,random()&65535,true);
+   cpu.reset();for(let i=0;i<15;i++)cpu.r[i]=random();cpu.r[13]=0x20000080;
+   if(code&1)for(let i=0;i<8;i++)cpu.r[i]=0x20000040+i*4;
+   cpu.setFlags(random()&0xf0000000);for(let i=0;i<ram.length;i++)ram[i]=random()&255;
+   nativeRam.set(ram);const regs=new Uint32Array(cpu.r),before=new Uint32Array(regs),beforeMemory=new Uint8Array(nativeRam),flags=cpu.xpsr();let cycles=0;
+   try{cycles=cpu.step();}catch(e){}
+   const result=__circuitaliveCortexRun(regs,flash,nativeRam,ccm,flags,cycles||32);
+   if(!result[0]){if(result[1]!==flags||regs.some((v,i)=>v!==before[i])||nativeRam.some((v,i)=>v!==beforeMemory[i]))throw Error('Partial fallback');continue;}
+   covered++;
+   if(!cycles||result[0]!==cycles||result[1]!==cpu.xpsr()||regs.some((v,i)=>v!==cpu.r[i])||nativeRam.some((v,i)=>v!==ram[i]))
+    throw Error('Cortex native/reference mismatch at '+code.toString(16)+' cycles '+result[0]+'/'+cycles+' flags '+result[1].toString(16)+'/'+cpu.xpsr().toString(16));
+  }
+  stamp=time;if(code===65536&&covered<20000)throw Error('Native decoder coverage too small: '+covered);
+  return code===65536?[{pin:'PB0',drive:2,time}]:[];
+ }};
+};
+)JS";
+    PROGRAMMABLE_RUNTIME runtime;runtime.Configure({config});
+    for(unsigned i=1;i<=256;++i)
+        try{runtime.AdvanceTo(i*1e-6,{});}catch(const std::exception& e){BOOST_FAIL(e.what());}
+    BOOST_CHECK(Drive(runtime,"PB0")==PROGRAMMABLE_DRIVE::HIGH);
+}
+BOOST_AUTO_TEST_CASE(CortexStatusSnapshotsRemainReadOnlyAndRespectCyclesAndBufferBounds)
+{
+    PROGRAMMABLE_DEVICE_CONFIG config;config.id="U1";config.device="cortex-status-audit";config.pins={"PB0"};
+    config.source=R"JS(globalThis.createDevice=()=>{let now=0;return {nextEventTime:()=>now+1e-6,advanceTo(time){
+      const flash=new Uint8Array(256),ram=new Uint8Array(256),ccm=new Uint8Array(0),r=new Uint32Array(16),v=new DataView(flash.buffer);
+      const check=(value,message)=>{if(!value)throw Error(message);};
+      for(let i=0;i<256;i+=2)v.setUint16(i,0xde00,true);
+      for(const [i,h] of [0x6820,0x2120,0x4208,0xd0fb].entries())v.setUint16(32+i*2,h,true);
+      r[15]=0x08000020;r[4]=0x40013800;const status=new Uint32Array([r[4],0]);
+      const blocked=__circuitaliveCortexRun(r,flash,ram,ccm,0,1000);
+      check(blocked[0]===0&&blocked[4]===true,'Unmapped status must report fallback without executing');
+      check(__circuitaliveCortexRun(r,flash,ram,ccm,0,1,status)[0]===0&&r[15]===0x08000020,'Cycle budget must stop before LDR');
+      const loop=__circuitaliveCortexRun(r,flash,ram,ccm,0,1000,status);
+      check(loop[0]===1000&&loop[3]<32&&r[15]===0x08000020,'Stable status loop must stop at deadline');
+      status[1]=32;const ready=__circuitaliveCortexRun(r,flash,ram,ccm,loop[1],1000,status);
+      check(ready[0]===5&&r[0]===32&&r[15]===0x08000028,'Changed status must release loop');
+      r[15]=0x08000020;v.setUint16(32,0x6020,true);
+      check(__circuitaliveCortexRun(r,flash,ram,ccm,0,1000,status)[0]===0&&status[1]===32,'MMIO writes must not mutate snapshot');
+      let rejected=0;
+      for(const snapshot of [new Uint32Array(3),new Uint32Array(ram.buffer,0,2),new Uint32Array(18)]){
+        try{__circuitaliveCortexRun(r,flash,ram,ccm,0,1000,snapshot);}catch(e){rejected++;}}
+      check(rejected===3,'Malformed, overlapping and oversized snapshots must fail');
+      now=time;return [{pin:'PB0',drive:2,time}];
+    }};};)JS";
+    PROGRAMMABLE_RUNTIME runtime;runtime.Configure({config});
+    try{runtime.AdvanceTo(1e-6,{});}catch(const std::exception& e){BOOST_FAIL(e.what());}
+    BOOST_CHECK(Drive(runtime,"PB0")==PROGRAMMABLE_DRIVE::HIGH);
+}
 BOOST_AUTO_TEST_CASE( Stm32CatalogUsesExactDevicesAndPackagePins )
 {
     MODEL_REPOSITORY repository;
@@ -43,9 +112,74 @@ BOOST_AUTO_TEST_CASE( Stm32CatalogUsesExactDevicesAndPackagePins )
         const auto model = repository.SelectModel( c );
         BOOST_REQUIRE( model.runtime );
         BOOST_CHECK_EQUAL( model.runtime->firmwareBase, 0x08000000 );
-        BOOST_CHECK_EQUAL( model.runtime->modules.size(), 8 );
+        BOOST_CHECK_EQUAL( model.runtime->modules.size(), 10 );
         const unsigned expected = id[9] == 'C' ? 48 : id[9] == 'R' ? 64 : id[9] == 'V' ? 100 : 144;
         BOOST_CHECK_EQUAL( model.pins.size(), expected );
+    }
+}
+BOOST_AUTO_TEST_CASE(Stm32ScheduledHostInputsRequireAFixedResistiveBridgeNetwork)
+{
+    auto mcu=Stm32(false);
+    for(const auto& pin:MODEL_REPOSITORY().SelectModel(mcu).pins){
+        if(pin.label=="VDD"||pin.label=="VDDA"||pin.label=="VBAT")mcu.pins[pin.defaultPin]="supply";
+        if(pin.label=="VSS"||pin.label=="VSSA"||pin.label=="BOOT0")mcu.pins[pin.defaultPin]="0";
+        if(pin.label=="PA9")mcu.pins[pin.defaultPin]="tx";
+        if(pin.label=="PA10")mcu.pins[pin.defaultPin]="rx";
+    }
+    CIRCUIT_COMPONENT host;host.reference="HST1";host.modelFile="builtin:host_uart";
+    host.pins={{"1","supply"},{"2","0"},{"3","rx"},{"4","tx"},{"5",""},{"6",""}};
+    std::vector<CIRCUIT_COMPONENT> components={{"V1","Simulation_SPICE:VDC","3.3",{{"1","supply"},{"2","0"}}},mcu,host};
+    const auto options=[&]{const auto circuit=BuildCircuitSnapshot(components);
+        const auto device=std::find_if(circuit.config.programmableDevices.begin(),circuit.config.programmableDevices.end(),[](const auto& d){return d.id=="U1";});
+        BOOST_REQUIRE(device!=circuit.config.programmableDevices.end());return nlohmann::json::parse(device->optionsJson);};
+    auto config=options();
+    for(const auto* pin:{"PA9","PA10"}){
+        BOOST_CHECK(std::find(config["scheduledInputs"].begin(),config["scheduledInputs"].end(),pin)!=config["scheduledInputs"].end());
+        BOOST_CHECK(std::find(config["staticInputs"].begin(),config["staticInputs"].end(),pin)==config["staticInputs"].end());}
+    components.push_back({"C1","Device:C","1n",{{"1","rx"},{"2","0"}}});config=options();
+    BOOST_CHECK(std::find(config["scheduledInputs"].begin(),config["scheduledInputs"].end(),"PA10")==config["scheduledInputs"].end());
+    components.pop_back();components[2].pins["1"]="floating_supply";config=options();
+    BOOST_CHECK(std::find(config["scheduledInputs"].begin(),config["scheduledInputs"].end(),"PA10")==config["scheduledInputs"].end());
+}
+BOOST_AUTO_TEST_CASE( Stm32CooperativeNativeExecutionMatchesEagerFirmware )
+{
+    for(bool f4:{false,true})for(const auto* kind:{"hal","io","dac"})
+    {
+        if(!f4&&std::string(kind)=="dac")continue;
+        BOOST_TEST_CONTEXT((f4?"F427 ":"F103 ")<<kind)
+        {
+            auto component=Stm32(f4);
+            component.resources["firmware"].path=PathUtf8(DATA/(std::string(f4?"f427-":"f103-")+kind+".hex"));
+            auto config=InitialModelRuntime(component,MODEL_REPOSITORY().Resolve(component));
+            config.quantumSeconds=1e-6;config.autonomousWindowSeconds=.001;
+            PROGRAMMABLE_RUNTIME actual,reference;actual.Configure({config});
+            auto options=nlohmann::json::parse(config.optionsJson);
+            options["nativeCPU"]=false;options["eagerPeripherals"]=true;config.optionsJson=options.dump();
+            config.autonomousWindowSeconds=0;reference.Configure({config});
+            std::vector<PROGRAMMABLE_PIN_INPUT> inputs;
+            for(unsigned i=1;i<=8000;++i)
+            {
+                inputs={{"U1","VCC",i>6500?3.2:3.3},{"U1","GND",i>7000?.05:0},
+                    {"U1","VDDA",3.3},{"U1","VREF",3.3},{"U1","VBAT",3.3},
+                    {"U1","RESET",i>7500&&i<=7510?0.:3.3},{"U1","BOOT0",0},
+                    {"U1","PA0",i%1000>500?1.65:0.},{"U1","PA1",.825}};
+                std::erase_if(inputs,[&](const auto& input){return std::find(config.pins.begin(),config.pins.end(),input.pin)==config.pins.end();});
+                const double time=i*1e-6;
+                std::vector<PROGRAMMABLE_PIN_STATE> events;
+                do{
+                    auto next=actual.AdvanceTo(time,inputs);events.insert(events.end(),next.begin(),next.end());
+                }while(actual.Time()<time);
+                const auto expected=reference.AdvanceTo(time,inputs);
+                BOOST_REQUIRE_EQUAL(events.size(),expected.size());
+                for(std::size_t n=0;n<events.size();++n)
+                {
+                    BOOST_CHECK_EQUAL(events[n].pin,expected[n].pin);
+                    BOOST_CHECK(events[n].drive==expected[n].drive);
+                    BOOST_CHECK_SMALL(events[n].time-expected[n].time,1e-12);
+                    BOOST_CHECK_EQUAL(events[n].level,expected[n].level);
+                }
+            }
+        }
     }
 }
 BOOST_AUTO_TEST_CASE( Stm32ElfAndAbsoluteHexProduceTheSameFlashImage )

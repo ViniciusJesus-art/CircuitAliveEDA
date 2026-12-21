@@ -94,7 +94,9 @@
   "ignore_legacy_spice_fields": true,
   "matches": {
     "library_ids": [
-      "Simulation_SPICE:VPULSE"
+      "Simulation_SPICE:VPULSE",
+      "laser_driver_schlib:VPULSE",
+      "v_i_sources:VPULSE-Simulation_SPICE"
     ],
     "symbol_names": [
       "VPULSE"

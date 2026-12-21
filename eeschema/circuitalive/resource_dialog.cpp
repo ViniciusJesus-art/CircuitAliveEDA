@@ -43,11 +43,13 @@ bool EditModelResources( wxWindow* parent, CIRCUIT_COMPONENT& component, const S
     std::vector<ROW> rows;
     for( const auto& resource : model.resources )
     {
+        auto effective=resource;
+        if(model.runtime&&resource.id==model.runtime->firmwareResource&&ArduinoIdeUploadEnabled(component,model))effective.required=false;
         auto selected = component.resources.contains( resource.id ) ? component.resources.at( resource.id )
                                                                     : RESOURCE_SELECTION{};
         auto* group = new wxBoxSizer( wxVERTICAL );
         group->Add( new wxStaticText( &dialog, wxID_ANY,
-                                      ModelText( resource.label ) + ( resource.required ? _(" (required)") : _(" (optional)") ) ),
+                                      ModelText( resource.label ) + ( effective.required ? _(" (required)") : _(" (optional)") ) ),
                     0, wxBOTTOM, 4 );
         auto displayPath = std::filesystem::u8path( selected.path );
         if( !selected.path.empty() && displayPath.is_relative() )
@@ -81,7 +83,7 @@ bool EditModelResources( wxWindow* parent, CIRCUIT_COMPONENT& component, const S
         options->Add( offset, 0 );
         group->Add( options, 0, wxEXPAND | wxTOP, 6 );
         layout->Add( group, 0, wxEXPAND | wxALL, 10 );
-        rows.push_back( { resource, path, offset, format } );
+        rows.push_back( { effective, path, offset, format } );
         browse->Bind(
                 wxEVT_BUTTON,
                 [&, path]( wxCommandEvent& )

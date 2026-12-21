@@ -1516,6 +1516,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ac_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"0\",\"amplitude\":\"1\",\"frequency\":\"1000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "sallen_key_schlib:Generic_Opamp")
@@ -1618,6 +1621,8 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:opamp_ad8051_5pin" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "sallen_key_schlib:VDC")
@@ -1638,7 +1643,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10"
+		(property "Value" "5"
 			(at 248.92 48.1301 0)
 			(effects
 				(font
@@ -1712,6 +1717,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:dc_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"voltage\":\"5\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "sallen_key_schlib:VDC")
@@ -1732,7 +1740,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10"
+		(property "Value" "5"
 			(at 248.92 60.8301 0)
 			(effects
 				(font
@@ -1806,6 +1814,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:dc_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"voltage\":\"5\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "sallen_key_schlib:GND")

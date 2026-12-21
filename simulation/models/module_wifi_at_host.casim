@@ -1,0 +1,270 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "module_wifi_at_host",
+  "name": "Virtual Wi-Fi AT module — Host Bridge",
+  "description": "Functional UART AT network module with a virtual Station association and one approved TCP/UDP endpoint. Implements a documented AT command subset, forwards application bytes through Host Bridge and keeps its physical footprint/BOM. No RF, ESP CPU, ESP firmware execution, Wi-Fi radio registers, TLS, DNS or transparent data mode. The host OS owns TCP/IP. SSID/password describe the virtual network only; real host Wi-Fi settings are never changed.",
+  "license": "GPL-3.0-or-later",
+  "category": "Interface modules",
+  "family": "Host Bridge adapters",
+  "simulation_only": false,
+  "pins": [
+    {
+      "id": "vio",
+      "label": "VIO",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "2"
+    },
+    {
+      "id": "tx",
+      "label": "TX",
+      "role": "bidirectional",
+      "default_pin": "3"
+    },
+    {
+      "id": "rx",
+      "label": "RX",
+      "role": "bidirectional",
+      "default_pin": "4"
+    },
+    {
+      "id": "enable",
+      "label": "EN",
+      "role": "input",
+      "default_pin": "5"
+    },
+    {
+      "id": "reset",
+      "label": "~{RESET}",
+      "role": "input",
+      "default_pin": "6"
+    },
+    {
+      "id": "io0",
+      "label": "IO0 (unmodeled)",
+      "role": "bidirectional",
+      "default_pin": "7"
+    },
+    {
+      "id": "io2",
+      "label": "IO2 (unmodeled)",
+      "role": "bidirectional",
+      "default_pin": "8"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "transport",
+      "label": "Host transport",
+      "default": "tcp-client",
+      "type": "choice",
+      "choices": [
+        "tcp-client",
+        "tcp-server",
+        "udp"
+      ]
+    },
+    {
+      "id": "address",
+      "label": "IPv4 address",
+      "default": "127.0.0.1",
+      "type": "text"
+    },
+    {
+      "id": "port",
+      "label": "TCP / UDP port",
+      "default": "7777",
+      "min": 1,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "local_port",
+      "label": "UDP local port",
+      "default": "0",
+      "min": 0,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "baud",
+      "label": "Baud rate",
+      "default": "115200",
+      "min": 50,
+      "max": 1000000,
+      "unit": "baud"
+    },
+    {
+      "id": "data_bits",
+      "label": "Data bits",
+      "default": "8",
+      "min": 5,
+      "max": 8,
+      "unit": ""
+    },
+    {
+      "id": "parity",
+      "label": "Parity",
+      "default": "none",
+      "type": "choice",
+      "choices": [
+        "none",
+        "even",
+        "odd"
+      ]
+    },
+    {
+      "id": "stop_bits",
+      "label": "Stop bits",
+      "default": "1",
+      "min": 1,
+      "max": 2,
+      "unit": ""
+    },
+    {
+      "id": "flow",
+      "label": "Flow control",
+      "default": "none",
+      "type": "choice",
+      "choices": [
+        "none"
+      ]
+    },
+    {
+      "id": "queue_bytes",
+      "label": "Queue capacity",
+      "default": "65536",
+      "min": 256,
+      "max": 1048576,
+      "unit": "bytes"
+    },
+    {
+      "id": "framing",
+      "label": "Packet framing",
+      "type": "choice",
+      "choices": [
+        "stream"
+      ],
+      "default": "stream"
+    },
+    {
+      "id": "ssid",
+      "label": "Virtual SSID",
+      "default": "CircuitAlive",
+      "type": "text"
+    },
+    {
+      "id": "password",
+      "label": "Virtual network password",
+      "default": "",
+      "type": "text"
+    },
+    {
+      "id": "virtual_ip",
+      "label": "Virtual station IPv4 address",
+      "default": "192.0.2.2",
+      "type": "text"
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Ridle_${id} ${pin:vio} ${pin:gnd} 1e12",
+      "Ren_${id} ${pin:enable} ${pin:vio} 100k",
+      "Rreset_${id} ${pin:reset} ${pin:vio} 100k",
+      "Rpad_io0_${id} ${pin:io0} ${pin:gnd} 1e12",
+      "Rpad_io2_${id} ${pin:io2} ${pin:gnd} 1e12"
+    ],
+    "definitions": []
+  },
+  "runtime": {
+    "api_version": 1,
+    "engine": "native",
+    "device": "host_uart",
+    "vcc": "vio",
+    "gnd": "gnd",
+    "min_supply": 3.0,
+    "max_supply": 3.6,
+    "options": {
+      "protocol": "esp-at",
+      "supplyMin": 3.0,
+      "supplyMax": 3.6,
+      "reconnect": 0
+    },
+    "option_parameters": {
+      "transport": "transport",
+      "address": "address",
+      "port": "port",
+      "baud": "baud",
+      "parity": "parity",
+      "flow": "flow",
+      "dataBits": "data_bits",
+      "stopBits": "stop_bits",
+      "queueBytes": "queue_bytes",
+      "localPort": "local_port",
+      "framing": "framing",
+      "ssid": "ssid",
+      "password": "password",
+      "virtualIp": "virtual_ip"
+    },
+    "pins": [
+      {
+        "id": "VCC",
+        "port": "vio",
+        "drive": false
+      },
+      {
+        "id": "GND",
+        "port": "gnd",
+        "drive": false
+      },
+      {
+        "id": "TX",
+        "port": "tx",
+        "drive": true
+      },
+      {
+        "id": "RX",
+        "port": "rx",
+        "drive": false
+      },
+      {
+        "id": "ENABLE",
+        "port": "enable",
+        "drive": false
+      },
+      {
+        "id": "RESET",
+        "port": "reset",
+        "drive": false
+      }
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "CircuitAlive_Modules:WiFi_AT",
+      "RF_Module:ESP-01"
+    ],
+    "automatic": false
+  },
+  "default_footprint": "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical",
+  "symbol_variants": {
+    "RF_Module:ESP-01": {
+      "pin_map": {
+        "vio": "8",
+        "gnd": "1",
+        "tx": "5",
+        "rx": "4",
+        "enable": "6",
+        "reset": "7",
+        "io0": "3",
+        "io2": "2"
+      }
+    }
+  }
+}

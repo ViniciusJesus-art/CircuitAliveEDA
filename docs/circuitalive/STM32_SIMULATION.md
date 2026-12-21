@@ -3,7 +3,8 @@
 O STM32 usa a mesma seleção de modelo, recursos por instância, worker QuickJS e
 ponte elétrica dos ATmega. O interpretador ARM fica em `cortex-m.js`; os mapas
 e capacidades dos chips ficam em `stm32-devices.js`. Os módulos `stm32-serial.js`,
-`stm32-analog-dma.js`, `stm32-timers.js` e `stm32-system.js` implementam periféricos;
+`stm32-analog-dma.js`, `stm32-timers.js`, `stm32-system.js`, `stm32-usb.js` e
+`stm32-ethernet.js` implementam periféricos;
 `stm32.js` integra registradores, interrupções, tempo e pinos físicos. O aplicativo
 instalado não precisa de Node, Python, compilador ARM, STM32CubeIDE ou emulador externo.
 
@@ -52,6 +53,7 @@ periféricos usados estão implementados.
 
 | Bloco | Cobertura funcional |
 |---|---|
+| Ethernet (F427) | MAC/DMA RMII, MDIO/PHY virtual, descritores normais/enhanced, interrupções e checksums; firmware HAL/lwIP validado com HTTP/UDP real via Host Bridge NAT. MII/PTP/PMT e modos avançados pendentes. |
 | CPU | Thumb/Thumb-2 usado por CMSIS/HAL, IT, pilhas, acessos de memória, operações inteiras, divisão, exclusivas e bit-band. Instruções adicionais ainda podem gerar erro. |
 | F427 Cortex-M4F | FP32: aritmética, divisão, raiz, FMA, comparação, conversão inteiro/float, transferências e FPSCR; modos de arredondamento, NaN e flush-to-zero. DSP inclui saturação, SIMD/GE/SEL e multiplicações selecionadas. |
 | Exceções | MSP/PSP, alinhamento, prioridades NVIC de quatro bits, agrupamento AIRCR, máscaras, SVC/PendSV e SysTick. Contexto FP estendido salvo imediatamente; não reproduz lazy stacking. |
@@ -65,11 +67,12 @@ periféricos usados estão implementados.
 | ADC | ADC1/2 no F103; ADC1/2/3 no F427. Sequências regulares/injetadas, scan, contínuo/descontínuo, sample time, alinhamento/resolução, calibração F1, watchdog analógico, triggers, interrupções e DMA. Temperatura/Vref internos usam valores nominais. |
 | DMA | Sete canais DMA1 no F103; oito streams por DMA1/2 no F427, CHSEL, tamanhos/incrementos, HT/TC/erro, circular, double buffer e memória para memória. CCM é inacessível ao DMA. FIFO/bursts não reproduzem contenção e temporização do barramento. |
 | DAC F427 | Dois canais em PA4/PA5, dados de 8/12 bits, saída analógica, triggers software/timer/EXTI, DMA/underrun e geradores funcionais de ruído/triângulo. |
+| USB FS device | F103: PMA/BTABLE, oito endpoints e USB LP IRQ. F427: OTG_FS, quatro endpoints, RX/TX FIFO e OTG_FS IRQ. Controle, bulk/interrupt e SOF; [cobertura e limites](STM32_USB.md). |
 | Sistema | CRC32, watchdog independente e de janela, causas de reset; RTC contador F1/calendário BCD F4, alarmes, wake-up e registradores de backup. RTC mantém estado em reset elétrico, com relógio ideal. |
 | Alimentação/reset | NRST e faixa de alimentação controlam execução/liberação dos pinos; RAM é retida no reset elétrico. Reset da sessão restaura imagens e memórias. Consumo usa carga aproximada configurável. |
 
 **Ainda não cobre todas as funções nem todos os modos do F103/F427.** Continuam
-pendentes USB, CAN, Ethernet, SDIO/FMC, DCMI, DMA2D, SAI/I²S, MPU/debug externo,
+pendentes USB host/OTG/HS, isócrono/DMA/buffers duplos, CAN, Ethernet MII/PTP/PMT e modos avançados, SDIO/FMC, DCMI, DMA2D, SAI/I²S, MPU/debug externo,
 STOP/STANDBY/SLEEPONEXIT, boot ROM/SRAM, option bytes/proteções de Flash,
 regulador e transições detalhadas do domínio backup, ADC dual/triple,
 USART síncrona/LIN/IrDA/smartcard/half-duplex,
@@ -90,7 +93,15 @@ O tempo é simulado e determinístico. Os custos por instrução são aproximaç
 não se garante exatidão de ciclos ou velocidade de execução em tempo real.
 Uma instrução é atômica e pode ultrapassar a janela elétrica por seu custo;
 eventos futuros ficam retidos até a próxima janela. O período de entrada limita
-a resolução de observação de bordas externas. Ainda não há aceleração nativa ARM.
+a resolução de observação de bordas externas. Instruções Thumb comuns e acessos
+a Flash/SRAM/CCM usam um interpretador nativo com orçamento de ciclos limitado.
+As demais instruções e os periféricos continuam no runtime JavaScript. Laços
+sem efeitos podem saltar repetições somente quando registradores, flags e a
+geração de escritas na memória se repetem, até o próximo evento de hardware.
+`options.nativeCPU=false` desativa esse caminho para comparação. A sincronização
+preserva as barreiras de entrada e saída; circuitos estáticos podem agrupar CPUs
+adormecidas até a primeira interrupção ou borda pendente. Não se reduz o clock
+do firmware para melhorar a velocidade mostrada.
 
 ## Extensão e validação
 
@@ -102,8 +113,7 @@ Um perfil com outro nome não acrescenta periféricos.
 
 A [Host Bridge](HOST_BRIDGE.md) conecta os pinos UART desses modelos a PTY,
 serial/COM e TCP/UDP. Há validação de firmware HAL por PTY e de uma resposta HTTP
-gerada pelo próprio F103 por uma UART ligada a socket. Isso não implementa os
-controladores USB/Ethernet pendentes do STM32.
+gerada pelo próprio F103 por uma UART ligada a socket. O caminho USB FS device usa transações do firmware por USB/IP; o MAC/DMA Ethernet RMII do F427 conecta a pilha do firmware a NAT/TAP. Veja [STM32_USB.md](STM32_USB.md) e [STM32_ETHERNET.md](STM32_ETHERNET.md).
 
 Os fixtures em `qa/data/simulation/stm32` são compilados com GCC ARM 14.3.1,
 CMSIS e HAL oficiais da ST. Incluem PLL 72/168 MHz, SysTick/HAL_Delay, GPIO,
@@ -127,8 +137,8 @@ cmake --build build/circuitalive --target qa_interactive_sim
 build/circuitalive/qa/tests/spice/qa_interactive_sim --run_test=Stm32*,ProgrammableAnalogLevels*
 ```
 
-Os oito módulos declarados nos `.casim` devem ser instalados na mesma ordem.
-O protocolo IPC é versão **6** e a ponte nativa de pinos é versão **2**: atualizar
+Os dez módulos declarados nos `.casim` devem ser instalados na mesma ordem.
+O protocolo IPC é versão **9** e a ponte nativa de pinos é versão **2**: atualizar
 aplicativo, worker e módulo ngspice juntos e reiniciar o aplicativo.
 O transporte omite somente o padding final `0xFF` e restaura o tamanho original
 das imagens no worker; dois F427 com Flash de 2 MiB são testados juntos. O limite

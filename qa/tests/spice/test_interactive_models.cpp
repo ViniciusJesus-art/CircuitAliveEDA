@@ -8,6 +8,9 @@
 #include <filesystem>
 #include <fstream>
 #include <sim/platform_runtime.h>
+#include <sim/host_bridge_access.h>
+#include <nlohmann/json.hpp>
+#include <cstdlib>
 
 using namespace CIRCUITALIVE;
 namespace fs = std::filesystem;
@@ -39,6 +42,175 @@ static const char* dividerModel = R"MODEL({
                    "Rlower out gnd 1000",".ends divider${id}"]
   }
 })MODEL";
+
+BOOST_FIXTURE_TEST_CASE(ModelAliasesResolveOnlyOneSiblingAndRejectTraversalAndCycles,MODEL_FILES)
+{
+    Write("core.casim",dividerModel);
+    const auto alias=Write("alias.casim",R"({"alias_of":"core.casim"})");
+    BOOST_CHECK_EQUAL(MODEL_REPOSITORY::Load(alias).id,"divider");
+    for(const auto target:{"../core.casim","/tmp/core.casim","alias.casim","absent.casim"})
+    {
+        Write("bad.casim",nlohmann::json{{"alias_of",target}}.dump());
+        BOOST_CHECK_THROW(MODEL_REPOSITORY::Load(directory/"bad.casim"),std::runtime_error);
+    }
+}
+
+BOOST_FIXTURE_TEST_CASE(PortAliasesAlsoPreserveWiringOnSpiceModelsWithoutBehavioralBlocks,MODEL_FILES)
+{
+    auto json=nlohmann::json::parse(dividerModel);json["port_aliases"]={{"old_out","out"}};
+    const auto model=MODEL_REPOSITORY::LoadText(json.dump());
+    const auto pins=CanonicalModelPins(model,{{"old_out","20"}});
+    BOOST_CHECK_EQUAL(pins.at("out"),"20");BOOST_CHECK(!pins.contains("old_out"));
+    BOOST_CHECK_THROW(CanonicalModelPins(model,{{"old_out","20"},{"out","30"}}),std::runtime_error);
+    json["port_aliases"]["old_out"]="missing";
+    BOOST_CHECK_THROW(MODEL_REPOSITORY::LoadText(json.dump()),std::runtime_error);
+}
+
+BOOST_AUTO_TEST_CASE(NandFamiliesShareOneCoreWithDistinctElectricalProfilesAndLegacyIds)
+{
+    MODEL_REPOSITORY repository;
+    const auto list=repository.List();
+    BOOST_CHECK_EQUAL(std::count_if(list.begin(),list.end(),[](const auto& m){return m.id=="74xx00";}),1);
+    struct PROFILE{const char* name;double vih,minimum,delay;};
+    for(const auto spec:std::vector<PROFILE>{{"74HC00",.7,2,7e-9},{"74HCT00",.4,4.5,15e-9},
+                                            {"74AC00",.7,2,4.5e-9},{"74LS00",.4,4.75,9e-9}})
+    {
+        CIRCUIT_COMPONENT c{"U1",std::string("74xx:")+spec.name,"",{}};
+        const auto model=repository.SelectModel(c);
+        for(const auto& pin:model.pins)c.pins[pin.defaultPin]="";
+        const auto resolved=repository.Resolve(c);
+        BOOST_CHECK_EQUAL(resolved.model.id,"74xx00");
+        BOOST_CHECK_CLOSE(resolved.parameters.at("vih"),spec.vih,1e-7);
+        BOOST_CHECK_CLOSE(resolved.parameters.at("vmin"),spec.minimum,1e-7);
+        BOOST_CHECK_CLOSE(resolved.parameters.at("rise_delay"),spec.delay,1e-7);
+        c.libraryId=std::string("External:")+spec.name;
+        BOOST_CHECK_CLOSE(repository.Resolve(c).parameters.at("vih"),spec.vih,1e-7);
+        std::string id=spec.name;std::transform(id.begin(),id.end(),id.begin(),[](unsigned char ch){return std::tolower(ch);});
+        c.modelFile="builtin:"+id;c.libraryId="Custom:NAND";
+        BOOST_CHECK_CLOSE(repository.Resolve(c).parameters.at("vih"),spec.vih,1e-7);
+        if(id!="74ac00")
+        {
+            c.modelFile=(model.file.parent_path()/(id+".casim")).string();
+            BOOST_CHECK_CLOSE(repository.Resolve(c).parameters.at("vmin"),spec.minimum,1e-7);
+        }
+    }
+    CIRCUIT_COMPONENT old{"U1","74xx:74HCT00","",{}};
+    for(const auto& p:repository.SelectModel(old).pins)old.pins[p.defaultPin]="";
+    old.modelPins={{"i1_0","2"},{"i1_1","1"}};
+    const auto migrated=repository.Resolve(old);
+    BOOST_CHECK_EQUAL(migrated.pins.at("a1"),"2");BOOST_CHECK_EQUAL(migrated.pins.at("b1"),"1");
+    BOOST_CHECK_EQUAL(ModelPinMapping(migrated.model,old).at("a1"),"2");
+}
+
+BOOST_AUTO_TEST_CASE(SharedFamiliesSelectElectricalProfilesBySymbolValueAndExplicitFile)
+{
+    MODEL_REPOSITORY repository;
+    CIRCUIT_COMPONENT c{"U1","Regulator_Linear:L7805","",{}};
+    for(const auto& p:repository.SelectModel(c).pins)c.pins[p.defaultPin]="";
+    const auto v5=repository.Resolve(c);c.libraryId="Regulator_Linear:L7812";
+    const auto v12=repository.Resolve(c);
+    BOOST_CHECK_EQUAL(v5.model.file,v12.model.file);
+    BOOST_CHECK_EQUAL(v5.parameters.at("vout"),5);BOOST_CHECK_EQUAL(v12.parameters.at("vout"),12);
+    c.libraryId="Copied:L7812";BOOST_CHECK_EQUAL(repository.Resolve(c).parameters.at("vout"),12);
+    c.libraryId="Regulator_Linear:L7805";c.modelFile="builtin:l7812";
+    BOOST_CHECK_EQUAL(repository.Resolve(c).parameters.at("vout"),12);
+    c.modelFile=(v5.model.file.parent_path()/"l7812.casim").string();
+    BOOST_CHECK_EQUAL(repository.Resolve(c).parameters.at("vout"),12);
+    c.modelFile.clear();BOOST_CHECK_EQUAL(repository.Resolve(c).parameters.at("vout"),5);
+    c={"D1","Device:D","1N4148",{{"1",""},{"2",""}}};c.pinNames={{"1","K"},{"2","A"}};
+    const auto fast=repository.Resolve(c);c.value="1N4007";const auto rectifier=repository.Resolve(c);
+    BOOST_CHECK_EQUAL(fast.model.file,rectifier.model.file);
+    BOOST_CHECK_CLOSE(fast.parameters.at("transit_time"),4e-9,1e-7);
+    BOOST_CHECK_CLOSE(rectifier.parameters.at("transit_time"),2e-6,1e-7);
+    BOOST_CHECK_EQUAL(fast.pins.at("a"),"2");BOOST_CHECK_EQUAL(rectifier.pins.at("k"),"1");
+    c.libraryId="Copied:1N4148";c.value="D";c.pinNames.clear();
+    BOOST_CHECK_CLOSE(repository.Resolve(c).parameters.at("transit_time"),4e-9,1e-7);
+}
+
+BOOST_FIXTURE_TEST_CASE(InheritedProfilesKeepLocalOverridesAndValidateLimitsAndChoices,MODEL_FILES)
+{
+    auto json=nlohmann::json::parse(dividerModel);
+    json["parameters"].push_back({{"id","mode"},{"label","Mode"},{"type","choice"},{"choices",{"a","b"}},{"default","a"}});
+    json["symbol_variants"]={
+        {"profile",{{"parameter_defaults",{{"ratio","2"},{"mode","b"}}}}},
+        {"Custom:Part",{{"inherits","profile"},{"parameter_limits",{{"ratio",{{"min",3},{"max",5}}}}},{"parameter_defaults",{{"ratio","4"}}}}}};
+    const auto model=MODEL_REPOSITORY::LoadText(json.dump(),directory/"core.casim").ForSymbol("Custom:Part");
+    BOOST_CHECK_EQUAL(model.parameters[0].defaultValue,"4");BOOST_CHECK_EQUAL(model.parameters[0].minimum,3);
+    BOOST_CHECK_EQUAL(model.parameters[1].defaultValue,"b");
+    json["symbol_variants"]["Custom:Part"]["parameter_defaults"]["ratio"]="2";
+    BOOST_CHECK_THROW(MODEL_REPOSITORY::LoadText(json.dump()),std::runtime_error);
+    json["symbol_variants"]["Custom:Part"]["parameter_defaults"]["ratio"]="4";
+    json["symbol_variants"]["profile"]["parameter_defaults"]["mode"]="c";
+    BOOST_CHECK_THROW(MODEL_REPOSITORY::LoadText(json.dump()),std::runtime_error);
+    json["symbol_variants"]["profile"]["parameter_defaults"]["mode"]="a";
+    Write("core.casim",json.dump());Write("typo.casim",R"({"alias_of":"core.casim","symbol_variant":"missing"})");
+    BOOST_CHECK_THROW(MODEL_REPOSITORY::Load(directory/"typo.casim"),std::runtime_error);
+    auto cycle=json;cycle["symbol_variants"]["profile"]={{"inherits","Custom:Part"}};
+    BOOST_CHECK_THROW(MODEL_REPOSITORY::LoadText(cycle.dump()),std::runtime_error);
+    cycle["symbol_variants"]["profile"]={{"inherits","absent"}};
+    BOOST_CHECK_THROW(MODEL_REPOSITORY::LoadText(cycle.dump()),std::runtime_error);
+}
+
+BOOST_FIXTURE_TEST_CASE(SavingASelectedFamilyProfileKeepsItsLimitsOnAnotherSymbol,MODEL_FILES)
+{
+    auto json=nlohmann::json::parse(dividerModel);
+    json["symbol_variants"]["builtin:second"]={{"parameter_defaults",{{"ratio","4"}}},
+        {"parameter_limits",{{"ratio",{{"min",3},{"max",5}}}}}};
+    const auto file=Write("core.casim",json.dump());
+    const auto selected=MODEL_REPOSITORY::Load(file).ForSymbol("builtin:second");
+    CIRCUIT_COMPONENT component{"U1","Custom:Other","",{{"10",""},{"20",""},{"30",""}}};
+    MODEL_PROFILES(directory/"profiles.json").MakeDefault(component,selected);
+    const auto reloaded=MODEL_REPOSITORY::Load(file).ForSymbol(component.libraryId);
+    BOOST_CHECK_EQUAL(reloaded.parameters[0].defaultValue,"4");
+    BOOST_CHECK_EQUAL(reloaded.parameters[0].minimum,3);BOOST_CHECK_EQUAL(reloaded.parameters[0].maximum,5);
+    const auto unselected=MODEL_REPOSITORY::Load(file);
+    BOOST_CHECK_EQUAL(unselected.parameters[0].defaultValue,"1");
+}
+
+// Optional comparison against a pre-migration snapshot. This exercises actual
+// compiled templates and selection, rather than comparing the new JSON to itself.
+BOOST_AUTO_TEST_CASE(SharedFamilyMigrationPreservesOriginalElectricalContracts)
+{
+    const char* baseline=std::getenv("CIRCUITALIVE_MODEL_BASELINE");
+    if(!baseline){BOOST_TEST_MESSAGE("Set CIRCUITALIVE_MODEL_BASELINE to compare previous model files");return;}
+    MODEL_REPOSITORY repository;unsigned checked=0;
+    const auto modelRoot=repository.SelectModel({"U1","74xx:74HC00","",{}}).file.parent_path();
+    for(const auto& entry:fs::directory_iterator(baseline))
+    {
+        if(entry.path().extension()!=".casim")continue;
+        std::ifstream input(entry.path());const auto json=nlohmann::json::parse(input);
+        if(json.contains("alias_of")||json.contains("runtime"))continue;
+        const auto original=MODEL_REPOSITORY::Load(entry.path());
+        const auto path=modelRoot/entry.path().filename();
+        if(!fs::exists(path))continue;
+        const auto migrated=MODEL_REPOSITORY::Load(path);
+        if(migrated.id==original.id)continue;
+        BOOST_TEST_CONTEXT(original.id)
+        {
+            CIRCUIT_COMPONENT c{"U1",original.libraryIds.front(),"1",{}};
+            for(const auto& p:original.pins)c.pins[p.defaultPin]="";
+            c.modelFile=entry.path().string();const auto old=repository.Resolve(c);
+            auto compare=[&](const RESOLVED_MODEL& current)
+            {
+                BOOST_CHECK(old.pins==current.pins);BOOST_CHECK(old.parameters==current.parameters);
+                auto a=old.model.instance,b=current.model.instance;std::sort(a.begin(),a.end());std::sort(b.begin(),b.end());
+                BOOST_CHECK(a==b);BOOST_CHECK(old.model.definitions==current.model.definitions);
+                for(const auto& p:old.model.parameters)
+                {
+                    const auto q=std::find_if(current.model.parameters.begin(),current.model.parameters.end(),[&](const auto& q){return q.id==p.id;});
+                    BOOST_REQUIRE(q!=current.model.parameters.end());
+                    BOOST_CHECK_EQUAL(q->minimum,p.minimum);BOOST_CHECK_EQUAL(q->maximum,p.maximum);
+                }
+            };
+            c.modelFile=path.string();compare(repository.Resolve(c));
+            c.modelFile="builtin:"+original.id;compare(repository.Resolve(c));
+            c.modelFile.clear();
+            for(const auto& library:original.libraryIds){c.libraryId=library;compare(repository.Resolve(c));}
+            ++checked;
+        }
+    }
+    BOOST_CHECK_GE(checked,268u);
+}
 
 static std::vector<CIRCUIT_COMPONENT> Divider( const fs::path& directory )
 {
@@ -111,6 +283,76 @@ BOOST_FIXTURE_TEST_CASE( ModelFilesValidateSchemaParametersAndPinMapping, MODEL_
     BOOST_CHECK_THROW( BuildCircuitSnapshot( Divider( directory ) ), std::runtime_error );
     Write( "divider.casim", "invalid json" );
     BOOST_CHECK_THROW( MODEL_REPOSITORY::Load( directory / "divider.casim" ), std::runtime_error );
+}
+
+BOOST_FIXTURE_TEST_CASE( ModelCatalogIsolatesUnusedInvalidEntriesWithoutHidingSelectedErrors, MODEL_FILES )
+{
+    Write( "divider.casim", dividerModel );
+    const auto invalidFile = Write( "broken.casim", R"JSON({
+        "schema_version":2,"backend":"ngspice+runtime","id":"broken","name":"Broken adapter",
+        "pins":[{"id":"vcc","label":"VCC","default_pin":"1"},
+                {"id":"gnd","label":"GND","default_pin":"2"}],
+        "runtime":{"api_version":1,"engine":"native","device":"unknown_host_backend",
+                   "vcc":"vcc","gnd":"gnd","pins":[]},
+        "matches":{"library_ids":["Custom:BrokenAdapter"]}
+    })JSON" );
+    Write( "malformed.casim", "invalid json" );
+    MODEL_REPOSITORY repository( { directory } );
+    BOOST_REQUIRE_EQUAL( repository.List().size(), 3 );
+    for( const auto& entry : repository.List() )
+        if( entry.id == "broken" )
+        {
+            BOOST_CHECK( !entry.catalogError.empty() );
+            BOOST_CHECK( !entry.runtime );
+            BOOST_CHECK( entry.instance.empty() );
+            BOOST_CHECK_THROW( entry.ForSymbol( "Custom:BrokenAdapter" ), std::runtime_error );
+        }
+    auto component = Divider( directory )[1];
+    component.modelFile = "builtin:divider";
+    BOOST_CHECK_EQUAL( repository.Resolve( component ).model.id, "divider" );
+    component.modelFile = "builtin:broken";
+    auto hasOriginalError = [&]( const std::runtime_error& error )
+    {
+        const std::string message = error.what();
+        return message.find( invalidFile.string() ) != std::string::npos
+            && message.find( "Invalid programmable runtime descriptor" ) != std::string::npos;
+    };
+    BOOST_CHECK_EXCEPTION( repository.SelectModel( component ), std::runtime_error, hasOriginalError );
+    component.modelFile.clear();component.libraryId = "Custom:BrokenAdapter";
+    BOOST_CHECK_EXCEPTION( repository.SelectModel( component ), std::runtime_error, hasOriginalError );
+    component.modelFile = invalidFile.string();
+    BOOST_CHECK_EXCEPTION( repository.SelectModel( component ), std::runtime_error, hasOriginalError );
+}
+
+BOOST_FIXTURE_TEST_CASE( HostBridgeLedCircuitRunsWithoutConsentDespiteAnInvalidUnusedAdapter, MODEL_FILES )
+{
+    const auto adapter = MODEL_REPOSITORY().SelectModel(
+        { "U1", "Interface_USB:FT232RL", "FT232RL", {}, false, {}, "builtin:converter_ft232rl_host" } );
+    std::ifstream input( adapter.file );
+    auto json = nlohmann::json::parse( input );
+    json["runtime"]["device"] = "unsupported_host_device";
+    fs::create_directory( directory / "models" );
+    Write( "models/converter_ft232rl_host.casim", json.dump() );
+    std::vector<CIRCUIT_COMPONENT> parts = {
+        { "V1", "Simulation_SPICE:VDC", "5", {{"1","supply"},{"2","0"}} },
+        { "R1", "Device:R", "330", {{"1","supply"},{"2","anode"}} },
+        { "D1", "Device:LED", "LED", {{"1","0"},{"2","anode"}} }
+    };
+    for( auto& part : parts ) part.projectDirectory = directory.string();
+    auto circuit = BuildCircuitSnapshot( parts );
+    BOOST_CHECK( circuit.config.programmableDevices.empty() );
+    const auto requests = HostConnectionRequests( circuit.config.programmableDevices );
+    BOOST_CHECK( requests.empty() );
+    BOOST_CHECK_NO_THROW( ValidateHostAccess( requests, {} ) );
+    BOOST_CHECK( circuit.netlist.find( "host_uart" ) == std::string::npos );
+    circuit.config.signals = { "v(" + circuit.pinNodes[2].at( "2" ) + ")" };
+    INTERACTIVE_SIM_SESSION session( CIRCUITALIVE_TEST_WORKER );
+    session.Configure( circuit.netlist, circuit.config );
+    session.AdvanceTo( .001 );
+    const auto snapshot = session.Snapshot();
+    BOOST_REQUIRE( !snapshot.latest.values.empty() );
+    BOOST_CHECK_GT( snapshot.latest.values[0], 1. );
+    BOOST_CHECK_LT( snapshot.latest.values[0], 4. );
 }
 
 BOOST_FIXTURE_TEST_CASE( PinCountFilterCombinesSearchAndCategoryWithoutChangingModelIndices, MODEL_FILES )
@@ -218,7 +460,7 @@ BOOST_AUTO_TEST_CASE( NamedTransistorsResolveAllPinOrdersAndSwitchElectrically )
             q.pins[number] = order[i] == 'C' ? "collector" : order[i] == 'B' ? "base" : "0";
         }
         const auto resolved = repository.Resolve( q );
-        BOOST_CHECK_EQUAL( resolved.model.id, "bjt_pn2222a" );
+        BOOST_CHECK_EQUAL( resolved.model.selectedVariant, "part:2N2222" );
         const auto collector = resolved.pins.at( "c" );
         BOOST_CHECK_EQUAL( q.pinNames.at( collector ), "C" );
         BOOST_CHECK_EQUAL( q.pinNames.at( resolved.pins.at( "e" ) ), "E" );
@@ -241,7 +483,7 @@ BOOST_AUTO_TEST_CASE( NamedPartsUseLegacyIdentityAndRejectAmbiguousOrIncompleteP
     CIRCUIT_COMPONENT d{ "D1", "rectifier_schlib:D", "D", {{"1","0"},{"2","in"}} };
     d.pinNames = {{"1","K"},{"2","A"}};
     d.explicitSpiceModel = true; d.legacySpiceFields = {{"Sim.Name","1N4148"},{"Sim.Library","diode.mod"}};
-    BOOST_CHECK_EQUAL( repository.Resolve( d ).model.id, "diode_1n4148" );
+    BOOST_CHECK_EQUAL( repository.Resolve( d ).model.selectedVariant, "part:1N4148" );
     d.value = "1N4007"; BOOST_CHECK_THROW( repository.Resolve( d ), std::runtime_error );
     d.value = "D"; d.pinNames["1"] = "A"; BOOST_CHECK_THROW( repository.Resolve( d ), std::runtime_error );
     d.pinNames = {{"1","K"},{"2","A"},{"3","A"}}; d.pins["3"] = "other";

@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "pwl_voltage",
+  "name": "Pwl voltage source",
+  "description": "Configurable ideal test source for interactive schematic simulation.",
+  "license": "GPL-3.0-or-later",
+  "category": "Sources",
+  "family": "Voltage and current",
+  "pins": [
+    {
+      "id": "p",
+      "label": "Positive (+)",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "n",
+      "label": "Negative (-)",
+      "role": "reference",
+      "default_pin": "2"
+    }
+  ],
+  "ignore_legacy_spice_fields": true,
+  "reference_pin": "n",
+  "measurement_ports": {
+    "positive": "p",
+    "negative": "n"
+  },
+  "sources": [
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "model_notes": [
+    "Ideal configured test source. Mathematical waveform follows the ngspice source specification; this is not a physical signal-generator IC.",
+    "The schematic integration step and waveform breakpoints determine resolution. No output-impedance, compliance, bandwidth or power-limit model.",
+    "Eight ordered time/level pairs. Set unused trailing points to a later time with the final level. No arbitrary text or control script is interpolated."
+  ],
+  "parameters": [
+    {
+      "id": "time0",
+      "label": "Point 1 time",
+      "default": "0",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "level0",
+      "label": "Point 1 level",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "time1",
+      "label": "Point 2 time",
+      "default": "1",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "level1",
+      "label": "Point 2 level",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "time2",
+      "label": "Point 3 time",
+      "default": "2",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "level2",
+      "label": "Point 3 level",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "time3",
+      "label": "Point 4 time",
+      "default": "3",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "level3",
+      "label": "Point 4 level",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "time4",
+      "label": "Point 5 time",
+      "default": "4",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "level4",
+      "label": "Point 5 level",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "time5",
+      "label": "Point 6 time",
+      "default": "5",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "level5",
+      "label": "Point 6 level",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "time6",
+      "label": "Point 7 time",
+      "default": "6",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "level6",
+      "label": "Point 7 level",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "time7",
+      "label": "Point 8 time",
+      "default": "7",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "level7",
+      "label": "Point 8 level",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    }
+  ],
+  "spice": {
+    "instance": [
+      "V${id} ${pin:p} ${pin:n} PWL(${param:time0} ${param:level0} ${param:time1} ${param:level1} ${param:time2} ${param:level2} ${param:time3} ${param:level3} ${param:time4} ${param:level4} ${param:time5} ${param:level5} ${param:time6} ${param:level6} ${param:time7} ${param:level7})"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "Simulation_SPICE:VPWL",
+      "v_i_sources:VPWL-Simulation_SPICE"
+    ],
+    "symbol_names": [
+      "VPWL"
+    ]
+  }
+}

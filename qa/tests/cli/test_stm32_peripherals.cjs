@@ -2,7 +2,16 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'../../..'),ctx=vm.createContext({});
-for(const file of ['mcu-serial.js','stm32-serial.js','stm32-analog-dma.js','stm32-timers.js','stm32-system.js'])vm.runInContext(fs.readFileSync(path.join(root,'simulation/runtime',file),'utf8'),ctx,{filename:file});
+for(const file of ['mcu-serial.js','stm32-devices.js','stm32-serial.js','stm32-analog-dma.js','stm32-timers.js','stm32-system.js'])vm.runInContext(fs.readFileSync(path.join(root,'simulation/runtime',file),'utf8'),ctx,{filename:file});
+{
+  const seen=[],units=Array.from({length:4},(_,index)=>({next:Infinity,advance(time){seen.push(index);this.next=Infinity;if(index===0)units[2].next=time;}}));
+  const schedule=ctx.CircuitAliveSTM32.deadlines(units);
+  assert.equal(schedule.next(),Infinity);units[0].next=2;units[1].next=4;
+  assert.equal(schedule.next(),2);units[0].next=5;assert.equal(schedule.next(),4);
+  units[0].next=2;schedule.advance(2);assert.deepEqual(seen,[0,2]);assert.equal(schedule.next(),4);
+  units[1].next=Infinity;assert.equal(schedule.next(),Infinity);
+  units[3].next=1;assert.equal(schedule.next(),1);units[3].next=Infinity;assert.equal(schedule.next(),Infinity);
+}
 function pair(kind) {
   let time=0;const drives=[new Map(),new Map()],events=[],irqs=[],requests=[];
   const envs=[0,1].map(index=>({f4:true,pins:new Set(),profile:{},now:()=>time,frequency:()=>8e6,enabled:()=>true,
@@ -19,6 +28,15 @@ function pair(kind) {
   function until(test,limit=.003){const end=time+limit;while(!test()&&time<end)tick();assert(test(),'peripheral timeout at '+time);}
   const read=(i,a)=>devices[i].read(a).value,write=(i,a,v)=>devices[i].write(a,v,0xffffffff);
   return {devices,events,irqs,requests,tick,until,read,write,time:()=>time};
+}
+{
+  const p=pair('spi'),serial=p.devices[0],spi=serial.units.find(u=>u.name==='SPI1'),base=spi.base;
+  spi.r[8]=0x42;spi.rxRead=true;
+  assert.equal(p.read(0,base+8),0x42,'first SR read observes and clears the armed overrun');
+  assert.equal(serial.repeatableRead(base+8),2,'a cached repeat observes the post-clear status');
+  assert.equal(p.read(0,base+8),2);assert(spi.overrunRead,'SR/CR sequence stays armed');
+  assert.equal(serial.repeatableRead(base+12),null,'FIFO/data reads cannot be cached');
+  assert.equal(serial.repeatableRead(0x40005414),null,'I2C event registers retain their real read sequences');
 }
 for(const [nine,parity,odd,stops,value] of [[false,false,false,0,0xa5],[true,false,false,2,0x1a5],[false,true,false,0,0x65],[true,true,true,2,0xa5]]) {
   const p=pair('uart'),base=0x40011000,cr=0x200c|(nine?0x1000:0)|(parity?0x400:0)|(odd?0x200:0);
@@ -142,6 +160,16 @@ for(const f4 of [false,true]){
   for(const [off,v] of [[40,7],[44,10],[52,5],[24,0x60],[32,1],[20,1],[0,0x21]])p.write(tim+off,v);
   p.at(45e-6);const edges=p.events.filter(e=>e.name==='TIM3'&&e.role==='ch1'&&e.drive===1);
   assert(edges.some(e=>Math.abs(e.time-5e-6)<1e-12));assert(edges.some(e=>Math.abs(e.time-25e-6)<1e-12));
+}
+{
+  const p=mixed(),tim=0x40000000;
+  for(const [off,v] of [[40,7],[44,9],[52,5],[24,0x30],[32,1],[20,1],[0,1]])p.write(tim+off,v);
+  p.at(26e-6);
+  assert.deepEqual(p.events.filter(e=>e.name==='TIM2'&&e.role==='ch1'&&e.time>0).map(e=>e.drive),[2,1,2]);
+  // No counter/reference change: configuration must still republish the pad.
+  p.write(tim+32,3);assert.equal(p.events.at(-1).drive,1);
+  p.write(tim+32,0);assert.equal(p.events.at(-1).drive,0);
+  p.write(tim+32,1);assert.equal(p.events.at(-1).drive,2);
 }
 {
   const p=mixed(),tim=0x40000000;

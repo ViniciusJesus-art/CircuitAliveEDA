@@ -1,0 +1,390 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "converter_ft232rl_host",
+  "name": "FT232RL UART-side Host Bridge adapter",
+  "description": "Explicit UART-side abstraction for the FT232RL symbol. TXD/RXD and RTS/CTS use the approved Host Bridge; VCC, VCCIO and active-low RESET gate the electrical UART. Retains the real component footprint and manufacturing data. USB enumeration/packets, EEPROM, CBUS, oscillator and other modem signals are not emulated. Select this adapter explicitly when testing an external MCU through the host serial environment.",
+  "license": "GPL-3.0-or-later",
+  "category": "Interface modules",
+  "family": "Host Bridge adapters",
+  "simulation_only": false,
+  "pins": [
+    {
+      "id": "tx",
+      "label": "TXD",
+      "role": "bidirectional",
+      "default_pin": "1"
+    },
+    {
+      "id": "p2",
+      "label": "DTR",
+      "role": "bidirectional",
+      "default_pin": "2"
+    },
+    {
+      "id": "rts",
+      "label": "RTS",
+      "role": "bidirectional",
+      "default_pin": "3"
+    },
+    {
+      "id": "vio",
+      "label": "VCCIO",
+      "role": "power",
+      "default_pin": "4"
+    },
+    {
+      "id": "rx",
+      "label": "RXD",
+      "role": "bidirectional",
+      "default_pin": "5"
+    },
+    {
+      "id": "p6",
+      "label": "RI",
+      "role": "bidirectional",
+      "default_pin": "6"
+    },
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "7"
+    },
+    {
+      "id": "p9",
+      "label": "DCR",
+      "role": "bidirectional",
+      "default_pin": "9"
+    },
+    {
+      "id": "p10",
+      "label": "DCD",
+      "role": "bidirectional",
+      "default_pin": "10"
+    },
+    {
+      "id": "cts",
+      "label": "CTS",
+      "role": "bidirectional",
+      "default_pin": "11"
+    },
+    {
+      "id": "p12",
+      "label": "CBUS4",
+      "role": "bidirectional",
+      "default_pin": "12"
+    },
+    {
+      "id": "p13",
+      "label": "CBUS2",
+      "role": "bidirectional",
+      "default_pin": "13"
+    },
+    {
+      "id": "p14",
+      "label": "CBUS3",
+      "role": "bidirectional",
+      "default_pin": "14"
+    },
+    {
+      "id": "p15",
+      "label": "USBD+",
+      "role": "bidirectional",
+      "default_pin": "15"
+    },
+    {
+      "id": "p16",
+      "label": "USBD-",
+      "role": "bidirectional",
+      "default_pin": "16"
+    },
+    {
+      "id": "p17",
+      "label": "3V3OUT",
+      "role": "bidirectional",
+      "default_pin": "17"
+    },
+    {
+      "id": "p18",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "18"
+    },
+    {
+      "id": "reset",
+      "label": "~{RESET}",
+      "role": "bidirectional",
+      "default_pin": "19"
+    },
+    {
+      "id": "power",
+      "label": "VCC",
+      "role": "power",
+      "default_pin": "20"
+    },
+    {
+      "id": "p21",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "21"
+    },
+    {
+      "id": "p22",
+      "label": "CBUS1",
+      "role": "bidirectional",
+      "default_pin": "22"
+    },
+    {
+      "id": "p23",
+      "label": "CBUS0",
+      "role": "bidirectional",
+      "default_pin": "23"
+    },
+    {
+      "id": "p25",
+      "label": "AGND",
+      "role": "reference",
+      "default_pin": "25"
+    },
+    {
+      "id": "p26",
+      "label": "TEST",
+      "role": "bidirectional",
+      "default_pin": "26"
+    },
+    {
+      "id": "p27",
+      "label": "OSCI",
+      "role": "bidirectional",
+      "default_pin": "27"
+    },
+    {
+      "id": "p28",
+      "label": "OSCO",
+      "role": "bidirectional",
+      "default_pin": "28"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "transport",
+      "label": "Host transport",
+      "default": "pty",
+      "type": "choice",
+      "choices": [
+        "pty",
+        "serial",
+        "virtual-com",
+        "tcp-client",
+        "tcp-server",
+        "udp",
+        "tap",
+        "tun"
+      ]
+    },
+    {
+      "id": "endpoint",
+      "label": "Serial port / device",
+      "default": "",
+      "type": "text"
+    },
+    {
+      "id": "address",
+      "label": "IPv4 address",
+      "default": "127.0.0.1",
+      "type": "text"
+    },
+    {
+      "id": "port",
+      "label": "TCP / UDP port",
+      "default": "7777",
+      "min": 1,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "local_port",
+      "label": "UDP local port",
+      "default": "0",
+      "min": 0,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "baud",
+      "label": "Baud rate",
+      "default": "115200",
+      "min": 50,
+      "max": 1000000,
+      "unit": "baud"
+    },
+    {
+      "id": "data_bits",
+      "label": "Data bits",
+      "default": "8",
+      "min": 5,
+      "max": 8,
+      "unit": ""
+    },
+    {
+      "id": "parity",
+      "label": "Parity",
+      "default": "none",
+      "type": "choice",
+      "choices": [
+        "none",
+        "even",
+        "odd"
+      ]
+    },
+    {
+      "id": "stop_bits",
+      "label": "Stop bits",
+      "default": "1",
+      "min": 1,
+      "max": 2,
+      "unit": ""
+    },
+    {
+      "id": "flow",
+      "label": "Flow control",
+      "default": "none",
+      "type": "choice",
+      "choices": [
+        "none",
+        "rtscts",
+        "xonxoff"
+      ]
+    },
+    {
+      "id": "reconnect",
+      "label": "Reconnect",
+      "default": "1",
+      "min": 0,
+      "max": 1,
+      "unit": ""
+    },
+    {
+      "id": "queue_bytes",
+      "label": "Queue capacity",
+      "default": "65536",
+      "min": 256,
+      "max": 1048576,
+      "unit": "bytes"
+    },
+    {
+      "id": "framing",
+      "label": "Packet framing",
+      "type": "choice",
+      "choices": [
+        "stream",
+        "line",
+        "slip"
+      ],
+      "default": "stream"
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Ridle_${id} ${pin:vio} ${pin:gnd} 1e12",
+      "Rreset_${id} ${pin:reset} ${pin:vio} 1Meg",
+      "Rg18_${id} ${pin:p18} ${pin:gnd} 1u",
+      "Rg21_${id} ${pin:p21} ${pin:gnd} 1u",
+      "Ragnd_${id} ${pin:p25} ${pin:gnd} 1u",
+      "Rpad_p2_${id} ${pin:p2} ${pin:gnd} 1e12",
+      "Rpad_p6_${id} ${pin:p6} ${pin:gnd} 1e12",
+      "Rpad_p9_${id} ${pin:p9} ${pin:gnd} 1e12",
+      "Rpad_p10_${id} ${pin:p10} ${pin:gnd} 1e12",
+      "Rpad_p12_${id} ${pin:p12} ${pin:gnd} 1e12",
+      "Rpad_p13_${id} ${pin:p13} ${pin:gnd} 1e12",
+      "Rpad_p14_${id} ${pin:p14} ${pin:gnd} 1e12",
+      "Rpad_p15_${id} ${pin:p15} ${pin:gnd} 1e12",
+      "Rpad_p16_${id} ${pin:p16} ${pin:gnd} 1e12",
+      "Rpad_p17_${id} ${pin:p17} ${pin:gnd} 1e12",
+      "Rpad_p22_${id} ${pin:p22} ${pin:gnd} 1e12",
+      "Rpad_p23_${id} ${pin:p23} ${pin:gnd} 1e12",
+      "Rpad_p26_${id} ${pin:p26} ${pin:gnd} 1e12",
+      "Rpad_p27_${id} ${pin:p27} ${pin:gnd} 1e12",
+      "Rpad_p28_${id} ${pin:p28} ${pin:gnd} 1e12"
+    ],
+    "definitions": []
+  },
+  "runtime": {
+    "api_version": 1,
+    "engine": "native",
+    "device": "host_uart",
+    "vcc": "vio",
+    "gnd": "gnd",
+    "min_supply": 1.8,
+    "max_supply": 5.5,
+    "options": {
+      "powerMin": 3.0,
+      "powerMax": 5.5
+    },
+    "option_parameters": {
+      "transport": "transport",
+      "endpoint": "endpoint",
+      "address": "address",
+      "port": "port",
+      "baud": "baud",
+      "parity": "parity",
+      "flow": "flow",
+      "reconnect": "reconnect",
+      "dataBits": "data_bits",
+      "stopBits": "stop_bits",
+      "queueBytes": "queue_bytes",
+      "localPort": "local_port",
+      "framing": "framing"
+    },
+    "pins": [
+      {
+        "id": "VCC",
+        "port": "vio",
+        "drive": false
+      },
+      {
+        "id": "GND",
+        "port": "gnd",
+        "drive": false
+      },
+      {
+        "id": "TX",
+        "port": "tx",
+        "drive": true
+      },
+      {
+        "id": "RX",
+        "port": "rx",
+        "drive": false
+      },
+      {
+        "id": "RTS",
+        "port": "rts",
+        "drive": true
+      },
+      {
+        "id": "CTS",
+        "port": "cts",
+        "drive": false
+      },
+      {
+        "id": "POWER",
+        "port": "power",
+        "drive": false
+      },
+      {
+        "id": "RESET",
+        "port": "reset",
+        "drive": false
+      }
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "Interface_USB:FT232RL"
+    ],
+    "automatic": false
+  },
+  "default_footprint": "Package_SO:SSOP-28_5.3x10.2mm_P0.65mm"
+}

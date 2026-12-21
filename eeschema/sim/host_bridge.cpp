@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "host_bridge.h"
+#include "host_bridge_network.h"
+#include "host_bridge_usbip.h"
+#include "host_bridge_arduino.h"
+#include <nlohmann/json.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -22,6 +26,7 @@
 #include <fcntl.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
+#include <netinet/tcp.h>
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
@@ -55,6 +60,14 @@ void CloseSocket( SOCKET_HANDLE s ) { if(s!=NO_SOCKET)close(s); }
 bool WouldBlock() { return errno==EAGAIN||errno==EWOULDBLOCK||errno==EINPROGRESS||errno==EALREADY||errno==EINTR; }
 void Nonblocking( SOCKET_HANDLE s ) { if(fcntl(s,F_SETFL,fcntl(s,F_GETFL)|O_NONBLOCK)<0)throw std::runtime_error("Cannot set nonblocking socket"); }
 #endif
+void LowLatency( SOCKET_HANDLE socket )
+{
+    // UART bridges send short, interactive records. Nagle plus delayed ACKs
+    // otherwise holds subsequent bytes for tens of milliseconds on localhost.
+    const int enabled=1;
+    if(setsockopt(socket,IPPROTO_TCP,TCP_NODELAY,reinterpret_cast<const char*>(&enabled),sizeof(enabled)))
+        throw std::runtime_error("Cannot configure low-latency TCP socket");
+}
 sockaddr_in Address( const std::string& ip, unsigned port )
 {
     sockaddr_in a{};a.sin_family=AF_INET;a.sin_port=htons(static_cast<unsigned short>(port));
@@ -71,7 +84,7 @@ class SOCKET_BACKEND final : public HOST_BACKEND
     bool Ready()
     {
         if(listener!=NO_SOCKET&&socket==NO_SOCKET){socket=accept(listener,nullptr,nullptr);
-            if(socket!=NO_SOCKET)Nonblocking(socket);else if(!WouldBlock())throw std::runtime_error("Socket accept failed");}
+            if(socket!=NO_SOCKET){Nonblocking(socket);LowLatency(socket);}else if(!WouldBlock())throw std::runtime_error("Socket accept failed");}
         if(connecting){fd_set ready,errors;FD_ZERO(&ready);FD_ZERO(&errors);FD_SET(socket,&ready);FD_SET(socket,&errors);timeval wait{};
             const auto n=select(int(socket)+1,nullptr,&ready,&errors,&wait);if(n<0)throw std::runtime_error("Socket connect failed");
             if(n){int error=0;
@@ -93,6 +106,7 @@ public:
         config=c;const bool udp=c.transport=="udp";
         socket=::socket(AF_INET,udp?SOCK_DGRAM:SOCK_STREAM,0);if(socket==NO_SOCKET)throw std::runtime_error("Cannot create host socket");
         Nonblocking(socket);
+        if(!udp&&c.transport!="tcp-server")LowLatency(socket);
         if(c.transport=="tcp-server"||c.localPort){const auto a=Address(c.transport=="tcp-server"?c.address:"0.0.0.0",c.transport=="tcp-server"?c.port:c.localPort);
 #ifndef _WIN32
             const int one=1;setsockopt(socket,SOL_SOCKET,SO_REUSEADDR,&one,sizeof(one));
@@ -131,6 +145,7 @@ public:
     }
     std::string State() const override { return connecting?"connecting":socket==NO_SOCKET?"listening":"connected"; }
     std::string Endpoint() const override { return endpoint; }
+
 };
 
 class SERIAL_BACKEND final : public HOST_BACKEND
@@ -238,6 +253,18 @@ public:
     }
     std::string State() const override { return "connected"; }
     std::string Endpoint() const override { return endpoint; }
+    std::optional<unsigned> SerialBaud() const override
+    {
+#ifndef _WIN32
+        if(slave<0)return {};
+        termios settings{};if(tcgetattr(slave,&settings))return {};
+        const std::map<speed_t,unsigned> rates={{B300,300},{B600,600},{B1200,1200},{B2400,2400},
+            {B4800,4800},{B9600,9600},{B19200,19200},{B38400,38400},{B57600,57600},{B115200,115200},
+            {B230400,230400},{B460800,460800},{B500000,500000},{B576000,576000},{B921600,921600},{B1000000,1000000}};
+        const auto found=rates.find(cfgetospeed(&settings));if(found!=rates.end())return found->second;
+#endif
+        return {};
+    }
 };
 }
 
@@ -250,6 +277,7 @@ struct HOST_BRIDGE::IMPL
         std::unique_ptr<HOST_BACKEND> backend;
         CLOCK::time_point retry{};
         std::size_t txOffset=0,rxOffset=0;
+        bool authorized=false,wanted=true,resetRequested=false;
     };
     mutable std::mutex mutex;
     std::condition_variable wake;
@@ -268,7 +296,20 @@ struct HOST_BRIDGE::IMPL
             {std::unique_lock lock(mutex);if(quit)return;}
             for(auto& [id,c]:channels){
                 try{
+                    bool wanted,reset;
+                    {std::lock_guard lock(mutex);wanted=c.wanted;reset=c.resetRequested;c.resetRequested=false;}
+                    if(reset||!wanted){
+                        c.backend.reset();c.retry={};
+                        std::lock_guard lock(mutex);
+                        c.status.dropped+=c.status.queuedTx+c.status.queuedRx;
+                        c.tx.clear();c.rx.clear();c.txOffset=c.rxOffset=0;c.status.queuedTx=c.status.queuedRx=0;
+                        c.status.state=wanted?"opening":"closed";
+                    }
+                    if(!wanted)continue;
                     if(!c.backend){
+                        // Deliver bytes already received before opening a new
+                        // connection. A peer FIN must not erase its final reply.
+                        {std::lock_guard lock(mutex);if(!c.rx.empty())continue;}
                         if(CLOCK::now()<c.retry)continue;
                         const auto factory=factories.find(c.config.transport);
                         if(factory==factories.end()){
@@ -279,24 +320,33 @@ struct HOST_BRIDGE::IMPL
                         c.backend=factory->second();if(!c.backend)throw std::runtime_error("Host backend factory returned no instance");c.backend->Open(c.config);
                         std::lock_guard lock(mutex);c.status.error.clear();
                     }
+                    double accepted;bool isPaused;{std::lock_guard lock(mutex);accepted=lastTime;isPaused=paused;}
+                    c.backend->Pause(isPaused);
+                    c.backend->Synchronize(accepted);
                     auto received=c.backend->Read();
-                    std::vector<std::uint8_t> outgoing;
-                    bool hasOutgoing=false;
                     {std::lock_guard lock(mutex);c.status.state=c.backend->State();c.status.endpoint=c.backend->Endpoint();
+                        if(const auto error=c.backend->LastError();!error.empty())c.status.error=error;
                         if(received){
                             if(received->size()>c.config.queueBytes-c.status.queuedRx||c.rx.size()>=1024){c.status.dropped+=received->size();c.status.error="Receive queue overflow";}
-                            else{c.status.lastRx=Preview(received->data(),received->size());c.status.received+=received->size();c.status.queuedRx+=received->size();c.rx.push_back(std::move(*received));}}
-                        if(!c.tx.empty()){hasOutgoing=true;outgoing.assign(c.tx.front().begin()+c.txOffset,c.tx.front().end());}}
-                    if(hasOutgoing){
-                        const auto written=c.backend->Write(outgoing.data(),outgoing.size());if(!written)continue;const auto sent=*written;
+                            else{c.status.lastRx=Preview(received->data(),received->size());c.status.received+=received->size();c.status.queuedRx+=received->size();c.rx.push_back(std::move(*received));}}}
+                    // Drain a bounded burst per channel. A single byte per
+                    // service tick would throttle a UART to roughly 1 kB/s.
+                    std::size_t burst=0;
+                    for(unsigned packets=0;packets<64&&burst<65536;++packets){
+                        std::vector<std::uint8_t> outgoing;
+                        {std::lock_guard lock(mutex);if(c.tx.empty())break;
+                            outgoing.assign(c.tx.front().begin()+c.txOffset,c.tx.front().end());}
+                        const auto written=c.backend->Write(outgoing.data(),outgoing.size());if(!written)break;const auto sent=*written;
                         if(sent>outgoing.size())throw std::runtime_error("Invalid host backend write result");
+                        burst+=sent;
                         std::lock_guard lock(mutex);c.txOffset+=sent;c.status.transmitted+=sent;c.status.queuedTx-=sent;
                         if(sent)c.status.lastTx=Preview(outgoing.data(),sent);
                         if(c.txOffset==c.tx.front().size()){c.tx.pop_front();c.txOffset=0;}
+                        if(!sent)break;
                     }
                 }catch(const std::exception& error){
                     c.backend.reset();std::lock_guard lock(mutex);c.status.state=c.config.reconnect?"retrying":"disconnected";c.status.error=error.what();
-                    c.status.dropped+=c.status.queuedTx+c.status.queuedRx;c.tx.clear();c.rx.clear();c.txOffset=c.rxOffset=0;c.status.queuedTx=c.status.queuedRx=0;
+                    c.status.dropped+=c.status.queuedTx;c.tx.clear();c.txOffset=0;c.status.queuedTx=0;
                     c.retry=c.config.reconnect?CLOCK::now()+std::chrono::seconds(1):CLOCK::time_point::max();
                 }
             }
@@ -307,6 +357,9 @@ struct HOST_BRIDGE::IMPL
 
 HOST_BRIDGE::HOST_BRIDGE():m_impl(std::make_unique<IMPL>())
 {
+    RegisterBackend("nat",CreateNatBackend);
+    RegisterBackend("usb",CreateUsbIpBackend);
+    RegisterBackend("arduino",[]{return CreateArduinoBackend(std::make_unique<SERIAL_BACKEND>());});
     for(const auto* kind:{"pty","serial","virtual-com","tap","tun"})RegisterBackend(kind,[]{return std::make_unique<SERIAL_BACKEND>();});
     for(const auto* kind:{"tcp-client","tcp-server","udp"})RegisterBackend(kind,[]{return std::make_unique<SOCKET_BACKEND>();});
 }
@@ -318,20 +371,45 @@ void HOST_BRIDGE::RegisterBackend(const std::string& name,FACTORY factory)
 }
 void HOST_BRIDGE::Validate(const HOST_CONNECTION_CONFIG& c)
 {
+    const auto controls=[](const std::string& value){return std::any_of(value.begin(),value.end(),[](unsigned char ch){return ch<32||ch==127;});};
+    if(controls(c.id)||controls(c.transport)||controls(c.endpoint)||controls(c.address)
+       ||c.contextJson.size()>16384||!nlohmann::json::parse(c.contextJson).is_object())
+        throw std::runtime_error("Invalid Host Bridge configuration");
     if(c.id.empty()||c.id.size()>256||c.endpoint.size()>1024||c.address.size()>256||c.transport.empty()||c.transport.size()>64
        ||c.endpoint.find('\0')!=std::string::npos||c.queueBytes<256||c.queueBytes>1048576||!c.baud||c.baud>1000000||c.dataBits<5||c.dataBits>8
        ||(c.parity!="none"&&c.parity!="even"&&c.parity!="odd")||(c.flow!="none"&&c.flow!="rtscts"&&c.flow!="xonxoff")
        ||(c.stopBits!=1&&c.stopBits!=1.5&&c.stopBits!=2)||(c.stopBits==1.5&&c.dataBits!=5)||c.port>65535||c.localPort>65535)
         throw std::runtime_error("Invalid Host Bridge configuration");
     if((c.transport=="serial"||c.transport=="virtual-com"||c.transport=="tap"||c.transport=="tun")&&c.endpoint.empty())throw std::runtime_error("Select a host device/interface");
-    if(c.transport=="tcp-client"||c.transport=="tcp-server"||c.transport=="udp"){
+    if(c.transport=="usb"&&(c.address!="127.0.0.1"||c.queueBytes<16416))throw std::runtime_error("USB/IP requires localhost and at least 16416 queue bytes");
+    if(c.transport=="nat")ValidateHostNetwork(c);
+    if(c.transport=="arduino"&&(c.address!="127.0.0.1"||c.port||c.localPort||c.queueBytes<8192))
+        throw std::runtime_error("Arduino programming requires an OS-assigned localhost port and bounded serial queues");
+    if(c.transport=="tcp-client"||c.transport=="tcp-server"||c.transport=="udp"||c.transport=="usb"){
         Address(c.address,c.port);if(!c.port)throw std::runtime_error("Host socket port must be 1..65535");}
 }
-void HOST_BRIDGE::Configure(const std::vector<HOST_CONNECTION_CONFIG>& configs)
+std::string HOST_BRIDGE::AccessKey(const HOST_CONNECTION_CONFIG& c)
+{
+    Validate(c);
+    // Include every effective permission/configuration field. JSON provides an
+    // unambiguous, canonical encoding; a model cannot inject an extra grant.
+    return nlohmann::json{{"id",c.id},{"transport",c.transport},{"endpoint",c.endpoint},
+        {"address",c.address},{"port",c.port},{"local_port",c.localPort},
+        {"baud",c.baud},{"data_bits",c.dataBits},{"parity",c.parity},
+        {"stop_bits",c.stopBits},{"flow",c.flow},{"reconnect",c.reconnect},{"auto_open",c.autoOpen},
+        {"queue_bytes",c.queueBytes},{"context",nlohmann::json::parse(c.contextJson)}}.dump();
+}
+void HOST_BRIDGE::Configure(const std::vector<HOST_CONNECTION_CONFIG>& configs,const std::vector<std::string>& grants)
 {
     Stop();if(configs.size()>32)throw std::runtime_error("At most 32 host connections per solver");
+    if(grants.size()>32||std::any_of(grants.begin(),grants.end(),[](const auto& key){return key.size()>32768;}))
+        throw std::runtime_error("Invalid host access grants");
+    const std::set<std::string> allowed(grants.begin(),grants.end());
     std::map<std::string,IMPL::CHANNEL> channels;
-    for(const auto& c:configs){Validate(c);IMPL::CHANNEL channel;channel.config=c;channel.status.id=c.id;channel.status.transport=c.transport;channel.status.state="opening";
+    for(const auto& c:configs){const auto key=AccessKey(c);IMPL::CHANNEL channel;channel.config=c;channel.status.id=c.id;channel.status.transport=c.transport;
+        channel.authorized=allowed.contains(key);channel.status.state=channel.authorized?"opening":"blocked";
+        channel.wanted=c.autoOpen;
+        if(!channel.authorized)channel.status.error="External connection requires authorization";
         if(!channels.emplace(c.id,std::move(channel)).second)throw std::runtime_error("Duplicate host connection ID");}
     {std::lock_guard lock(m_impl->mutex);m_impl->channels=std::move(channels);m_impl->quit=false;m_impl->paused=false;m_impl->clockStarted=false;
         m_impl->origin=m_impl->lastTime=0;m_impl->epoch=CLOCK::now();}
@@ -339,6 +417,9 @@ void HOST_BRIDGE::Configure(const std::vector<HOST_CONNECTION_CONFIG>& configs)
 void HOST_BRIDGE::Activate()
 {
     std::lock_guard lock(m_impl->mutex);
+    // Check the whole plan before launching any backend: no partial opens.
+    for(const auto& [id,c]:m_impl->channels)if(!c.authorized)
+        throw std::runtime_error("External connection requires authorization: "+id);
     if(!m_impl->channels.empty()&&!m_impl->thread.joinable()&&!m_impl->quit)m_impl->thread=std::thread([this]{m_impl->Run();});
 }
 void HOST_BRIDGE::Stop()
@@ -346,6 +427,13 @@ void HOST_BRIDGE::Stop()
     {std::lock_guard lock(m_impl->mutex);m_impl->quit=true;}m_impl->wake.notify_all();
     if(m_impl->thread.joinable())m_impl->thread.join();
     std::lock_guard lock(m_impl->mutex);m_impl->channels.clear();
+}
+void HOST_BRIDGE::SetEnabled(const std::string& id,bool enabled)
+{
+    std::lock_guard lock(m_impl->mutex);auto& c=m_impl->channels.at(id);
+    if(enabled&&!c.authorized)throw std::runtime_error("External connection requires authorization: "+id);
+    if(c.wanted!=enabled){c.wanted=enabled;c.resetRequested=true;}
+    m_impl->wake.notify_one();
 }
 bool HOST_BRIDGE::Send(const std::string& id,std::vector<std::uint8_t> bytes)
 {
@@ -357,10 +445,10 @@ bool HOST_BRIDGE::Send(const std::string& id,std::vector<std::uint8_t> bytes)
     else c.tx.push_back(std::move(bytes));
     m_impl->wake.notify_one();return true;
 }
-bool HOST_BRIDGE::TransmitReady(const std::string& id) const
+bool HOST_BRIDGE::TransmitReady(const std::string& id,std::size_t required) const
 {
     std::lock_guard lock(m_impl->mutex);const auto& c=m_impl->channels.at(id);
-    return c.status.queuedTx<c.config.queueBytes*3/4&&c.tx.size()<768;
+    return required<=c.config.queueBytes-c.status.queuedTx&&c.status.queuedTx<c.config.queueBytes*3/4&&c.tx.size()<768;
 }
 std::vector<std::uint8_t> HOST_BRIDGE::Receive(const std::string& id,std::size_t maximum)
 {

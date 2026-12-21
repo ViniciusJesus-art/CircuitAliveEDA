@@ -1,0 +1,430 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "74xx2g06",
+  "name": "74XX2G06 — shared Small Logic",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "vcc",
+      "label": "VCC",
+      "role": "power",
+      "default_pin": "5"
+    },
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "2"
+    },
+    {
+      "id": "a1_0",
+      "label": "Gate 1 input 1",
+      "role": "input",
+      "default_pin": "1"
+    },
+    {
+      "id": "y1",
+      "label": "Gate 1 output",
+      "role": "output",
+      "default_pin": "6"
+    },
+    {
+      "id": "a2_0",
+      "label": "Gate 2 input 1",
+      "role": "input",
+      "default_pin": "3"
+    },
+    {
+      "id": "y2",
+      "label": "Gate 2 output",
+      "role": "output",
+      "default_pin": "4"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "vil",
+      "label": "Low input threshold / reference voltage",
+      "default": ".3",
+      "unit": "",
+      "min": 0,
+      "max": 0.49
+    },
+    {
+      "id": "vih",
+      "label": "High input threshold / reference voltage",
+      "default": ".7",
+      "unit": "",
+      "min": 0.1,
+      "max": 1
+    },
+    {
+      "id": "vmin",
+      "label": "Minimum operating supply",
+      "default": ".8",
+      "unit": "V",
+      "min": 0.1,
+      "max": 20
+    },
+    {
+      "id": "vmax",
+      "label": "Maximum operating supply",
+      "default": "2.7",
+      "unit": "V",
+      "min": 0.1,
+      "max": 20
+    },
+    {
+      "id": "rise_delay",
+      "label": "Nominal rising propagation delay",
+      "default": "2n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "fall_delay",
+      "label": "Nominal falling propagation delay",
+      "default": "2n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "transition",
+      "label": "Output transition time",
+      "default": "1n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "rout",
+      "label": "Nominal output resistance",
+      "default": "35",
+      "unit": "Ohm",
+      "min": 0.01,
+      "max": 1000000000.0
+    },
+    {
+      "id": "cin",
+      "label": "Input capacitance",
+      "default": "2p",
+      "unit": "F",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "iq",
+      "label": "Nominal quiescent supply current",
+      "default": "2u",
+      "unit": "A",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "high_drop",
+      "label": "Unloaded HIGH voltage drop",
+      "default": "0",
+      "unit": "V",
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "low_drop",
+      "label": "Unloaded LOW voltage drop",
+      "default": "0",
+      "unit": "V",
+      "min": 0,
+      "max": 5
+    }
+  ],
+  "matches": {
+    "library_ids": [
+      "74xGxx:74AUC2G06",
+      "74xGxx:74LVC2G06"
+    ],
+    "symbol_names": [
+      "74AUC2G06",
+      "74LVC2G06"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "behavioral": {
+    "version": 1,
+    "supply": {
+      "vcc": "vcc",
+      "gnd": "gnd"
+    },
+    "blocks": [
+      {
+        "type": "inverter",
+        "inputs": [
+          "a1_0"
+        ],
+        "out": "q1"
+      },
+      {
+        "type": "inverter",
+        "inputs": [
+          "a2_0"
+        ],
+        "out": "q2"
+      }
+    ],
+    "outputs": {
+      "y1": {
+        "signal": "0",
+        "enable": "!q1"
+      },
+      "y2": {
+        "signal": "0",
+        "enable": "!q2"
+      }
+    }
+  },
+  "sources": [
+    "https://www.ti.com/lit/ds/symlink/sn74auc2g06.pdf",
+    "https://www.ti.com/lit/ds/symlink/sn74lvc2g06.pdf"
+  ],
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ],
+  "measurement_ports": {
+    "positive": "vcc",
+    "negative": "gnd"
+  },
+  "category": "Digital/Small Logic",
+  "family": "74XX2G06",
+  "aliases": [
+    "74auc2g06",
+    "74lvc2g06"
+  ],
+  "symbol_variants": {
+    "builtin:74auc2g06": {
+      "description": "Nominal powered small logic with finite output impedance; see docs/circuitalive/SMALL_LOGIC_MODELS.md.",
+      "family": "74AUC",
+      "measurement_ports": {
+        "positive": "vcc",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own functional implementation from manufacturer truth tables and package pinouts; no vendor SPICE source copied.",
+        "Only the explicitly named physical symbols are associated; connectors, graphic symbols and parts without an electrical function are not modeled.",
+        "Fixed nominal propagation delay, resistance, input capacitance and quiescent current at room temperature; not calibrated across supply, temperature, package or load.",
+        "No ESD, overvoltage clamps, input leakage, short-circuit limiting, thermal damage or back-powering model. The supply-valid gate releases outputs outside the declared operating range.",
+        "See docs/circuitalive/SMALL_LOGIC_MODELS.md for physical channels, approximations, tests and source references.",
+        "Open-drain output only sinks LOW; HIGH is released and requires an external pull-up. Unknown sink-enable is released, following the existing tri-state convention."
+      ],
+      "name": "74AUC2G06 dual inverter with open-drain output",
+      "sources": [
+        "https://www.ti.com/lit/ds/symlink/sn74auc2g06.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "vcc": "VCC",
+        "gnd": "GND",
+        "a1_0": "Gate 1 input 1",
+        "y1": "Gate 1 output",
+        "a2_0": "Gate 2 input 1",
+        "y2": "Gate 2 output"
+      },
+      "parameter_defaults": {
+        "vil": ".3",
+        "vih": ".7",
+        "vmin": ".8",
+        "vmax": "2.7",
+        "rise_delay": "2n",
+        "fall_delay": "2n",
+        "transition": "1n",
+        "rout": "35",
+        "cin": "2p",
+        "iq": "2u",
+        "high_drop": "0",
+        "low_drop": "0"
+      },
+      "parameter_labels": {
+        "vil": "Low input threshold / reference voltage",
+        "vih": "High input threshold / reference voltage",
+        "vmin": "Minimum operating supply",
+        "vmax": "Maximum operating supply",
+        "rise_delay": "Nominal rising propagation delay",
+        "fall_delay": "Nominal falling propagation delay",
+        "transition": "Output transition time",
+        "rout": "Nominal output resistance",
+        "cin": "Input capacitance",
+        "iq": "Nominal quiescent supply current",
+        "high_drop": "Unloaded HIGH voltage drop",
+        "low_drop": "Unloaded LOW voltage drop"
+      },
+      "parameter_limits": {
+        "vil": {
+          "min": 0,
+          "max": 0.49
+        },
+        "vih": {
+          "min": 0.1,
+          "max": 1
+        },
+        "vmin": {
+          "min": 0.1,
+          "max": 20
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 20
+        },
+        "rise_delay": {
+          "min": 1e-12,
+          "max": 1
+        },
+        "fall_delay": {
+          "min": 1e-12,
+          "max": 1
+        },
+        "transition": {
+          "min": 1e-12,
+          "max": 1
+        },
+        "rout": {
+          "min": 0.01,
+          "max": 1000000000.0
+        },
+        "cin": {
+          "min": 0,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "high_drop": {
+          "min": 0,
+          "max": 5
+        },
+        "low_drop": {
+          "min": 0,
+          "max": 5
+        }
+      }
+    },
+    "74xGxx:74AUC2G06": {
+      "inherits": "builtin:74auc2g06"
+    },
+    "builtin:74lvc2g06": {
+      "description": "Nominal powered small logic with finite output impedance; see docs/circuitalive/SMALL_LOGIC_MODELS.md.",
+      "family": "74LVC",
+      "measurement_ports": {
+        "positive": "vcc",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own functional implementation from manufacturer truth tables and package pinouts; no vendor SPICE source copied.",
+        "Only the explicitly named physical symbols are associated; connectors, graphic symbols and parts without an electrical function are not modeled.",
+        "Fixed nominal propagation delay, resistance, input capacitance and quiescent current at room temperature; not calibrated across supply, temperature, package or load.",
+        "No ESD, overvoltage clamps, input leakage, short-circuit limiting, thermal damage or back-powering model. The supply-valid gate releases outputs outside the declared operating range.",
+        "See docs/circuitalive/SMALL_LOGIC_MODELS.md for physical channels, approximations, tests and source references.",
+        "CMOS input thresholds use configurable nominal 0.3/0.7 supply ratios (0.3/0.6 for Schmitt); the piecewise TTL-compatible LVC DC input limits are not reproduced. Rail-to-rail logic is the intended default use.",
+        "Open-drain output only sinks LOW; HIGH is released and requires an external pull-up. Unknown sink-enable is released, following the existing tri-state convention."
+      ],
+      "name": "74LVC2G06 dual inverter with open-drain output",
+      "sources": [
+        "https://www.ti.com/lit/ds/symlink/sn74lvc2g06.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "vcc": "VCC",
+        "gnd": "GND",
+        "a1_0": "Gate 1 input 1",
+        "y1": "Gate 1 output",
+        "a2_0": "Gate 2 input 1",
+        "y2": "Gate 2 output"
+      },
+      "parameter_defaults": {
+        "vil": ".3",
+        "vih": ".7",
+        "vmin": "1.65",
+        "vmax": "5.5",
+        "rise_delay": "4n",
+        "fall_delay": "4n",
+        "transition": "1n",
+        "rout": "25",
+        "cin": "3p",
+        "iq": "1u",
+        "high_drop": "0",
+        "low_drop": "0"
+      },
+      "parameter_labels": {
+        "vil": "Low input threshold / reference voltage",
+        "vih": "High input threshold / reference voltage",
+        "vmin": "Minimum operating supply",
+        "vmax": "Maximum operating supply",
+        "rise_delay": "Nominal rising propagation delay",
+        "fall_delay": "Nominal falling propagation delay",
+        "transition": "Output transition time",
+        "rout": "Nominal output resistance",
+        "cin": "Input capacitance",
+        "iq": "Nominal quiescent supply current",
+        "high_drop": "Unloaded HIGH voltage drop",
+        "low_drop": "Unloaded LOW voltage drop"
+      },
+      "parameter_limits": {
+        "vil": {
+          "min": 0,
+          "max": 0.49
+        },
+        "vih": {
+          "min": 0.1,
+          "max": 1
+        },
+        "vmin": {
+          "min": 0.1,
+          "max": 20
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 20
+        },
+        "rise_delay": {
+          "min": 1e-12,
+          "max": 1
+        },
+        "fall_delay": {
+          "min": 1e-12,
+          "max": 1
+        },
+        "transition": {
+          "min": 1e-12,
+          "max": 1
+        },
+        "rout": {
+          "min": 0.01,
+          "max": 1000000000.0
+        },
+        "cin": {
+          "min": 0,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "high_drop": {
+          "min": 0,
+          "max": 5
+        },
+        "low_drop": {
+          "min": 0,
+          "max": 5
+        }
+      }
+    },
+    "74xGxx:74LVC2G06": {
+      "inherits": "builtin:74lvc2g06"
+    }
+  }
+}

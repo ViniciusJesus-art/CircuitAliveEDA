@@ -1,0 +1,406 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "mosfet_family_0df75888b7",
+  "name": "MOSFET_FAMILY_0DF75888B7 — shared Transistors",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "d",
+      "label": "Drain",
+      "default_pin": "3",
+      "role": "passive"
+    },
+    {
+      "id": "g",
+      "label": "Gate",
+      "default_pin": "1",
+      "role": "input"
+    },
+    {
+      "id": "s",
+      "label": "Source",
+      "default_pin": "2",
+      "role": "reference"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "threshold",
+      "label": "Channel threshold (not the fully-on gate voltage)",
+      "default": "1.8",
+      "unit": "V",
+      "min": 0.1,
+      "max": 10
+    },
+    {
+      "id": "transconductance",
+      "label": "Channel transconductance factor",
+      "default": ".13",
+      "unit": "A/V2",
+      "min": 1e-05,
+      "max": 10000.0
+    },
+    {
+      "id": "drain_resistance",
+      "label": "Drain series resistance",
+      "default": ".8",
+      "unit": "Ohm",
+      "min": 1e-05,
+      "max": 10000.0
+    },
+    {
+      "id": "source_resistance",
+      "label": "Source series resistance",
+      "default": ".8",
+      "unit": "Ohm",
+      "min": 1e-05,
+      "max": 10000.0
+    },
+    {
+      "id": "gate_resistance",
+      "label": "Internal gate resistance",
+      "default": "10",
+      "unit": "Ohm",
+      "min": 0.01,
+      "max": 10000.0
+    },
+    {
+      "id": "gate_source_capacitance",
+      "label": "Gate-source capacitance",
+      "default": "27.5p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 0.001
+    },
+    {
+      "id": "miller_min",
+      "label": "Gate-drain capacitance at positive Vds",
+      "default": "3.5p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 0.001
+    },
+    {
+      "id": "miller_max",
+      "label": "Gate-drain capacitance near reverse conduction",
+      "default": "25p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 0.001
+    },
+    {
+      "id": "body_capacitance",
+      "label": "Zero-bias body junction capacitance",
+      "default": "22p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 0.001
+    },
+    {
+      "id": "body_transit",
+      "label": "Body diode reverse transit parameter",
+      "default": "30n",
+      "unit": "s",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "breakdown",
+      "label": "Drain-source avalanche voltage",
+      "default": "60",
+      "unit": "V",
+      "min": 1,
+      "max": 10000.0
+    },
+    {
+      "id": "current_warning",
+      "label": "Drain current warning (not a current limiter)",
+      "default": ".3",
+      "unit": "A",
+      "min": 0,
+      "max": 1000.0
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Vdrain_${id} ${pin:d} drain_${id} 0",
+      "M${id} drain_${id} ${pin:g} ${pin:s} mosfet_${id}",
+      "Rgate_leak_${id} ${pin:g} ${pin:s} 1e12"
+    ],
+    "definitions": [
+      ".model mosfet_${id} VDMOS(Vto=${param:threshold} Kp=${param:transconductance} Lambda=0.002 Rd=${param:drain_resistance} Rs=${param:source_resistance} Rg=${param:gate_resistance} Cgs=${param:gate_source_capacitance} Cgdmin=${param:miller_min} Cgdmax=${param:miller_max} A=0.3 Cjo=${param:body_capacitance} M=0.5 Vj=0.8 Is=10n N=1.2 Rb=0.05 Bv=${param:breakdown} Ibv=250u Tt=${param:body_transit} Rds=1e10)",
+      ".options method=gear maxord=2"
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "Transistor_FET:2N7002",
+      "Transistor_FET:BSS138"
+    ],
+    "part_names": [
+      "2N7002",
+      "BSS138"
+    ],
+    "pin_names": {
+      "d": [
+        "D"
+      ],
+      "g": [
+        "G"
+      ],
+      "s": [
+        "S"
+      ]
+    },
+    "symbol_names": [
+      "2N7002",
+      "BSS138"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "measurement_ports": {
+    "positive": "d",
+    "negative": "s"
+  },
+  "sources": [
+    "https://assets.nexperia.com/documents/data-sheet/2N7002.pdf",
+    "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
+  ],
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ],
+  "current_warning": {
+    "signal": "i(Vdrain_${id})",
+    "limit_parameter": "current_warning"
+  },
+  "category": "Semiconductors/Transistors",
+  "family": "MOSFET_FAMILY_0DF75888B7",
+  "aliases": [
+    "mosfet_2n7002",
+    "mosfet_bss138"
+  ],
+  "symbol_variants": {
+    "builtin:mosfet_2n7002": {
+      "description": "Own native VDMOS approximation at selected datasheet operating points; see docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "MOSFET",
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "model_notes": [
+        "One native VDMOS with body diode, approximate Miller capacitance, avalanche and gate/lead resistance.",
+        "Own approximation; no vendor SPICE source copied. Gate charge and timing are approximate, not full datasheet curve fits.",
+        "No self-heating, destructive avalanche/ESD, SOA or board-dependent thermal derating. Rating warns without limiting current.",
+        "Threshold parameter is a positive magnitude; channel polarity and internal threshold sign are defined by this file.",
+        "Requests circuit-wide Gear order 2 integration to damp numerical ringing after abrupt interactive gate changes; does not impose a small global timestep."
+      ],
+      "name": "2N7002 N-channel MOSFET",
+      "sources": [
+        "https://assets.nexperia.com/documents/data-sheet/2N7002.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "d": "Drain",
+        "g": "Gate",
+        "s": "Source"
+      },
+      "parameter_defaults": {
+        "threshold": "1.8",
+        "transconductance": ".13",
+        "drain_resistance": ".8",
+        "source_resistance": ".8",
+        "gate_resistance": "10",
+        "gate_source_capacitance": "27.5p",
+        "miller_min": "3.5p",
+        "miller_max": "25p",
+        "body_capacitance": "22p",
+        "body_transit": "30n",
+        "breakdown": "60",
+        "current_warning": ".3"
+      },
+      "parameter_labels": {
+        "threshold": "Channel threshold (not the fully-on gate voltage)",
+        "transconductance": "Channel transconductance factor",
+        "drain_resistance": "Drain series resistance",
+        "source_resistance": "Source series resistance",
+        "gate_resistance": "Internal gate resistance",
+        "gate_source_capacitance": "Gate-source capacitance",
+        "miller_min": "Gate-drain capacitance at positive Vds",
+        "miller_max": "Gate-drain capacitance near reverse conduction",
+        "body_capacitance": "Zero-bias body junction capacitance",
+        "body_transit": "Body diode reverse transit parameter",
+        "breakdown": "Drain-source avalanche voltage",
+        "current_warning": "Drain current warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "threshold": {
+          "min": 0.1,
+          "max": 10
+        },
+        "transconductance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "drain_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "source_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "gate_resistance": {
+          "min": 0.01,
+          "max": 10000.0
+        },
+        "gate_source_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_min": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_max": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_transit": {
+          "min": 0,
+          "max": 1
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000.0
+        }
+      }
+    },
+    "Transistor_FET:2N7002": {
+      "inherits": "builtin:mosfet_2n7002"
+    },
+    "part:2N7002": {
+      "inherits": "builtin:mosfet_2n7002"
+    },
+    "builtin:mosfet_bss138": {
+      "description": "Own native VDMOS approximation at selected datasheet operating points; see docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "MOSFET",
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "model_notes": [
+        "One native VDMOS with body diode, approximate Miller capacitance, avalanche and gate/lead resistance.",
+        "Own approximation; no vendor SPICE source copied. Gate charge and timing are approximate, not full datasheet curve fits.",
+        "No self-heating, destructive avalanche/ESD, SOA or board-dependent thermal derating. Rating warns without limiting current.",
+        "Threshold parameter is a positive magnitude; channel polarity and internal threshold sign are defined by this file.",
+        "Requests circuit-wide Gear order 2 integration to damp numerical ringing after abrupt interactive gate changes; does not impose a small global timestep."
+      ],
+      "name": "BSS138 N-channel MOSFET",
+      "sources": [
+        "https://www.onsemi.com/download/data-sheet/pdf/bss138-d.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "d": "Drain",
+        "g": "Gate",
+        "s": "Source"
+      },
+      "parameter_defaults": {
+        "threshold": "1.3",
+        "transconductance": ".66",
+        "drain_resistance": ".263",
+        "source_resistance": ".263",
+        "gate_resistance": "9",
+        "gate_source_capacitance": "21p",
+        "miller_min": "6p",
+        "miller_max": "30p",
+        "body_capacitance": "40p",
+        "body_transit": "20n",
+        "breakdown": "50",
+        "current_warning": ".22"
+      },
+      "parameter_labels": {
+        "threshold": "Channel threshold (not the fully-on gate voltage)",
+        "transconductance": "Channel transconductance factor",
+        "drain_resistance": "Drain series resistance",
+        "source_resistance": "Source series resistance",
+        "gate_resistance": "Internal gate resistance",
+        "gate_source_capacitance": "Gate-source capacitance",
+        "miller_min": "Gate-drain capacitance at positive Vds",
+        "miller_max": "Gate-drain capacitance near reverse conduction",
+        "body_capacitance": "Zero-bias body junction capacitance",
+        "body_transit": "Body diode reverse transit parameter",
+        "breakdown": "Drain-source avalanche voltage",
+        "current_warning": "Drain current warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "threshold": {
+          "min": 0.1,
+          "max": 10
+        },
+        "transconductance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "drain_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "source_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "gate_resistance": {
+          "min": 0.01,
+          "max": 10000.0
+        },
+        "gate_source_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_min": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_max": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_transit": {
+          "min": 0,
+          "max": 1
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000.0
+        }
+      }
+    },
+    "Transistor_FET:BSS138": {
+      "inherits": "builtin:mosfet_bss138"
+    },
+    "part:BSS138": {
+      "inherits": "builtin:mosfet_bss138"
+    }
+  }
+}

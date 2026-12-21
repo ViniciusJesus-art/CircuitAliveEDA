@@ -6,11 +6,46 @@
 #include "output_geometry.h"
 #include <nlohmann/json.hpp>
 #include <base_units.h>
+#include <view/view.h>
+#include <gal/graphics_abstraction_layer.h>
 #include <algorithm>
 #include <set>
 
 namespace CIRCUITALIVE
 {
+void SIMULATION_OVERLAY::ViewDraw( int layer, KIGFX::VIEW* view ) const
+{
+    auto& gal = *view->GetGAL();
+    // The schematic painter leaves font alignment/mirroring behind. BitmapText
+    // otherwise inherits those settings, moving white digits off their bodies.
+    const auto size = gal.GetGlyphSize();
+    const auto horizontal = gal.GetHorizontalJustify();
+    const auto vertical = gal.GetVerticalJustify();
+    const bool bold = gal.IsFontBold(), italic = gal.IsFontItalic();
+    const bool underlined = gal.IsFontUnderlined(), mirrored = gal.IsTextMirrored();
+    KIGFX::GAL_SCOPED_ATTRS saved( gal, KIGFX::GAL_SCOPED_ATTRS::ALL_ATTRS );
+    gal.ResetTextAttributes();
+    KIGFX::VIEW_OVERLAY::ViewDraw( layer, view );
+    gal.SetGlyphSize( size );
+    gal.SetHorizontalJustify( horizontal );
+    gal.SetVerticalJustify( vertical );
+    gal.SetFontBold( bold ); gal.SetFontItalic( italic );
+    gal.SetFontUnderlined( underlined ); gal.SetTextMirrored( mirrored );
+}
+
+void SIMULATION_OVERLAY::RenderProbeAnnotations(
+        const std::vector<PROBE_ANNOTATION>& annotations, const wxString& sheet )
+{
+    Clear();
+    SetIsFill( false ); SetIsStroke( true );
+    SetStrokeColor( KIGFX::COLOR4D( .12, .5, .9, 1 ) );
+    SetLineWidth( schIUScale.mmToIU( .12 ) );
+    SetGlyphSize( VECTOR2I( schIUScale.mmToIU( 1 ), schIUScale.mmToIU( 1 ) ) );
+    for( const auto& annotation : annotations )
+        if( annotation.sheet == sheet )
+            BitmapText( wxString::FromUTF8( annotation.name ), annotation.position, ANGLE_0 );
+}
+
 void SIMULATION_OVERLAY::Render( const SCHEMATIC_SNAPSHOT& aCircuit,
                                  const EDITOR_SESSION_VIEW& aSession,
                                  const wxString& aCurrentSheet, bool aLogicLevels )
@@ -56,14 +91,6 @@ void SIMULATION_OVERLAY::Render( const SCHEMATIC_SNAPSHOT& aCircuit,
                 BitmapText( text, location.position + VECTOR2I( schIUScale.mmToIU( .7 ), schIUScale.mmToIU( -.7 ) ), ANGLE_0 );
             }
         }
-    for( const auto& channel : aCircuit.circuit.measurements )
-    {
-        if( channel.probe == NO_SIGNAL || channel.probe >= aCircuit.probes.size() ) continue;
-        const auto& location = aCircuit.probes[channel.probe]; if( location.sheet != aCurrentSheet ) continue;
-        SetIsFill( false ); SetIsStroke( true ); SetStrokeColor( KIGFX::COLOR4D( .12, .5, .9, 1 ) );
-        SetGlyphSize( VECTOR2I( schIUScale.mmToIU( 1 ), schIUScale.mmToIU( 1 ) ) );
-        BitmapText( wxString::FromUTF8( channel.name ), location.position + VECTOR2I( schIUScale.mmToIU( 3.5 ), schIUScale.mmToIU( -1 ) ), ANGLE_0 );
-    }
     for( std::size_t i = 0; i < aCircuit.circuit.leds.size(); ++i )
     {
         const auto& location = aCircuit.locations.at( aCircuit.circuit.leds[i].component );
@@ -187,8 +214,24 @@ void SIMULATION_OVERLAY::Render( const SCHEMATIC_SNAPSHOT& aCircuit,
             Polygon( points ); Line( point(-.6,0), location.position );
             SetDepthOffset( 0 );
             SetIsFill( false ); SetStrokeColor( KIGFX::COLOR4D(1,1,1,1) );
-            SetGlyphSize( VECTOR2I( schIUScale.mmToIU(SOURCE_PROBE_LOGIC_TEXT_SIZE), schIUScale.mmToIU(SOURCE_PROBE_LOGIC_TEXT_SIZE) ) );
-            BitmapText( closed ? "1" : "0", point(SOURCE_PROBE_TEXT_X,0), ANGLE_0 );
+            // Stroke these two glyphs directly: no font atlas, inherited text
+            // alignment or symbol mirroring can hide the live logic state.
+            const auto center = point( SOURCE_PROBE_TEXT_X, 0 );
+            auto digit = [&]( double x, double y )
+            {
+                return VECTOR2D( center ) + VECTOR2D( schIUScale.mmToIU( x ), schIUScale.mmToIU( y ) );
+            };
+            SetLineWidth( schIUScale.mmToIU( .12 ) );
+            if( closed )
+            {
+                Line( digit( -.18, -.18 ), digit( 0, -.36 ) );
+                Line( digit( 0, -.36 ), digit( 0, .36 ) );
+                Line( digit( -.18, .36 ), digit( .18, .36 ) );
+            }
+            else
+                Polygon( std::deque<VECTOR2D>{ digit( -.13, -.36 ), digit( .13, -.36 ),
+                    digit( .24, -.24 ), digit( .24, .24 ), digit( .13, .36 ),
+                    digit( -.13, .36 ), digit( -.24, .24 ), digit( -.24, -.24 ), digit( -.13, -.36 ) } );
             continue;
         }
         SetIsFill( false );

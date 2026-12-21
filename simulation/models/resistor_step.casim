@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "resistor_step",
+  "name": "Timed load resistor",
+  "description": "Configurable two-state resistor; resistance changes once at the configured simulated time. This is a test load, not a physical resistor fault model.",
+  "license": "GPL-3.0-or-later",
+  "category": "Analog/Signal processing",
+  "family": "Configurable functional blocks",
+  "pins": [
+    {
+      "id": "p",
+      "label": "Terminal 1",
+      "default_pin": "1",
+      "role": "passive"
+    },
+    {
+      "id": "n",
+      "label": "Terminal 2",
+      "default_pin": "2",
+      "role": "passive"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "before",
+      "label": "Resistance before transition",
+      "default": "89",
+      "unit": "Ohm",
+      "min": 1e-09,
+      "max": 1000000000000000.0
+    },
+    {
+      "id": "after",
+      "label": "Resistance after transition",
+      "default": "8",
+      "unit": "Ohm",
+      "min": 1e-09,
+      "max": 1000000000000000.0
+    },
+    {
+      "id": "time",
+      "label": "Transition time",
+      "default": ".35",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    }
+  ],
+  "matches": {
+    "library_ids": []
+  },
+  "ignore_legacy_spice_fields": true,
+  "model_notes": [
+    "Configurable two-state resistor; resistance changes once at the configured simulated time. This is a test load, not a physical resistor fault model."
+  ],
+  "sources": [
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "spice": {
+    "instance": [
+      "Bload_${id} ${pin:p} ${pin:n} I={v(${pin:p},${pin:n})/(time>${param:time}?${param:after}:${param:before})}"
+    ],
+    "definitions": []
+  }
+}

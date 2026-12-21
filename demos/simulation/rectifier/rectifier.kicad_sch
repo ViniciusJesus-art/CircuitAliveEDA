@@ -1017,6 +1017,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ac_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"0\",\"amplitude\":\"1\",\"frequency\":\"1000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "rectifier_schlib:GND")
@@ -1276,6 +1279,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:diode_1n4148" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"a\":\"2\",\"k\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "rectifier_schlib:C")

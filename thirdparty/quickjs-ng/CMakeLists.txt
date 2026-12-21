@@ -5,6 +5,13 @@ target_include_directories( circuitalive_quickjs SYSTEM PUBLIC ${CMAKE_CURRENT_S
 target_compile_definitions( circuitalive_quickjs PRIVATE QUICKJS_NG_BUILD _GNU_SOURCE
     __STDC_NO_ATOMICS__=1 )
 set_target_properties( circuitalive_quickjs PROPERTIES POSITION_INDEPENDENT_CODE ON )
+if( CMAKE_C_COMPILER_ID MATCHES "GNU|Clang" )
+    # The synchronous interpreter is a hot simulation loop. Preserve strict
+    # arithmetic and portable instructions while optimizing diagnostic builds
+    # to the same level as Release; leave Debug/MinSizeRel choices intact.
+    target_compile_options( circuitalive_quickjs PRIVATE
+        $<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>:-O3> )
+endif()
 if( WIN32 )
     target_compile_definitions( circuitalive_quickjs PRIVATE WIN32_LEAN_AND_MEAN
         _WIN32_WINNT=0x0601 _CRT_SECURE_NO_WARNINGS )

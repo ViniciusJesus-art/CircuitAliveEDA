@@ -3,7 +3,7 @@
   "backend": "ngspice+runtime",
   "id": "mcu_stm32f103c8tx",
   "name": "STM32F103C8Tx firmware (experimental)",
-  "description": "Experimental STM32 functional firmware model: Thumb/Thumb-2, RCC/GPIO/NVIC/EXTI, timers/PWM/capture, USART, SPI/I2C, ADC/DMA, Flash, CRC, RTC and watchdogs. Accepts ARM ELF, HEX and BIN. Coverage varies by mode; USB/CAN and other advanced blocks remain unsupported. CPU timing, clocks and analog peripherals are functional approximations. See STM32_SIMULATION.md.",
+  "description": "Experimental STM32 functional firmware model: Thumb/Thumb-2, RCC/GPIO/NVIC/EXTI, timers/PWM/capture, USART, SPI/I2C, ADC/DMA, Flash, CRC, RTC and watchdogs. Accepts ARM ELF, HEX and BIN. Coverage varies by mode; USB FS device transactions connect to Host Bridge USB/IP. CAN and other advanced blocks remain unsupported. CPU timing, clocks and analog peripherals are functional approximations. See STM32_SIMULATION.md.",
   "license": "GPL-3.0-or-later",
   "category": "Microcontrollers",
   "family": "STM32",
@@ -365,6 +365,8 @@
       "../runtime/stm32-analog-dma.js",
       "../runtime/stm32-timers.js",
       "../runtime/stm32-system.js",
+      "../runtime/stm32-usb.js",
+      "../runtime/stm32-ethernet.js",
       "../runtime/stm32.js"
     ],
     "clock_parameter": "clock_hz",
@@ -594,7 +596,13 @@
         "port": "vdda",
         "drive": false
       }
-    ]
+    ],
+    "options": {
+      "usb": {
+        "dp": "PA12",
+        "dm": "PA11"
+      }
+    }
   },
   "spice": {
     "instance": [

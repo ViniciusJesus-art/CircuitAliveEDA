@@ -234,6 +234,7 @@ void SESSION_RUNNER::run()
                 switch( command.type )
                 {
                 case COMMAND_TYPE::START:
+                {
                     previousAdvance = previousWorkSeconds = 0;
                     speed = command.value;
                     preferences = command.preferences;
@@ -256,6 +257,10 @@ void SESSION_RUNNER::run()
                     session = std::make_unique<ANALOG_SIM_SESSION>( m_worker,
                             std::chrono::milliseconds( std::lround( preferences.workerTimeoutSeconds * 1000 ) ) );
                     session->Configure( circuit.netlist, circuit.config );
+                    // Seed the frame budget with a real solver measurement. A
+                    // full display interval can take seconds on a switching
+                    // analog circuit and time out before adaptation ever runs.
+                    const auto initialStarted = std::chrono::steady_clock::now();
                     session->AdvanceTo( circuit.config.step );
                     view = {};
                     for( const auto& region : circuit.memories )
@@ -277,6 +282,9 @@ void SESSION_RUNNER::run()
                             65536 / std::max<std::size_t>( 1, view.scopeChannels.size() ) ), view.scopeChannels );
                     latchedWarnings.clear();
                     view.sample = session->Snapshot( true, observations );
+                    previousAdvance = view.sample.latest.time;
+                    previousWorkSeconds = std::chrono::duration<double>(
+                            std::chrono::steady_clock::now() - initialStarted ).count();
                     for( const auto& control : circuit.switches )
                         view.switches.push_back( control.initiallyClosed );
                     for( const auto& control : circuit.adjustments )
@@ -284,8 +292,9 @@ void SESSION_RUNNER::run()
                     running = true;
                     next = std::chrono::steady_clock::now() + preferences.FrameInterval();
                     break;
+                }
                 case COMMAND_TYPE::RESUME:
-                    previousAdvance = previousWorkSeconds = 0;
+                    // Keep the measured cost for this circuit across Pause.
                     if( session && view.sample.state != SIM_SESSION_STATE::COMPLETED )
                     {
                         if(hostInterfaces)session->SetHostPaused(false);
@@ -339,13 +348,11 @@ void SESSION_RUNNER::run()
                     }
                     break;
                 case COMMAND_TYPE::SPEED:
-                    previousAdvance = previousWorkSeconds = 0;
                     speed = command.value;
                     if(hostInterfaces)speed=std::min(1.,speed);
                     next = std::chrono::steady_clock::now();
                     break;
                 case COMMAND_TYPE::PREFERENCES:
-                    previousAdvance = previousWorkSeconds = 0;
                     if( preferences.playbackSpeed != command.preferences.playbackSpeed )
                         speed = command.preferences.playbackSpeed;
                     if(hostInterfaces)speed=std::min(1.,speed);
@@ -419,26 +426,18 @@ void SESSION_RUNNER::run()
                     double quantum = 1e-3;
                     for( const auto& device : circuit.config.programmableDevices )
                         if( device.engine != "native" ) quantum = std::min( quantum, device.quantumSeconds );
-                    // Bound firmware work per request so input, Pause and Stop
-                    // are processed between batches even on a slow computer.
-                    double batch = quantum * 512 / clockedCount;
-                    if( clockedCount == 1 )
-                    {
-                        const auto device = std::find_if( circuit.config.programmableDevices.begin(),
-                                circuit.config.programmableDevices.end(), []( const auto& d ) { return d.engine != "native"; } );
-                        batch = std::max( batch, device->autonomousWindowSeconds * 8 );
-                        // Splitting a cooperative CPU window into many tiny
-                        // pause/resume requests repeats its fixed runtime/solver
-                        // overhead and can make the estimator shrink forever.
-                        minimumBatch = std::max( minimumBatch, batch );
-                    }
-                    advance = std::min( advance, batch );
+                    // Start conservatively, then let the measured frame budget
+                    // grow/shrink the request. A permanent quantum*512 cap
+                    // limits two 0.5 us MCUs to 0.016x at 125 Hz GUI cadence,
+                    // regardless of their actual execution throughput.
+                    if(previousWorkSeconds<=0)
+                        advance=std::min(advance,quantum*512/clockedCount);
                 }
                 const double maximum = advance;
                 // Leave some of the frame for snapshot/visual processing. Slow
                 // circuits publish smaller batches instead of freezing indicators
-                // until a large request finishes. Preserve cooperative MCU
-                // batches: pause/resume overhead dominates shorter requests.
+                // until a large request finishes. Growth is bounded to 2x per
+                // frame; the electrical input quantum remains backend-owned.
                 advance = std::max( std::min( maximum, minimumBatch ),
                     NextPlaybackAdvance( maximum, previousAdvance, previousWorkSeconds, frameSeconds * .8 ) );
                 const double before = view.sample.latest.time;

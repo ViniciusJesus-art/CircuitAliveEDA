@@ -1,0 +1,382 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "bridge_family_fe0df8dfb5",
+  "name": "BRIDGE_FAMILY_FE0DF8DFB5 — shared Diodes",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "positive",
+      "label": "DC +",
+      "default_pin": "3",
+      "role": "passive"
+    },
+    {
+      "id": "negative",
+      "label": "DC -",
+      "default_pin": "4",
+      "role": "passive"
+    },
+    {
+      "id": "ac1",
+      "label": "AC 1",
+      "default_pin": "1",
+      "role": "passive"
+    },
+    {
+      "id": "ac2",
+      "label": "AC 2",
+      "default_pin": "2",
+      "role": "passive"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "saturation_current",
+      "label": "Per-diode saturation current",
+      "default": "10n",
+      "unit": "A",
+      "min": 1e-20,
+      "max": 1
+    },
+    {
+      "id": "emission",
+      "label": "Per-diode emission coefficient",
+      "default": "1.8",
+      "unit": "",
+      "min": 0.5,
+      "max": 5
+    },
+    {
+      "id": "series_resistance",
+      "label": "Per-diode series resistance",
+      "default": ".25",
+      "unit": "Ohm",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "breakdown",
+      "label": "Per-diode approximate reverse breakdown",
+      "default": "200",
+      "unit": "V",
+      "min": 1,
+      "max": 1000000.0
+    },
+    {
+      "id": "junction_capacitance",
+      "label": "Per-diode zero-bias junction capacitance",
+      "default": "33p",
+      "unit": "F",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "transit_time",
+      "label": "Per-diode transit time (not calibrated recovery time)",
+      "default": "0",
+      "unit": "s",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "current_warning",
+      "label": "Average output rating used as instantaneous warning",
+      "default": "0.5",
+      "unit": "A",
+      "min": 0,
+      "max": 1000
+    }
+  ],
+  "ignore_legacy_spice_fields": true,
+  "matches": {
+    "library_ids": [
+      "Diode_Bridge:MB2S",
+      "Diode_Bridge:MB4S",
+      "Diode_Bridge:MB6S"
+    ],
+    "symbol_names": [
+      "MB2S",
+      "MB4S",
+      "MB6S"
+    ]
+  },
+  "spice": {
+    "instance": [
+      "Vbridge_${id} ${pin:positive} rectified_${id} 0",
+      "D1_${id} ${pin:ac1} rectified_${id} diode_${id}",
+      "D2_${id} ${pin:ac2} rectified_${id} diode_${id}",
+      "D3_${id} ${pin:negative} ${pin:ac1} diode_${id}",
+      "D4_${id} ${pin:negative} ${pin:ac2} diode_${id}"
+    ],
+    "definitions": [
+      ".model diode_${id} D(Is=${param:saturation_current} N=${param:emission} Rs=${param:series_resistance} BV=${param:breakdown} Cjo=${param:junction_capacitance} Tt=${param:transit_time})",
+      ".options method=gear maxord=2"
+    ]
+  },
+  "category": "Semiconductors/Diodes",
+  "family": "BRIDGE_FAMILY_FE0DF8DFB5",
+  "measurement_ports": {
+    "positive": "positive",
+    "negative": "negative"
+  },
+  "current_warning": {
+    "signal": "abs(i(Vbridge_${id}))",
+    "limit_parameter": "current_warning"
+  },
+  "sources": [
+    "https://www.vishay.com/docs/88661/mb2s.pdf"
+  ],
+  "nominal_temperature_c": 25,
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ],
+  "aliases": [
+    "bridge_mb2s",
+    "bridge_mb4s",
+    "bridge_mb6s"
+  ],
+  "symbol_variants": {
+    "builtin:bridge_mb2s": {
+      "description": "Own compact electrical model. See docs/circuitalive/PASSIVE_BRIDGE_RELAY_MODELS.md.",
+      "family": "Bridge rectifiers",
+      "measurement_ports": {
+        "positive": "positive",
+        "negative": "negative"
+      },
+      "model_notes": [
+        "Own four-diode native SPICE circuit; forward drop, leakage and capacitance are compact approximations, not copied vendor SPICE code.",
+        "Rated repetitive reverse voltage is used as an approximate avalanche knee, not a guaranteed breakdown curve. Zero-bias capacitance differs from the datasheet capacitance at 4 V reverse bias.",
+        "Transit time defaults to zero; reverse recovery and high-frequency switching losses are not calibrated. No self-heating, derating, surge-energy assessment or destructive failure.",
+        "The output average-current rating drives an instantaneous warning; it neither limits current nor qualifies capacitor charging pulses.",
+        "Connect the AC source between AC terminals. DC output may float; do not ground one AC terminal and DC minus together in a full-wave bench.",
+        "Displayed current enters DC plus, and is negative while the bridge delivers output power. The displayed port power is not total bridge dissipation.",
+        "Requests circuit-wide Gear order 2 to damp trapezoidal current ringing after abrupt live source changes; no fixed small global timestep."
+      ],
+      "name": "MB2S full-wave bridge",
+      "sources": [
+        "https://www.vishay.com/docs/88661/mb2s.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "positive": "DC +",
+        "negative": "DC -",
+        "ac1": "AC 1",
+        "ac2": "AC 2"
+      },
+      "parameter_defaults": {
+        "saturation_current": "10n",
+        "emission": "1.8",
+        "series_resistance": ".25",
+        "breakdown": "200",
+        "junction_capacitance": "33p",
+        "transit_time": "0",
+        "current_warning": "0.5"
+      },
+      "parameter_labels": {
+        "saturation_current": "Per-diode saturation current",
+        "emission": "Per-diode emission coefficient",
+        "series_resistance": "Per-diode series resistance",
+        "breakdown": "Per-diode approximate reverse breakdown",
+        "junction_capacitance": "Per-diode zero-bias junction capacitance",
+        "transit_time": "Per-diode transit time (not calibrated recovery time)",
+        "current_warning": "Average output rating used as instantaneous warning"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode_Bridge:MB2S": {
+      "inherits": "builtin:bridge_mb2s"
+    },
+    "builtin:bridge_mb4s": {
+      "description": "Own compact electrical model. See docs/circuitalive/PASSIVE_BRIDGE_RELAY_MODELS.md.",
+      "family": "Bridge rectifiers",
+      "measurement_ports": {
+        "positive": "positive",
+        "negative": "negative"
+      },
+      "model_notes": [
+        "Own four-diode native SPICE circuit; forward drop, leakage and capacitance are compact approximations, not copied vendor SPICE code.",
+        "Rated repetitive reverse voltage is used as an approximate avalanche knee, not a guaranteed breakdown curve. Zero-bias capacitance differs from the datasheet capacitance at 4 V reverse bias.",
+        "Transit time defaults to zero; reverse recovery and high-frequency switching losses are not calibrated. No self-heating, derating, surge-energy assessment or destructive failure.",
+        "The output average-current rating drives an instantaneous warning; it neither limits current nor qualifies capacitor charging pulses.",
+        "Connect the AC source between AC terminals. DC output may float; do not ground one AC terminal and DC minus together in a full-wave bench.",
+        "Displayed current enters DC plus, and is negative while the bridge delivers output power. The displayed port power is not total bridge dissipation.",
+        "Requests circuit-wide Gear order 2 to damp trapezoidal current ringing after abrupt live source changes; no fixed small global timestep."
+      ],
+      "name": "MB4S full-wave bridge",
+      "sources": [
+        "https://www.vishay.com/docs/88661/mb2s.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "positive": "DC +",
+        "negative": "DC -",
+        "ac1": "AC 1",
+        "ac2": "AC 2"
+      },
+      "parameter_defaults": {
+        "saturation_current": "10n",
+        "emission": "1.8",
+        "series_resistance": ".25",
+        "breakdown": "400",
+        "junction_capacitance": "33p",
+        "transit_time": "0",
+        "current_warning": "0.5"
+      },
+      "parameter_labels": {
+        "saturation_current": "Per-diode saturation current",
+        "emission": "Per-diode emission coefficient",
+        "series_resistance": "Per-diode series resistance",
+        "breakdown": "Per-diode approximate reverse breakdown",
+        "junction_capacitance": "Per-diode zero-bias junction capacitance",
+        "transit_time": "Per-diode transit time (not calibrated recovery time)",
+        "current_warning": "Average output rating used as instantaneous warning"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode_Bridge:MB4S": {
+      "inherits": "builtin:bridge_mb4s"
+    },
+    "builtin:bridge_mb6s": {
+      "description": "Own compact electrical model. See docs/circuitalive/PASSIVE_BRIDGE_RELAY_MODELS.md.",
+      "family": "Bridge rectifiers",
+      "measurement_ports": {
+        "positive": "positive",
+        "negative": "negative"
+      },
+      "model_notes": [
+        "Own four-diode native SPICE circuit; forward drop, leakage and capacitance are compact approximations, not copied vendor SPICE code.",
+        "Rated repetitive reverse voltage is used as an approximate avalanche knee, not a guaranteed breakdown curve. Zero-bias capacitance differs from the datasheet capacitance at 4 V reverse bias.",
+        "Transit time defaults to zero; reverse recovery and high-frequency switching losses are not calibrated. No self-heating, derating, surge-energy assessment or destructive failure.",
+        "The output average-current rating drives an instantaneous warning; it neither limits current nor qualifies capacitor charging pulses.",
+        "Connect the AC source between AC terminals. DC output may float; do not ground one AC terminal and DC minus together in a full-wave bench.",
+        "Displayed current enters DC plus, and is negative while the bridge delivers output power. The displayed port power is not total bridge dissipation.",
+        "Uses the 0.5 A MBS family matching the physical symbol; the installed symbol links an unrelated 1 A DFS datasheet.",
+        "Requests circuit-wide Gear order 2 to damp trapezoidal current ringing after abrupt live source changes; no fixed small global timestep."
+      ],
+      "name": "MB6S full-wave bridge",
+      "sources": [
+        "https://www.vishay.com/docs/88661/mb2s.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "positive": "DC +",
+        "negative": "DC -",
+        "ac1": "AC 1",
+        "ac2": "AC 2"
+      },
+      "parameter_defaults": {
+        "saturation_current": "10n",
+        "emission": "1.8",
+        "series_resistance": ".25",
+        "breakdown": "600",
+        "junction_capacitance": "33p",
+        "transit_time": "0",
+        "current_warning": "0.5"
+      },
+      "parameter_labels": {
+        "saturation_current": "Per-diode saturation current",
+        "emission": "Per-diode emission coefficient",
+        "series_resistance": "Per-diode series resistance",
+        "breakdown": "Per-diode approximate reverse breakdown",
+        "junction_capacitance": "Per-diode zero-bias junction capacitance",
+        "transit_time": "Per-diode transit time (not calibrated recovery time)",
+        "current_warning": "Average output rating used as instantaneous warning"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode_Bridge:MB6S": {
+      "inherits": "builtin:bridge_mb6s"
+    }
+  }
+}

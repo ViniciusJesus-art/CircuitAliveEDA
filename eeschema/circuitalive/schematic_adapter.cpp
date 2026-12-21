@@ -3,8 +3,11 @@
 #include "probe_placement.h"
 #include "model_profiles.h"
 #include "display_geometry.h"
+#include "legacy_spice_adapter.h"
+#include <sim/sim_lib_mgr.h>
 #include <nlohmann/json.hpp>
 #include <project.h>
+#include <base_units.h>
 #include <sch_connection.h>
 #include <sch_field.h>
 #include <sch_line.h>
@@ -12,12 +15,19 @@
 #include <sch_screen.h>
 #include <sch_sheet_path.h>
 #include <sch_symbol.h>
+#include <sch_text.h>
 #include <schematic.h>
 #include <algorithm>
 #include <numeric>
 #include <limits>
 #include <tuple>
 #include <stdexcept>
+#include <sstream>
+#include <iomanip>
+#include <regex>
+#include <set>
+#include <cctype>
+#include <cmath>
 
 namespace CIRCUITALIVE
 {
@@ -29,6 +39,68 @@ static std::string SimulationNet( const SCH_PIN& pin, SCH_SHEET_PATH& sheet )
     if( IsSimulationGround( connection->LocalName().ToStdString() ) ) return "0";
     return connection->Name().ToStdString();
 }
+
+static CIRCUIT_PROBE ReadMeasurementProbe( SCH_SYMBOL* symbol, SCH_SHEET_PATH& sheet )
+{
+    CIRCUIT_PROBE probe;
+    probe.kind = ParseProbeKind( symbol->GetField( "CA.Probe" )->GetText().ToStdString() );
+    probe.name = symbol->GetField( FIELD_T::VALUE )->GetText().ToStdString();
+    if( auto* f = symbol->GetField( "CA.ProbeSequence" ) )
+    {
+        unsigned long index = 1; f->GetText().ToULong( &index ); probe.sequence = std::max<unsigned long>( 1, index );
+    }
+    for( const auto* pin : symbol->GetPins( &sheet ) )
+    {
+        auto* connection = pin->Connection( &sheet );
+        probe.pins[pin->GetShownNumber().ToStdString()] = SimulationNet( *pin, sheet );
+        if( pin->GetShownNumber() == "1" && connection )
+        {
+            auto label = connection->LocalName();
+            if( !label.StartsWith( "Net-(" ) && !label.StartsWith( "unconnected-(" ) ) probe.label = label.ToStdString();
+        }
+    }
+    return probe;
+}
+
+std::vector<PROBE_ANNOTATION> CaptureProbeAnnotations( SCHEMATIC& schematic )
+{
+    struct ENTRY { CIRCUIT_PROBE probe; PROBE_ANNOTATION annotation; };
+    std::vector<ENTRY> entries;
+    const auto variant = schematic.GetCurrentVariant();
+    for( auto& sheet : schematic.Hierarchy() )
+    {
+        if( sheet.GetExcludedFromSim( variant ) ) continue;
+        for( auto* item : sheet.LastScreen()->Items().OfType( SCH_SYMBOL_T ) )
+        {
+            auto* symbol = static_cast<SCH_SYMBOL*>( item );
+            const auto* field = symbol->GetField( "CA.Probe" );
+            if( !field || symbol->ResolveExcludedFromSim( &sheet, variant ) ) continue;
+            try
+            {
+                const auto kind = ParseProbeKind( field->GetText().ToStdString() );
+                if( IsSourceProbe( kind ) ) continue;
+                const auto offset = symbol->GetTransform().TransformCoordinate(
+                        VECTOR2I( schIUScale.mmToIU( 2.54 ), schIUScale.mmToIU( -4 ) ) );
+                entries.push_back( { ReadMeasurementProbe( symbol, sheet ),
+                        { sheet.Path().AsString(), symbol->GetPosition() + offset, {} } } );
+            }
+            catch( const std::exception& ) {} // Leave malformed probes editable.
+        }
+    }
+    std::stable_sort( entries.begin(), entries.end(), []( const auto& a, const auto& b )
+            { return a.probe.sequence < b.probe.sequence; } );
+    std::vector<CIRCUIT_PROBE> probes;
+    for( const auto& entry : entries ) probes.push_back( entry.probe );
+    const auto names = MeasurementProbeNames( probes );
+    std::vector<PROBE_ANNOTATION> result;
+    for( std::size_t i = 0; i < entries.size(); ++i )
+    {
+        entries[i].annotation.name = names[i];
+        result.push_back( std::move( entries[i].annotation ) );
+    }
+    return result;
+}
+
 
 CIRCUIT_COMPONENT ReadSymbolModelSettings( SCH_SYMBOL& symbol, SCH_SHEET_PATH& sheet,
         const wxString& variant, const std::string& projectDirectory, bool forEditing )
@@ -200,6 +272,9 @@ SCHEMATIC_SNAPSHOT CaptureSchematic( SCHEMATIC& aSchematic, bool aPinIndicators,
     std::map<std::string, std::size_t> packages;
     std::map<std::pair<wxString, wxString>, SCH_SYMBOL*> graphicalSymbols;
     const wxString variant = aSchematic.GetCurrentVariant();
+    MODEL_REPOSITORY repository;
+    SIM_LIB_MGR legacyModels(&aSchematic.Project());
+    legacyModels.SetFilesStack({aSchematic.GetEmbeddedFiles()});
     // PathAsString omits the first sheet UUID and is "/" for every top-level page.
     // Use the complete instance path for overlays and hit testing across pages.
     for( SCH_SHEET_PATH& sheet : aSchematic.Hierarchy() )
@@ -250,23 +325,7 @@ SCHEMATIC_SNAPSHOT CaptureSchematic( SCHEMATIC& aSchematic, bool aPinIndicators,
                         symbol->GetTransform().TransformCoordinate( VECTOR2I(0,1) ) } );
                     continue;
                 }
-                CIRCUIT_PROBE probe;
-                probe.kind = ParseProbeKind( probeField->GetText().ToStdString() );
-                probe.name = symbol->GetField( FIELD_T::VALUE )->GetText().ToStdString();
-                if( auto* f = symbol->GetField( "CA.ProbeSequence" ) )
-                {
-                    unsigned long index = 1; f->GetText().ToULong( &index ); probe.sequence = std::max<unsigned long>( 1, index );
-                }
-                for( const auto* pin : symbol->GetPins( &sheet ) )
-                {
-                    auto* connection = pin->Connection( &sheet );
-                    probe.pins[pin->GetShownNumber().ToStdString()] = SimulationNet( *pin, sheet );
-                    if( pin->GetShownNumber() == "1" && connection )
-                    {
-                        auto label = connection->LocalName();
-                        if( !label.StartsWith( "Net-(" ) && !label.StartsWith( "unconnected-(" ) ) probe.label = label.ToStdString();
-                    }
-                }
+                auto probe = ReadMeasurementProbe( symbol, sheet );
                 const auto at = std::upper_bound( probes.begin(), probes.end(), probe.sequence,
                     []( std::size_t sequence, const CIRCUIT_PROBE& p ) { return sequence < p.sequence; } ) - probes.begin();
                 probes.insert( probes.begin() + at, std::move( probe ) );
@@ -290,6 +349,14 @@ SCHEMATIC_SNAPSHOT CaptureSchematic( SCHEMATIC& aSchematic, bool aPinIndicators,
             for( const SCH_PIN* pin : symbol->GetPins( &sheet ) )
             {
                 component.pins[pin->GetShownNumber().ToStdString()] = SimulationNet( *pin, sheet );
+            }
+            if(component.modelFile.empty()&&!MODEL_PROFILES().BoundModel(component.libraryId))
+            {
+                bool import=component.legacySpiceFields.contains("Sim.Library");
+                if(!import)try{repository.Resolve(component);}catch(const std::exception&){
+                    import=component.explicitSpiceModel||(component.pins.size()==2&&!component.reference.empty()
+                        &&std::string("RCLVI").find(component.reference[0])!=std::string::npos);}
+                if(import)ImportLegacySpiceModel(component,*symbol,sheet,aSchematic,legacyModels);
             }
             std::size_t index = components.size();
             auto existing = packages.find( component.reference );
@@ -348,6 +415,111 @@ SCHEMATIC_SNAPSHOT CaptureSchematic( SCHEMATIC& aSchematic, bool aPinIndicators,
                      { return std::tie( a.net, a.reference ) < std::tie( b.net, b.reference ); } );
     result.circuit = BuildCircuitSnapshot( components, probes, aPinIndicators, powerSymbols,
                                           aPreferences, pinObservers );
+    // Stock SPICE circuits assume a DC operating point before transients.
+    const bool legacySpice=std::any_of(components.begin(),components.end(),[](const auto& c){return !c.importedSpiceModel.empty();});
+    // A migrated .casim keeps the original analysis settings in the schematic.
+    // Honor only the existing numeric allowlist, even after its last local
+    // library is removed from the interactive deck.
+    const bool legacyAnalysis=legacySpice;
+    {
+        if(legacyAnalysis){result.circuit.config.useInitialConditions=false;result.circuit.config.spiceCompatibility="ltpsa";}
+        std::map<std::string,std::string> numericalOptions;
+        std::map<std::string,std::string> coupledInductors;
+        std::set<std::pair<std::string,std::string>> coupledPairs;
+        std::vector<std::string> couplings;
+        const std::regex mutualStatement(R"(^\s*[kK][A-Za-z0-9_]+\s+([lL][A-Za-z0-9_]+)\s+([lL][A-Za-z0-9_]+)\s+([-+0-9.eE]+)\s*$)");
+        const auto lower=[](std::string value){for(auto& c:value)c=std::tolower(static_cast<unsigned char>(c));return value;};
+        const auto inductor=[&](const std::string& reference){
+            const auto key=lower(reference);if(coupledInductors.contains(key))return coupledInductors.at(key);
+            for(std::size_t i=0;i<components.size();++i)if(lower(components[i].reference)==key){
+                const auto resolved=repository.Resolve(components[i]);
+                if(resolved.model.instance.size()!=1)break;
+                std::istringstream instance(ExpandModelTemplate(resolved.model.instance.front(),resolved,result.circuit.pinNodes.at(i),i));
+                std::string name;instance>>name;
+                if(name.empty()||std::tolower(static_cast<unsigned char>(name[0]))!='l')break;
+                coupledInductors[key]=name;return name;
+            }
+            throw std::runtime_error("Mutual inductance references an unavailable inductor: "+reference);
+        };
+        // Legacy SPICE demos document their transient scale in plain text.
+        // Read numeric timing hints only; never forward analysis/control text.
+        for(SCH_SHEET_PATH& sheet:aSchematic.Hierarchy())
+        {
+            if(sheet.GetExcludedFromSim(variant))continue;
+            for(SCH_ITEM* item:sheet.LastScreen()->Items().OfType(SCH_TEXT_T))
+            {
+                auto* text=static_cast<SCH_TEXT*>(item);if(text->GetExcludedFromSim(&sheet,variant))continue;
+                std::istringstream lines(text->GetText().ToStdString());std::string line;
+                bool control=false;
+                while(std::getline(lines,line))
+                {
+                    std::istringstream words(line);std::string directive,step,stop,extra;
+                    words>>directive;
+                    if(lower(directive)==".control"){control=true;continue;}
+                    if(lower(directive)==".endc"){control=false;continue;}
+                    if(control)continue;
+                    // Import only the numeric two-winding K statement, with
+                    // references rebound to the selected inductor instances.
+                    // Annotation text never becomes a simulator command.
+                    std::smatch mutual;
+                    if(line.size()<1024&&std::regex_match(line,mutual,mutualStatement)){
+                        const double coefficient=ParseComponentValue(mutual[3].str());
+                        const auto a=inductor(mutual[1].str()),b=inductor(mutual[2].str());
+                        if(!std::isfinite(coefficient)||std::abs(coefficient)>1||a==b||couplings.size()>=256
+                            ||!coupledPairs.insert(std::minmax(a,b)).second)
+                            throw std::runtime_error("Invalid or duplicate mutual inductance: "+line);
+                        std::ostringstream value;value.imbue(std::locale::classic());value<<std::setprecision(17)<<coefficient;
+                        couplings.push_back("Kca_imported_"+std::to_string(couplings.size())+" "+a+" "+b+" "+value.str()+"\n");
+                        continue;
+                    }
+                    if((directive==".option"||directive==".options")&&line.size()<1024)
+                    {
+                        const std::regex option(R"(\b([a-z]+)\s*=\s*([^\s]+))");
+                        const std::map<std::string,std::pair<double,double>> limits={
+                            {"abstol",{1e-15,1e-3}},{"chgtol",{1e-20,1e-6}},{"reltol",{1e-9,.05}}};
+                        for(auto it=std::sregex_iterator(line.begin(),line.end(),option);it!=std::sregex_iterator();++it)
+                        {
+                            const auto key=(*it)[1].str(),value=(*it)[2].str();
+                            if(key=="method"&&(value=="gear"||value=="trap"))numericalOptions[key]=value;
+                            else if(limits.contains(key))try
+                            {
+                                const auto number=ParseComponentValue(value);const auto [lo,hi]=limits.at(key);
+                                if(number<lo||number>hi)continue;
+                                std::ostringstream scalar;scalar.imbue(std::locale::classic());scalar<<std::setprecision(17)<<number;
+                                numericalOptions[key]=scalar.str();
+                            }catch(const std::exception&){}
+                        }
+                        continue;
+                    }
+                    words>>step>>stop;if(directive!=".tran"&&directive!=".TRAN")continue;
+                    std::vector<std::string> arguments;while(words>>extra)arguments.push_back(extra);
+                    if(arguments.size()>3)continue;
+                    try
+                    {
+                        double maximum=ParseComponentValue(step),duration=ParseComponentValue(stop);
+                        const bool uic=!arguments.empty()&&(arguments.back()=="uic"||arguments.back()=="UIC");
+                        if(uic)arguments.pop_back();
+                        if(arguments.size()>2)continue;
+                        if(!arguments.empty())ParseComponentValue(arguments[0]);
+                        if(arguments.size()==2)maximum=ParseComponentValue(arguments[1]);
+                        if(maximum<1e-12||duration<maximum||duration>1e6)continue;
+                        auto& config=result.circuit.config;
+                        config.useInitialConditions=uic;
+                        config.step=config.maxStep=std::min(config.maxStep,maximum);
+                        config.horizon=std::min({config.horizon,duration,config.maxStep*9e7});
+                    }
+                    catch(const std::exception&){} // Prose remains an annotation.
+                }
+            }
+        }
+        if(!numericalOptions.empty())
+        {
+            std::string options=".options";for(const auto& [name,value]:numericalOptions)options+=" "+name+"="+value;
+            result.circuit.netlist.insert(result.circuit.netlist.rfind(".end\n"),options+'\n');
+        }
+        for(const auto& coupling:couplings)
+            result.circuit.netlist.insert(result.circuit.netlist.rfind(".end\n"),coupling);
+    }
     for( auto& display : result.circuit.displays )
     {
         const auto& location = result.locations.at( display.component );

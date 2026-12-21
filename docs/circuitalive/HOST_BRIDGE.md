@@ -2,9 +2,12 @@
 
 A Host Bridge centraliza o acesso ao sistema operacional. A implementação inicial
 conecta UART elétrica a PTYs, portas seriais, TCP/UDP e interfaces Linux TUN/TAP.
-USB e Wi-Fi têm componentes e contratos de extensão, mas **ainda não enumeram um
-dispositivo USB nem executam firmware Wi-Fi de ESP8266/ESP32**. A cobertura STM32
+O MAC/DMA Ethernet RMII do F427 conecta frames a NAT/TAP com [pilha HAL/lwIP no firmware](STM32_ETHERNET.md). USB FS possui [controladores STM32 e exportação USB/IP](STM32_USB.md), com anexação explícita a um controlador host virtual instalado separadamente. Wi-Fi nativo ainda não executa firmware ESP8266/ESP32. A cobertura STM32
 continua experimental e está detalhada em [STM32_SIMULATION.md](STM32_SIMULATION.md).
+
+O acesso externo exige [autorização por execução](HOST_BRIDGE_ACCESS.md). Também
+há [componentes físicos e um módulo AT de rede](HOST_AT_MODULES.md), separados da
+emulação de CPU/firmware ESP e dos símbolos exclusivos de simulação.
 
 ## Arquitetura examinada
 
@@ -23,30 +26,32 @@ já participam desse caminho com `Observe`, `Deadline` e `Presentation`.
 A integração reutiliza esse contrato:
 
 ```text
-Propriedades / símbolos Host Interfaces
-               ↓ configuração .casim
+Propriedades / símbolos Host Interfaces / componentes físicos
+               ↓ configuração .casim e plano de conexões
+        Janela de autorização por execução
+               ↓ escopos dos destinos aprovados
 SESSION_RUNNER → IPC → worker de cada domínio
                          ├─ CPU / firmware / periféricos STM32, AVR, ...
                          ├─ solver: pontos elétricos aceitos
-                         └─ HOST_INTERFACE_RUNTIME: codec UART e eventos elétricos
+                         └─ HOST_INTERFACE_RUNTIME: codecs UART, USB e frames RMII
                                   ↕ filas limitadas
                               HOST_BRIDGE
                                   ↕ thread de I/O
-                     PTY / serial / COM / TCP / UDP / TUN / TAP
+                     PTY / serial / COM / TCP / UDP / TUN / TAP / USB-IP / NAT
 ```
 
 `eeschema/sim/host_bridge.h` define configurações, estados e `HOST_BACKEND`.
 O serviço possui as filas, reconexão, thread, relógio e recursos do sistema.
-`host_bridge_uart.cpp` traduz apenas a UART elétrica e seu enquadramento de
-pacotes. Os modelos individuais não implementam chamadas ao sistema operacional.
+`host_bridge_uart.cpp` traduz UART elétrica/enquadramento e encaminha transações
+USB e frames Ethernet pelos contratos declarados pelos dispositivos. Os modelos individuais não implementam chamadas ao sistema operacional.
 `RegisterBackend` permite acrescentar transportes antes de ativar o serviço.
 Backends devem ter I/O não bloqueante ou com prazo curto e encerramento limitado.
 
 Há um serviço por domínio do solver e um monitor agregado no editor. Um futuro
 switch/rede Wi-Fi compartilhado entre domínios precisará de um broker ou de uma
 dependência explícita no particionador; o registro de backends, sozinho, não cria
-uma rede compartilhada. O protocolo IPC continua na versão 6, com a operação
-adicional `host_pause`; aplicativo e worker devem ser atualizados juntos.
+uma rede compartilhada. O protocolo IPC usa a versão **9**, com escopos de acesso
+externo e a operação `host_pause`; aplicativo e worker devem ser atualizados juntos.
 
 ## Componentes e propriedades
 
@@ -56,14 +61,22 @@ Na aba **Host Interfaces** do painel de instrumentos é possível inserir:
 |---|---|
 | Host UART | UART bidirecional para PTY, porta serial/COM ou socket |
 | Host TCP / UDP over UART | Mesmo codec UART com socket TCP servidor como padrão; também permite cliente, UDP e SLIP |
-| Host USB | VBUS, GND, D+ e D−; VBUS ideal de 5 V; estado indisponível enquanto falta o backend/controlador |
+| Host Ethernet RMII / virtual PHY | MAC/DMA do firmware a NAT libslirp ou TAP; encaminhamento TCP/UDP local, saída bloqueada por padrão |
+| Host USB | VBUS/GND/D+/D−; USB FS STM32 por transações; exportação USB/IP local com descritores do firmware |
 | Host virtual Wi-Fi | Configuração inicial de SSID, modo, RSSI, latência e perda; estado indisponível enquanto falta o backend ESP |
+| UART serial module | Componente físico com header de seis pinos; usa os mesmos transportes de Host UART |
+| Virtual Wi-Fi AT module | Componente físico com header de oito pinos; comandos AT para associação virtual e TCP/UDP no endpoint aprovado |
 
-São símbolos embutidos no esquemático, com referência `HST`. Não é necessário
+Os símbolos Host são embutidos no esquemático, com referência `HST`. Não é necessário
 instalar uma biblioteca KiCad. A inserção e a atribuição de um modelo exclusivo
 de simulação marcam exclusão de BOM, PCB e arquivos de posição e limpam o footprint.
-Os modelos nativos `host_*` são sempre exclusivos de simulação. Não é necessário
-alterar os leitores de netlist ou a associação esquemático/layout do KiCad.
+Os modelos da categoria `Host Interfaces` são exclusivos de simulação. Componentes
+físicos podem reutilizar o mesmo runtime preservando seus dados de fabricação.
+Não é necessário alterar os leitores de netlist ou a associação esquemático/layout
+do KiCad. A autorização depende do acesso solicitado, independentemente da categoria.
+Os dois módulos físicos inseridos pelo painel usam referência `U`. Também existem
+adaptadores para FT232RL, ESP-01 e ESP32-WROOM-32 por seleção explícita do modelo;
+os limites de cada abstração estão em [HOST_AT_MODULES.md](HOST_AT_MODULES.md).
 
 As propriedades ficam em **Simulation model… / Modelo de simulação…**. A seleção
 de porta sugere dispositivos existentes e aceita um caminho/nome manual. O
@@ -147,7 +160,7 @@ externo, pode ser acrescentado sem substituir a emulação do periférico. Nenhu
 código QEMU/libslirp foi incorporado nesta mudança. Uma integração futura deve
 fixar versões e revisar licenças de cada módulo e condições de distribuição.
 
-## USB: contrato e implementação ainda necessária
+## USB: transações STM32 e backend USB/IP
 
 `host_bridge_protocols.h` define transferências com identificação, endereço de
 dispositivo, endpoint, direção, SETUP de oito bytes, payload, prazo e resultado.
@@ -155,12 +168,11 @@ Inclui conexão, desconexão, reset, control, bulk, interrupt e isochronous, al�
 STALL, cancelamento e timeout. Transferências de tamanho zero são válidas.
 O contrato `HOST_USB_CONTROLLER` é separado de fluxos seriais.
 
-O caminho completo deverá encaminhar SETUP/transações do sistema operacional ao
+O caminho implementado de USB FS encaminha SETUP/transações USB/IP ao
 controlador USB emulado, aos FIFOs/memória/registradores e às interrupções do MCU.
 Descritores, VID/PID, configuração e respostas de endpoints devem vir do firmware.
 CDC, HID, MIDI, Mass Storage e protocolos personalizados dependem desse caminho,
-não apenas de cadastrar uma classe no componente. Os campos VID/PID atuais são
-metadados de preparação e não substituem descritores de firmware.
+não apenas de cadastrar uma classe no componente. VID/PID vêm dos descritores do firmware. O componente configura a porta local USB/IP, sem substituir esses descritores. A cobertura e os requisitos de drivers estão em [STM32_USB.md](STM32_USB.md).
 
 No Linux, [Raw Gadget](https://docs.kernel.org/usb/raw-gadget.html) fornece controle
 de transações por `/dev/raw-gadget`, ligado a um UDC. Seus ioctls de endpoint
@@ -173,8 +185,7 @@ módulos de kernel, permissões e a implementação do adaptador de transações
 No Windows, [USB Device Emulation](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/developing-windows-drivers-for-emulated-usb-host-controllers-and-devices)
 combina controlador host e dispositivo em um driver KMDF com UdeCx, desenvolvido
 com WDK. É um pacote de driver separado, com instalação e assinatura, ainda não
-fornecido. O componente atual informa indisponibilidade; não enumera CDC/HID e
-não redireciona USB silenciosamente para uma porta serial.
+fornecido. UDE e Raw Gadget não foram implementados. O backend USB/IP atual exige um controlador virtual já instalado e anexação explícita; Play sozinho não cria um dispositivo no sistema. O teste de protocolo não equivale à validação do driver do sistema.
 
 ## Wi-Fi virtual sem RF
 
@@ -194,14 +205,14 @@ emulação do Wi-Fi real. O componente atual mantém essa diferença explícita.
 
 | Ação | Comportamento |
 |---|---|
-| Configurar | Valida opções e prepara canais; ainda não abre recursos externos |
-| Play / primeiro ponto aceito | Abre recursos na thread de I/O e inicia a época de tempo real |
+| Configurar | Valida opções e prepara canais, bloqueados sem autorização; não abre recursos externos |
+| Play / primeiro ponto aceito | Só inicia I/O com aprovação do plano; abre endpoints automáticos e inicia a época de tempo real |
 | Execução | Não avança à frente do relógio real; entradas entram no próximo ponto aceito, depois do polling e da duração UART |
 | Pause | Congela tempo e pinos; endpoints continuam abertos; I/O continua em filas limitadas |
 | Resume | Reancora a época; não tenta recuperar o tempo da pausa |
 | Step | Avança a duração pedida e pausa novamente; pode consumir entradas acumuladas |
 | Fim do horizonte | Mantém recursos como Pause, até Stop |
-| Stop / fechamento | Encerra o worker, une a thread de I/O e fecha descritores/sockets; PTY deixa de existir |
+| Stop / fechamento | Revoga a permissão, une a thread de I/O e fecha descritores/sockets; PTY deixa de existir |
 
 O `SESSION_RUNNER` limita a velocidade a no máximo 1× quando há Host Interfaces.
 Velocidades menores continuam permitidas, mas programas externos veem respostas
@@ -219,7 +230,9 @@ para bits e uma fila local também limitada. Não há promessa de replay determi
 de tráfego real nem rollback de efeitos já enviados ao sistema operacional.
 
 Overflow descarta a nova entrada e registra o erro/contador. Desconexão fecha o
-recurso, descarta filas antigas e tenta reconectar após um segundo, quando habilitado.
+recurso e descarta TX pendente. RX já recebido permanece disponível até ser consumido;
+a reconexão aguarda essa drenagem para preservar a ordem entre sessões. Quando
+habilitada, a tentativa ocorre após um segundo.
 Bytes já aceitos pelo sistema operacional não são reenviados. A pausa não congela
 programas externos: eles podem desconectar, exceder timeout ou encher buffers.
 Esse comportamento é observável no monitor, inclusive enquanto pausado.
@@ -233,4 +246,4 @@ testes usam firmware ARM real no worker: HAL UART com um programa externo via
 PTY e resposta HTTP produzida pelo firmware via cliente TCP real. O teste
 `HostInterfaceSymbols*` verifica pinos, modelos, referências e exclusões de
 fabricação dos quatro símbolos. Testes locais de sockets/PTY são Linux; não
-constituem validação de Windows, USB, ESP ou de todas as funções STM32.
+constituem validação de Windows, de drivers USB do sistema, ESP ou de todas as funções STM32. O caminho USB/IP e firmware CDC também é testado por `HostUsb*`, sem anexação ao kernel.

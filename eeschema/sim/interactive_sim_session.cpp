@@ -4,6 +4,7 @@
  */
 
 #include "interactive_sim_protocol.h"
+#include "host_bridge_access.h"
 
 #include <cerrno>
 #include <cstring>
@@ -240,15 +241,18 @@ void INTERACTIVE_SIM_SESSION::Configure( const std::string& aNetlist,
                                        const SIM_SESSION_CONFIG& aConfig )
 {
     std::lock_guard lock( m_impl->mutex );
+    ValidateHostAccess(HostConnectionRequests(aConfig.programmableDevices),aConfig.hostAccessGrants);
     JSON request = { { "op", "configure" }, { "netlist", aNetlist },
                       { "step", aConfig.step }, { "horizon", aConfig.horizon },
                       { "max_step", aConfig.maxStep }, { "uic", aConfig.useInitialConditions },
+                      { "spice_compatibility", aConfig.spiceCompatibility },
                       { "capacity", aConfig.historyCapacity }, { "signals", aConfig.signals } };
     request["accelerate_expressions"] = aConfig.accelerateExpressions;
     request["accelerate_stateless"] = aConfig.accelerateStateless;
     request["synchronize_advances"] = aConfig.synchronizeAdvances;
     request["display_network"] = aConfig.accelerateDisplayNetwork;
     request["mutable_elements"] = aConfig.mutableElements;
+    request["host_access_grants"] = aConfig.hostAccessGrants;
     if( aConfig.historySignals )
         request["history_signals"] = *aConfig.historySignals;
     request["audio_channels"]=JSON::array();
@@ -285,6 +289,8 @@ void INTERACTIVE_SIM_SESSION::Pause()
 void INTERACTIVE_SIM_SESSION::Stop()
 {
     std::lock_guard lock( m_impl->mutex );
+    // Restarting an idle worker must not preserve a previous session's consent.
+    if(!m_impl->configuration.is_null())m_impl->configuration["host_access_grants"]=JSON::array();
     if( m_impl->pid > 0 )
     {
         try

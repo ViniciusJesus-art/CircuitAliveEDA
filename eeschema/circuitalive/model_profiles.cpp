@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 CircuitAliveEDA contributors. SPDX-License-Identifier: GPL-3.0-or-later */
 #include "model_profiles.h"
 #include "model_design.h"
+#include "symbol_variant.h"
 #include <algorithm>
 #include <set>
 #include <nlohmann/json.hpp>
@@ -105,7 +106,7 @@ bool MODEL_PROFILES::DefaultExcluded(const std::string& symbol) const
 {
     const auto file=BoundModel(symbol);if(!file)return false;
     const auto model=MODEL_REPOSITORY::Load(*file);const auto variant=model.symbolVariants.find(symbol);
-    return variant!=model.symbolVariants.end()&&JSON::parse(variant->second).value("settings",JSON::object()).value("excluded",false);
+    return variant!=model.symbolVariants.end()&&ResolveSymbolVariant(model.symbolVariants,symbol).value("settings",JSON::object()).value("excluded",false);
 }
 void MODEL_PROFILES::MakeDefault(const CIRCUIT_COMPONENT& component,const SIMULATION_MODEL& selected,bool excluded) const
 {
@@ -115,7 +116,7 @@ void MODEL_PROFILES::MakeDefault(const CIRCUIT_COMPONENT& component,const SIMULA
     if(current.id!=selected.id)throw std::runtime_error("The model changed on disk; reload it before saving defaults");
     // Release the read handle before atomically replacing the model on Windows.
     auto json=[&]{std::ifstream input(file);return JSON::parse(input);}();
-    auto model=current.ForSymbol(component.libraryId);std::set<std::string> used;
+    auto model=current.ForSymbol(selected.selectedVariant.empty()?component.libraryId:selected.selectedVariant);std::set<std::string> used;
     std::map<std::string,std::string> pins;
     std::map<std::string,std::string> defaults;
     for(const auto& parameter:model.parameters)defaults[parameter.id]=parameter.defaultValue;
@@ -147,7 +148,10 @@ void MODEL_PROFILES::MakeDefault(const CIRCUIT_COMPONENT& component,const SIMULA
     json["matches"]["library_ids"]=links;
     auto exclusions=json["matches"].value("excluded_library_ids",std::vector<std::string>{});std::erase(exclusions,component.libraryId);
     json["matches"]["excluded_library_ids"]=exclusions;
-    auto& variant=json["symbol_variants"][component.libraryId];variant["pin_map"]=pins;
+    auto& variant=json["symbol_variants"][component.libraryId];
+    if(!selected.selectedVariant.empty()&&selected.selectedVariant!=component.libraryId)
+        variant=ResolveSymbolVariant(current.symbolVariants,selected.selectedVariant);
+    variant["pin_map"]=pins;
     variant["parameter_defaults"]=defaults;
     const auto& measurement=component.measurements;
     for(const auto* port:{&measurement.positive,&measurement.negative})
@@ -184,9 +188,10 @@ bool MODEL_PROFILES::Apply( CIRCUIT_COMPONENT& c ) const
     copy.modelFile = it->at( "model" );
     if(it->value("from_model",false))
     {
-        const auto model=MODEL_REPOSITORY::Load(copy.modelFile).ForSymbol(copy.libraryId);
+        auto model=MODEL_REPOSITORY::Load(copy.modelFile);
+        if(model.selectedVariant.empty())model=model.ForSymbol(copy.libraryId);
         const auto variant=model.symbolVariants.find(copy.libraryId);
-        const auto settings=variant==model.symbolVariants.end()?JSON::object():JSON::parse(variant->second).value("settings",JSON::object());
+        const auto settings=variant==model.symbolVariants.end()?JSON::object():ResolveSymbolVariant(model.symbolVariants,copy.libraryId).value("settings",JSON::object());
         const auto measurements=settings.value("measurements",JSON::object());
         copy.measurements={measurements.value("voltage",false),measurements.value("current",false),measurements.value("power",false),
             measurements.value("positive",std::string{}),measurements.value("negative",std::string{})};

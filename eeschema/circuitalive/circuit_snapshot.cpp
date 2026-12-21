@@ -2,6 +2,8 @@
 #include "circuit_snapshot.h"
 #include "simulation_model.h"
 #include "circuit_topology.h"
+#include <sim/platform_runtime.h>
+#include <sim/arduino_firmware.h>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -67,7 +69,7 @@ double ParseComponentValue( const std::string& aValue )
     std::string suffix( end, static_cast<std::size_t>( value.data() + value.size() - end ) );
     // These are schematic Value fields: follow KiCad/SI (M = mega, m = milli).
     // The netlist receives the parsed number, never the original text.
-    const std::map<std::string, double> scales = {
+    static const std::map<std::string, double> scales = {
         { "", 1 }, { "R", 1 }, { "r", 1 }, { "Ohm", 1 }, { "ohm", 1 }, { "Ω", 1 },
         { "V", 1 }, { "v", 1 }, { "F", 1 }, { "H", 1 }, { "deg", 1 }, { "A", 1 }, { "s", 1 }, { "Hz", 1 },
         { "f", 1e-15 }, { "p", 1e-12 }, { "n", 1e-9 },
@@ -113,6 +115,8 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
     auto preferences = aPreferences;
     preferences.Normalize();
     result.config.step = result.config.maxStep = preferences.maxTimeStepUs * 1e-6;
+    result.config.partitionMaximumStep=result.config.maxStep;
+    result.config.componentMaximumSteps.assign(aComponents.size(),result.config.maxStep);
     result.config.horizon = std::min( preferences.durationSeconds, result.config.maxStep * 9e7 );
     result.config.historyCapacity = 256;
     std::string projectDirectory;
@@ -126,6 +130,9 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
         try
         {
             auto model = repository.Resolve( component );
+            result.modelBindings.push_back( { component.reference, component.libraryId,
+                    model.model.id, model.model.selectedVariant, PathUtf8(model.model.file),
+                    !component.importedSpiceModel.empty() } );
             if( !preferences.pushButtonsReleased ) model.controlInitiallyClosed = true;
             const auto componentIndex = models.size();
             if( component.sourceProbe )
@@ -382,6 +389,7 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
         }
     };
     std::vector<std::pair<std::string, CURRENT_WARNING>> warnings;
+    std::set<std::string> emittedDefinitions;
     VOLTAGE_CONSTRAINTS supplies;
     int programmableDriverSlot = 0;
     for( std::size_t i = 0; i < aComponents.size(); ++i )
@@ -407,6 +415,7 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
             {
                 const double step = model.parameters.at( model.model.maxStepParameter );
                 if( step <= 0 ) throw std::runtime_error( "Maximum time step must be positive" );
+                result.config.componentMaximumSteps[i]=std::min(result.config.componentMaximumSteps[i],step);
                 result.config.step = result.config.maxStep = std::min( result.config.maxStep, step );
                 result.config.horizon = std::min( result.config.horizon, result.config.maxStep * 9e7 );
             }
@@ -430,6 +439,7 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
                 // or actively driven timing networks retain the conservative cap.
                 const double step = capacitance > 0 && conductance > 0
                         ? capacitance / conductance / 32 : model.model.timingRcFallback;
+                result.config.componentMaximumSteps[i]=std::min(result.config.componentMaximumSteps[i],step);
                 result.config.step = result.config.maxStep = std::min( result.config.maxStep, step );
                 result.config.horizon = std::min( result.config.horizon, result.config.maxStep * 9e7 );
             }
@@ -441,7 +451,10 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
                 // still shortens the step as needed. Pulse and firmware edges
                 // have their own breakpoints and do not wait for this interval.
                 if( !c.sourceProbe || *c.sourceProbe == PROBE_KIND::SINE )
+                {
+                    result.config.componentMaximumSteps[i]=std::min(result.config.componentMaximumSteps[i],1/(frequency*24));
                     result.config.step = result.config.maxStep = std::min( result.config.maxStep, 1 / ( frequency * 24 ) );
+                }
                 result.config.horizon = std::min( result.config.horizon, result.config.maxStep * 9e7 );
             }
             auto modelNodes = topology.nodes.at( i );
@@ -480,7 +493,27 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
             auto expand = [&]( const std::string& text )
                 { return ExpandModelTemplate( text, model, modelNodes, i ); };
             for( const auto& line : model.model.instance ) deck << expand( line ) << '\n';
-            for( const auto& line : model.model.definitions ) deck << expand( line ) << '\n';
+            // A declared NC pad still needs a solver node for pin indicators.
+            // Keep electrically unused passive ports observable with 1 fS of
+            // numerical leakage, matching the existing legacy adapter policy.
+            for(const auto& pin:model.model.pins)if(pin.role=="passive")
+            {
+                const auto token="${pin:"+pin.id+"}";
+                const bool used=std::any_of(model.model.instance.begin(),model.model.instance.end(),
+                    [&](const auto& line){return line.find(token)!=std::string::npos;})
+                    ||std::any_of(model.model.definitions.begin(),model.model.definitions.end(),
+                    [&](const auto& line){return line.find(token)!=std::string::npos;});
+                if(!used&&!model.model.runtime)
+                    deck<<"Rnc_ca"<<i+1<<'_'<<pin.id<<' '<<modelNodes.at(model.pins.at(pin.id))<<" 0 1e15\n";
+            }
+            std::string definitions;
+            for(const auto& line:model.model.definitions)
+            {
+                const auto block=expand(line)+'\n';
+                if(!c.importedSpiceModel.empty()){if(emittedDefinitions.insert(block).second)deck<<block;}
+                else definitions+=block;
+            }
+            if(!definitions.empty()&&emittedDefinitions.insert(definitions).second)deck<<definitions;
             if( model.model.runtime )
             {
                 auto runtime = InitialModelRuntime( c, model );
@@ -535,6 +568,37 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
                 }
                 if( result.config.programmableDevices.size() >= 32 )
                     throw std::runtime_error( "Circuit supports at most 32 programmable devices" );
+                const auto options=nlohmann::json::parse(runtime.optionsJson);
+                if(options.value("arduinoIde",0.)==1&&options.value("arduinoBoard","")=="uno")
+                {
+                    // The board's serial RX driver remains independent of the
+                    // MCU's PD0 driver, preserving electrical contention.
+                    PROGRAMMABLE_DEVICE_CONFIG bridge;
+                    bridge.id=runtime.id+".usb";bridge.engine="native";bridge.device="host_uart";
+                    bridge.pins={"VCC","GND","RX","TX"};
+                    for(const auto& [role,pad]:std::vector<std::pair<std::string,std::string>>{
+                        {"VCC","VCC"},{"GND","GND"},{"RX","PD1"},{"TX","PD0"}})
+                    {
+                        const auto found=std::find_if(runtime.bindings.begin(),runtime.bindings.end(),[&](const auto& b){return b.id==pad;});
+                        if(found==runtime.bindings.end())throw std::runtime_error("Missing Arduino board UART pad");
+                        PROGRAMMABLE_PIN_BINDING binding;binding.id=role;binding.signal=found->signal;
+                        if(role=="TX")
+                        {
+                            const auto pin=std::find_if(descriptor.pins.begin(),descriptor.pins.end(),[&](const auto& p){return p.id==pad;});
+                            const auto node=modelNodes.at(model.pins.at(pin->port));const auto stem=prefix+"_usb_rx";
+                            binding.driverSlot=programmableDriverSlot++;
+                            deck<<".model "<<stem<<" ca_programmable_pin(slot="<<binding.driverSlot<<")\n"
+                                <<'A'<<stem<<" %gd "<<node<<' '<<ground<<" %gd "<<node<<' '<<vcc<<' '<<stem<<'\n';
+                        }
+                        bridge.bindings.push_back(std::move(binding));
+                    }
+                    bridge.optionsJson=nlohmann::json{{"transport","arduino"},{"arduinoBoard","uno"},
+                        {"programmerTarget",runtime.id},{"boardIdentity",c.identity.empty()?runtime.id:c.identity},
+                        {"uploadFirmwarePath",PathUtf8(ArduinoFirmwarePath(c.projectDirectory,c.identity.empty()?runtime.id:c.identity))},
+                        {"baud",9600},{"supplyMin",options.at("supplyMin")},{"supplyMax",options.at("supplyMax")}}.dump();
+                    if(result.config.programmableDevices.size()>=31)throw std::runtime_error("Circuit supports at most 32 programmable devices");
+                    result.config.programmableDevices.push_back(std::move(bridge));
+                }
                 result.config.programmableDevices.push_back( std::move( runtime ) );
             }
             for( const auto& update : model.model.liveUpdates )
@@ -599,13 +663,24 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
                 const auto index = warningIndex++;
                 if( model.parameters.at( descriptor.parameter ) <= 0 ) continue;
                 auto warning = expand( descriptor.signal );
+                const auto nativeVector=[](const std::string& expression){
+                    return expression.size()>3&&expression.back()==')'
+                        &&(expression.starts_with("i(")||expression.starts_with("v("))
+                        &&expression.find('(',2)==std::string::npos
+                        &&expression.find(',')==std::string::npos;
+                };
+                // The monitor already compares magnitudes. Saving the signed
+                // native vector avoids an unnecessary behavioral equation and
+                // its nondifferentiable abs() at zero current.
+                if(warning.starts_with("abs(")&&warning.back()==')')
+                {
+                    const auto inner=warning.substr(4,warning.size()-5);
+                    if(nativeVector(inner))warning=inner;
+                }
                 // .save accepts native vectors, not expressions such as abs(i(...))
                 // or the maximum of several channel currents. Evaluate those in
                 // the circuit and save a voltage carrying their numerical value.
-                const bool native = warning.size() > 3 && warning.back() == ')'
-                    && ( warning.starts_with( "i(" ) || warning.starts_with( "v(" ) )
-                    && warning.find( '(', 2 ) == std::string::npos
-                    && warning.find( ',' ) == std::string::npos;
+                const bool native = nativeVector(warning);
                 if( !native )
                 {
                     const auto node = "ca" + std::to_string( i + 1 ) + "_current_warning"
@@ -635,14 +710,12 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
             if( name != "0" && voltageSignal.empty() ) voltageSignal = "v(" + name + ")";
     if( voltageSignal.empty() && !observersOnly )
         errors.push_back( "Connect at least one non-ground net" );
-    std::set<std::string> probeNames;
+    const auto probeNames = MeasurementProbeNames( aProbes );
     for( std::size_t i = 0; i < aProbes.size(); ++i )
     {
         const auto& probe = aProbes[i];
         const auto& nodes = topology.nodes.at( aComponents.size() + i );
-        auto name = !probe.name.empty() ? probe.name : !probe.label.empty() ? probe.label : AlphabeticProbeName( probe.sequence );
-        const auto base = name;
-        for( std::size_t suffix = 2; !probeNames.insert( name ).second; ++suffix ) name = base + " " + std::to_string( suffix );
+        const auto& name = probeNames[i];
         MEASUREMENT_CHANNEL channel;
         channel.name = name; channel.probe = i;
         channel.connected = !probe.pins.at( "1" ).empty();
@@ -713,6 +786,62 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
         }
         return true;
     };
+    // A resistor/contact network driven only by fixed rails and this pad has
+    // no autonomous electrical transition. User controls change only between
+    // worker batches; firmware writes still require an electrical barrier.
+    auto scheduledHostTerminal=[&](std::size_t index,const std::string& physical,const std::string& ground)
+    {
+        const auto& resolved=models[index];const auto& model=resolved.model;
+        if(!model.runtime||model.runtime->engine!="native"||model.runtime->device!="host_uart"||!model.definitions.empty())return false;
+        const auto& descriptor=*model.runtime;
+        if(std::none_of(descriptor.pins.begin(),descriptor.pins.end(),[&](const auto& pin){
+            return (pin.id=="TX"||pin.id=="RX"||pin.id=="RTS"||pin.id=="CTS")&&resolved.pins.at(pin.port)==physical;}))return false;
+        // Only local, fixed resistors are permitted around the native bridge;
+        // no custom analog source may drive this pad between native events.
+        for(const auto& line:model.instance)
+        {
+            std::istringstream words(line);std::string name,a,b,value,extra;words>>name>>a>>b>>value>>extra;
+            if(name.empty()||name[0]!='R'||!extra.empty())return false;
+            try{if(!(ParseComponentValue(value)>0))return false;}catch(...){return false;}
+            for(const auto& token:{a,b})
+            {
+                if(!token.starts_with("${pin:")||!token.ends_with('}'))return false;
+                const auto port=token.substr(6,token.size()-7);
+                if(!resolved.pins.contains(port)||resolved.pins.at(port)==physical)return false;
+            }
+        }
+        for(const auto& pin:descriptor.pins)
+            if(pin.id=="VCC"||pin.id=="GND"||pin.id=="POWER"||pin.id=="ENABLE"||pin.id=="RESET")
+            {
+                const auto& node=topology.nodes[index].at(resolved.pins.at(pin.port));
+                if(!supplies.Difference(node,ground)&&terminals.at(node).size()!=1)return false;
+                if((pin.id=="VCC"||pin.id=="GND")&&!supplies.Difference(node,ground))return false;
+            }
+        return true;
+    };
+    auto staticInputNetwork = [&]( const std::string& start,const std::string& ground,
+                                   std::size_t owner,const std::string& ownPin,bool scheduled=false )
+    {
+        std::set<std::string> visited;std::vector<std::string> pending{start};
+        while(!pending.empty())
+        {
+            auto node=std::move(pending.back());pending.pop_back();
+            if(!visited.insert(node).second||supplies.Difference(node,ground))continue;
+            for(const auto& [i,pin]:terminals.at(node))
+            {
+                if(i==owner&&pin==ownPin)continue;
+                if(i>=models.size())return false;
+                if(scheduled&&scheduledHostTerminal(i,pin,ground))continue;
+                const auto& model=models.at(i).model;
+                const bool resistor=model.instance==std::vector<std::string>{"R${id} ${pin:p} ${pin:n} ${param:resistance}"}&&model.definitions.empty();
+                const bool contact=model.instance==std::vector<std::string>{"Vcontrol${id} control${id} 0 ${control:initial}","S${id} ${pin:p} ${pin:n} control${id} 0 m${id}"}
+                    &&model.definitions==std::vector<std::string>{".model m${id} SW(Ron=${param:on_resistance} Roff=${param:off_resistance} Vt=2.5 Vh=0.1)"};
+                if(!resistor&&!contact)return false;
+                for(const auto& [physical,next]:topology.nodes[i])pending.push_back(next);
+            }
+        }
+        return true;
+    };
     std::map<std::string,std::size_t> identities;
     for(std::size_t i=0;i<aComponents.size();++i)if(!aComponents[i].identity.empty())identities.emplace(aComponents[i].identity,i);
     std::set<std::pair<std::size_t,std::size_t>> pairs;
@@ -778,11 +907,17 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
         auto options=nlohmann::json::parse(runtime.optionsJson);
         options["constantInputs"]=nlohmann::json::array();
         options["unconnectedPins"]=nlohmann::json::array();
+        options["staticInputs"]=nlohmann::json::array();
+        options["scheduledInputs"]=nlohmann::json::array();
         for(const auto& pin:descriptor.pins)
         {
             const auto& node=nodes.at(model.pins.at(pin.port));
+            const bool boardSerial=options.value("arduinoIde",0.)==1&&(pin.id=="PD0"||pin.id=="PD1");
             if(supplies.Difference(node,ground))options["constantInputs"].push_back(pin.id);
-            else if(terminals.at(node).size()==1)options["unconnectedPins"].push_back(pin.id);
+            else if(!boardSerial&&terminals.at(node).size()==1)options["unconnectedPins"].push_back(pin.id);
+            if(!boardSerial&&staticInputNetwork(node,ground,index,model.pins.at(pin.port)))options["staticInputs"].push_back(pin.id);
+            else if(boardSerial&&staticInputNetwork(node,ground,index,model.pins.at(pin.port),true))options["scheduledInputs"].push_back(pin.id);
+            else if(staticInputNetwork(node,ground,index,model.pins.at(pin.port),true))options["scheduledInputs"].push_back(pin.id);
         }
         runtime.optionsJson=options.dump();
         bool fixed = supplies.Difference( vcc, ground ).has_value();
@@ -797,6 +932,7 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
         }
         if( fixed ) runtime.autonomousWindowSeconds = .001;
         const auto window = std::max( runtime.quantumSeconds, runtime.autonomousWindowSeconds );
+        result.config.componentMaximumSteps[index]=std::min(result.config.componentMaximumSteps[index],window);
         result.config.step = result.config.maxStep = std::min( result.config.maxStep, window );
         result.config.horizon = std::min( result.config.horizon, result.config.maxStep * 9e7 );
     }

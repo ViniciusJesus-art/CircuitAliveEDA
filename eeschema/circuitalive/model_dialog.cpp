@@ -1,8 +1,10 @@
 /* Copyright (C) 2026 CircuitAliveEDA contributors. SPDX-License-Identifier: GPL-3.0-or-later */
 #include "model_i18n.h"
 #include "model_dialog.h"
+#include "arduino_setup_dialog.h"
 #include "resource_dialog.h"
 #include "simulation_model.h"
+#include "session_runner.h"
 #include "model_profiles.h"
 #include <sim/host_bridge.h>
 #include <sim/platform_runtime.h>
@@ -16,12 +18,14 @@
 #include <wx/textctrl.h>
 #include <wx/checkbox.h>
 #include <wx/filedlg.h>
+#include <wx/dirdlg.h>
 #include <wx/grid.h>
 #include <wx/msgdlg.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
 #include <wx/notebook.h>
 #include <optional>
+#include <fstream>
 
 namespace CIRCUITALIVE
 {
@@ -65,10 +69,23 @@ public:
         m_files->Hide(); m_filePath->Hide();
         filesRow->Add( m_filePath, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8 );
         filesRow->Add( m_files );
+        m_arduinoSetup=new wxButton(this,wxID_ANY,_("Set up Arduino IDE…"));
+        m_arduinoSetup->Hide();filesRow->Add(m_arduinoSetup,0,wxLEFT,8);
+        m_arduinoSetup->Bind(wxEVT_BUTTON,[this](wxCommandEvent&)
+        {
+            if(!m_model)return;
+            try { EnsureArduinoIntegration(this,true); }
+            catch(const std::exception& error){showError(error.what());}
+        });
         layout->Add( filesRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10 );
         m_files->Bind( wxEVT_BUTTON, [this]( wxCommandEvent& )
         {
-            if( m_model && EditModelResources( this, m_component, *m_model ) ) updateResourcePaths();
+            try
+            {
+                collect();
+                if( m_model && EditModelResources( this, m_component, *m_model ) ) updateResourcePaths();
+            }
+            catch(const std::exception& error){showError(error.what());}
         } );
         m_details = new wxStaticText( this, wxID_ANY, "" );
         layout->Add( m_details, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10 );
@@ -134,11 +151,16 @@ public:
         SetMinSize( wxSize( 760, 720 ) ); SetSize( 900, 880 ); Centre();
         int selected = 0;
         for( std::size_t i = 0; i < m_models.size(); ++i )
-            if( component.modelFile == "builtin:" + m_models[i].id ) selected = static_cast<int>( i + 1 );
+            if( component.modelFile == "builtin:" + m_models[i].id
+                ||m_models[i].symbolVariants.contains(component.modelFile))
+            {
+                selected = static_cast<int>( i + 1 );
+                if(m_models[i].symbolVariants.contains(component.modelFile))m_models[i]=m_models[i].ForSymbol(component.modelFile);
+            }
         m_selected = selected;
         if( !excluded ) { selectExternalFile(); load( true ); }
         else m_details->SetLabel( _( "Excluded — no simulation model is required." ) );
-        m_editingControls = { m_choice, chooseModel, automatic, browse, reload, m_files, m_filePath, m_pages,
+        m_editingControls = { m_choice, chooseModel, automatic, browse, reload, m_files, m_arduinoSetup, m_filePath, m_pages,
             m_voltage, m_current, m_power, m_positive, m_negative };
         enableModelControls();
         m_exclude->Bind( wxEVT_CHECKBOX, [this]( wxCommandEvent& )
@@ -186,6 +208,8 @@ public:
                 {
                     collect();
                     auto refreshed = MODEL_REPOSITORY::Load( m_model->file );
+                    if(!m_model->selectedVariant.empty())refreshed=refreshed.ForSymbol(m_model->selectedVariant);
+                    refreshed.selectionFile=m_model->selectionFile;
                     requireMatchingPins( refreshed );
                     if( m_selected > 0 ) m_models.at( m_selected - 1 ) = refreshed;
                     m_repository = MODEL_REPOSITORY( MODEL_REPOSITORY::DefaultDirectories( m_component.projectDirectory ) );
@@ -301,16 +325,17 @@ private:
                     std::error_code error;
                     if( std::filesystem::equivalent( bundled, directory, error ) ) builtin = true;
                 }
-                component.modelFile = "builtin:" + model.id;
+                component.modelFile = model.selectedVariant.starts_with("builtin:")?model.selectedVariant:"builtin:" + model.id;
                 if( !builtin )
                 {
                     std::error_code error;
-                    auto relative = std::filesystem::relative( model.file, std::filesystem::u8path( component.projectDirectory ), error );
+                    const auto path=model.selectionFile.empty()?model.file:model.selectionFile;
+                    auto relative = std::filesystem::relative( path, std::filesystem::u8path( component.projectDirectory ), error );
                     component.modelFile = !error && !relative.empty() && *relative.begin() != ".."
-                            ? PathUtf8( relative ) : PathUtf8( model.file );
+                            ? PathUtf8( relative ) : PathUtf8( path );
                 }
             }
-            model=model.ForSymbol(component.libraryId);
+            model=m_repository.SelectModel(component);
             requireMatchingPins( model );
             if( !preserve ) { component.modelPins.clear(); component.modelParameters.clear(); component.resources.clear(); }
             m_component = std::move( component );
@@ -372,7 +397,12 @@ private:
                     wxArrayString choices;for(const auto& choice:parameter.choices)choices.Add(wxString::FromUTF8(choice));
                     m_parameters->SetCellEditor(row,1,new wxGridCellChoiceEditor(choices));
                 }
-                if(parameter.id=="endpoint"&&m_model->category=="Host Interfaces"){
+                if(parameter.id=="arduino_ide")
+                {
+                    m_parameters->SetCellRenderer(row,1,new wxGridCellBoolRenderer());
+                    m_parameters->SetCellEditor(row,1,new wxGridCellBoolEditor());
+                }
+                if(parameter.id=="endpoint"&&m_model->runtime&&m_model->runtime->engine=="native"&&m_model->runtime->device.starts_with("host_")){
                     wxArrayString ports;ports.Add("");for(const auto& port:HOST_BRIDGE::SerialPorts())ports.Add(wxString::FromUTF8(port));
                     m_parameters->SetCellEditor(row,1,new wxGridCellChoiceEditor(ports,true));
                 }
@@ -401,6 +431,10 @@ private:
         }
         else if(m_parameterPages->GetPageCount()>1){m_parameterPages->RemovePage(1);m_appearance->Hide();}
         m_files->Show(m_model && !m_model->resources.empty());
+        m_arduinoSetup->Show(m_model&&m_model->id=="mcu_arduino_uno_r3");
+#ifdef _WIN32
+        m_arduinoSetup->Hide();
+#endif
         m_filePath->Show( m_model && !m_model->resources.empty() );
         updateResourcePaths();
         m_makeDefault->Enable(m_model.has_value());
@@ -437,6 +471,7 @@ private:
     std::vector<SIMULATION_MODEL> m_models;
     std::optional<SIMULATION_MODEL> m_model;
     wxButton* m_files;
+    wxButton* m_arduinoSetup;
     wxTextCtrl* m_filePath;
     wxTextCtrl* m_choice;
     int m_selected = 0;

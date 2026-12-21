@@ -2256,6 +2256,8 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bridge_generic_12" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:C")
@@ -2535,6 +2537,14 @@
 				(hide yes)
 			)
 		)
+		(property "CA.Model" "builtin:transformer_1p_1s"
+			(at 0 0 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "CA.Parameters" "{\"primary_inductance\":\"50\",\"turns_ratio\":\"10\",\"primary_resistance\":\".1\",\"secondary_resistance\":\"1\",\"coupling\":\"1\"}"
+			(at 0 0 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
 		(pin "1"
 			(uuid "f1df8eee-8a89-44d0-bde3-f8189f69bdae")
 		)
@@ -2653,6 +2663,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:resistor_step" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time\":\"0.35000000000000003\",\"after\":\"8\",\"before\":\"89\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:C")
@@ -2957,6 +2970,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:diode_1n4002" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"a\":\"2\",\"k\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -3125,6 +3141,8 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:lm317" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Diode:1N4001")
@@ -3219,6 +3237,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:diode_1n4002" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"a\":\"2\",\"k\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -3395,6 +3416,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ac_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"0\",\"amplitude\":\"170\",\"frequency\":\"60\",\"delay\":\"0\",\"damping\":\"0\",\"phase\":\"0\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(sheet_instances
 		(path "/"

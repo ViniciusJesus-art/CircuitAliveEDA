@@ -5,6 +5,8 @@
 
 namespace CIRCUITALIVE
 {
+std::map<std::string,std::string> CanonicalModelPins(const SIMULATION_MODEL&,
+                                                   const std::map<std::string,std::string>&);
 /// Keep saved connections first; defaults only fill valid, unused physical pins.
 std::map<std::string, std::string> ModelPinMapping( const SIMULATION_MODEL& aModel,
                                                  const CIRCUIT_COMPONENT& aComponent );

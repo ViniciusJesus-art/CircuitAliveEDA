@@ -868,6 +868,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ac_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"0\",\"amplitude\":\"1\",\"frequency\":\"2000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -1041,6 +1044,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ac_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"0\",\"amplitude\":\"1\",\"frequency\":\"1000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -1263,6 +1269,10 @@
 				(hide yes)
 			)
 		)
+		(property "CA.Model" "builtin:analog_multiplier"
+			(at 0 0 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
 		(pin "1"
 			(uuid "d2d047ad-4c4e-493a-babd-00e2030669fc")
 		)
@@ -1377,6 +1387,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:resistor" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"resistance\":\"1000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(sheet_instances
 		(path "/"

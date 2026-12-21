@@ -1,9 +1,13 @@
 # Modelos analógicos compactos a 25 °C
 
-Este lote acrescenta **49 arquivos `.casim`** e **75 associações explícitas**
+O lote original acrescentou **49 arquivos `.casim`** e **75 associações explícitas**
 a símbolos da biblioteca padrão. Os parâmetros priorizam alimentação,
 corrente nos pinos, níveis de tensão e tempos úteis em condições nominais de
 **25 °C**. Não há varredura térmica ou reprodução de cada transistor interno.
+
+Após a consolidação das famílias, componentes compatíveis compartilham o núcleo
+e selecionam parâmetros por perfil. A expansão para OPA1641/1642/1644, transformador
+e multiplicador dos demos está em [Modelos dos demos](SIMULATION_DEMO_MODELS.md).
 
 O comportamento e as associações ficam inteiramente nos arquivos de
 `simulation/models/`. Nenhuma lista adicional de componentes foi acrescentada
@@ -18,6 +22,7 @@ ao código do editor. Os modelos podem ser editados e recarregados com
 | LM2904, LM2902 | 3–26 V | 0,7 MHz | 0,3 V/µs | 30 / 20 mA |
 | TL071, TL072, TL074 | 10–36 V | 3 MHz | 13 V/µs | 25 / 25 mA |
 | LM741 | 10–36 V | 1 MHz | 0,5 V/µs | 25 / 25 mA |
+| OPA1641, OPA1642, OPA1644 | 4,5–36 V | 11 MHz | 20 V/µs | 36 / 30 mA |
 | MCP6001-OT/x-LT, MCP6001R, MCP6001U, MCP6002-xMS/xP/xSN/xMC, MCP6004 | 1,8–6 V | 1 MHz | 0,6 V/µs | 23 / 23 mA a 5,5 V; 6 / 6 mA a 1,8 V |
 
 Cada canal tem ganho finito, polo dominante, limitação de velocidade, margem

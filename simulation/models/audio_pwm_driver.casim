@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "audio_pwm_driver",
+  "name": "Complementary PWM audio driver",
+  "description": "Generic class-D PWM front end: input -2 to +2 V maps to 10% to 90% duty. Each floating output has finite transition time and a nonoverlap interval.",
+  "license": "GPL-3.0-or-later",
+  "category": "Analog/Signal processing",
+  "family": "Configurable functional blocks",
+  "pins": [
+    {
+      "id": "input",
+      "label": "Audio input",
+      "default_pin": "7",
+      "role": "input"
+    },
+    {
+      "id": "hp",
+      "label": "High-side drive +",
+      "default_pin": "3",
+      "role": "output"
+    },
+    {
+      "id": "hn",
+      "label": "High-side return",
+      "default_pin": "4",
+      "role": "reference"
+    },
+    {
+      "id": "lp",
+      "label": "Low-side drive +",
+      "default_pin": "5",
+      "role": "output"
+    },
+    {
+      "id": "ln",
+      "label": "Low-side return",
+      "default_pin": "6",
+      "role": "reference"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "frequency",
+      "label": "Switching frequency",
+      "default": "317k",
+      "unit": "Hz",
+      "min": 1,
+      "max": 1000000000.0
+    },
+    {
+      "id": "dead_time",
+      "label": "Minimum nonoverlap interval",
+      "default": "50n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "low",
+      "label": "Drive low",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "high",
+      "label": "Drive high",
+      "default": "12",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "transition",
+      "label": "Output transition",
+      "default": "20n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    }
+  ],
+  "matches": {
+    "library_ids": [
+      "AudioDriver:AudioDriver1"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "model_notes": [
+    "Generic class-D PWM front end: input -2 to +2 V maps to 10% to 90% duty. Each floating output has finite transition time and a nonoverlap interval.",
+    "No physical driver IC is implied. Uses clocked digital gates, not a duty-averaged power stage; individual switching events and floating returns remain in the circuit."
+  ],
+  "sources": [
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "electrical_groups": [
+    [
+      "input"
+    ],
+    [
+      "hp",
+      "hn"
+    ],
+    [
+      "lp",
+      "ln"
+    ]
+  ],
+  "spice": {
+    "instance": [
+      "Apwm_${id} ${pin:input} raw_${id} oscillator_${id}",
+      "Ainv_${id} raw_${id} invert_${id} inverter_${id}",
+      "Adelayp_${id} raw_${id} delayedp_${id} delay_${id}",
+      "Adelayn_${id} invert_${id} delayedn_${id} delay_${id}",
+      "Aandp_${id} [raw_${id} delayedp_${id}] positive_${id} gate_${id}",
+      "Aandn_${id} [invert_${id} delayedn_${id}] negative_${id} gate_${id}",
+      "Alo_${id} [positive_${id}] [%vd(${pin:lp} ${pin:ln})] drive_${id}",
+      "Ahi_${id} [negative_${id}] [%vd(${pin:hp} ${pin:hn})] drive_${id}"
+    ],
+    "definitions": [
+      ".model oscillator_${id} d_pwm(cntl_array=[-2 -1.99 1.99 2] dc_array=[.1 .1 .9 .9] frequency=${param:frequency} init_phase=90)",
+      ".model inverter_${id} d_inverter(rise_delay=1p fall_delay=1p)",
+      ".model delay_${id} d_buffer(rise_delay=${param:dead_time} fall_delay=${param:dead_time})",
+      ".model gate_${id} d_and(rise_delay=1p fall_delay=1p)",
+      ".model drive_${id} dac_bridge(out_low=${param:low} out_high=${param:high} out_undef=0 t_rise=${param:transition} t_fall=${param:transition})"
+    ]
+  }
+}

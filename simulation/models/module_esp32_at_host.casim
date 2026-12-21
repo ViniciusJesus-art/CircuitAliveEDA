@@ -1,0 +1,467 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "module_esp32_at_host",
+  "name": "ESP32-WROOM-32 AT protocol abstraction",
+  "description": "Explicit UART AT abstraction for an ESP32-WROOM-32 module with approved Host Bridge TCP/UDP access. UART0, VDD and EN are connected to the real symbol pins; unused GPIOs stay unmodeled. Runs the built-in AT adapter, not uploaded ESP32 firmware. No ESP CPU/radio or RF emulation, TLS or DNS. Preserves the component footprint and BOM. Select explicitly for an external MCU using the supported AT command subset.",
+  "license": "GPL-3.0-or-later",
+  "category": "Interface modules",
+  "family": "Host Bridge adapters",
+  "simulation_only": false,
+  "pins": [
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "1"
+    },
+    {
+      "id": "vio",
+      "label": "VDD",
+      "role": "power",
+      "default_pin": "2"
+    },
+    {
+      "id": "enable",
+      "label": "EN",
+      "role": "bidirectional",
+      "default_pin": "3"
+    },
+    {
+      "id": "p4",
+      "label": "SENSOR_VP",
+      "role": "bidirectional",
+      "default_pin": "4"
+    },
+    {
+      "id": "p5",
+      "label": "SENSOR_VN",
+      "role": "bidirectional",
+      "default_pin": "5"
+    },
+    {
+      "id": "p6",
+      "label": "IO34",
+      "role": "bidirectional",
+      "default_pin": "6"
+    },
+    {
+      "id": "p7",
+      "label": "IO35",
+      "role": "bidirectional",
+      "default_pin": "7"
+    },
+    {
+      "id": "p8",
+      "label": "IO32",
+      "role": "bidirectional",
+      "default_pin": "8"
+    },
+    {
+      "id": "p9",
+      "label": "IO33",
+      "role": "bidirectional",
+      "default_pin": "9"
+    },
+    {
+      "id": "p10",
+      "label": "IO25",
+      "role": "bidirectional",
+      "default_pin": "10"
+    },
+    {
+      "id": "p11",
+      "label": "IO26",
+      "role": "bidirectional",
+      "default_pin": "11"
+    },
+    {
+      "id": "p12",
+      "label": "IO27",
+      "role": "bidirectional",
+      "default_pin": "12"
+    },
+    {
+      "id": "p13",
+      "label": "IO14",
+      "role": "bidirectional",
+      "default_pin": "13"
+    },
+    {
+      "id": "p14",
+      "label": "IO12",
+      "role": "bidirectional",
+      "default_pin": "14"
+    },
+    {
+      "id": "p15",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "15"
+    },
+    {
+      "id": "p16",
+      "label": "IO13",
+      "role": "bidirectional",
+      "default_pin": "16"
+    },
+    {
+      "id": "p17",
+      "label": "SHD/SD2",
+      "role": "bidirectional",
+      "default_pin": "17"
+    },
+    {
+      "id": "p18",
+      "label": "SWP/SD3",
+      "role": "bidirectional",
+      "default_pin": "18"
+    },
+    {
+      "id": "p19",
+      "label": "SCS/CMD",
+      "role": "bidirectional",
+      "default_pin": "19"
+    },
+    {
+      "id": "p20",
+      "label": "SCK/CLK",
+      "role": "bidirectional",
+      "default_pin": "20"
+    },
+    {
+      "id": "p21",
+      "label": "SDO/SD0",
+      "role": "bidirectional",
+      "default_pin": "21"
+    },
+    {
+      "id": "p22",
+      "label": "SDI/SD1",
+      "role": "bidirectional",
+      "default_pin": "22"
+    },
+    {
+      "id": "p23",
+      "label": "IO15",
+      "role": "bidirectional",
+      "default_pin": "23"
+    },
+    {
+      "id": "p24",
+      "label": "IO2",
+      "role": "bidirectional",
+      "default_pin": "24"
+    },
+    {
+      "id": "p25",
+      "label": "IO0",
+      "role": "bidirectional",
+      "default_pin": "25"
+    },
+    {
+      "id": "p26",
+      "label": "IO4",
+      "role": "bidirectional",
+      "default_pin": "26"
+    },
+    {
+      "id": "p27",
+      "label": "IO16",
+      "role": "bidirectional",
+      "default_pin": "27"
+    },
+    {
+      "id": "p28",
+      "label": "IO17",
+      "role": "bidirectional",
+      "default_pin": "28"
+    },
+    {
+      "id": "p29",
+      "label": "IO5",
+      "role": "bidirectional",
+      "default_pin": "29"
+    },
+    {
+      "id": "p30",
+      "label": "IO18",
+      "role": "bidirectional",
+      "default_pin": "30"
+    },
+    {
+      "id": "p31",
+      "label": "IO19",
+      "role": "bidirectional",
+      "default_pin": "31"
+    },
+    {
+      "id": "p32",
+      "label": "NC",
+      "role": "bidirectional",
+      "default_pin": "32"
+    },
+    {
+      "id": "p33",
+      "label": "IO21",
+      "role": "bidirectional",
+      "default_pin": "33"
+    },
+    {
+      "id": "rx",
+      "label": "RXD0/IO3",
+      "role": "bidirectional",
+      "default_pin": "34"
+    },
+    {
+      "id": "tx",
+      "label": "TXD0/IO1",
+      "role": "bidirectional",
+      "default_pin": "35"
+    },
+    {
+      "id": "p36",
+      "label": "IO22",
+      "role": "bidirectional",
+      "default_pin": "36"
+    },
+    {
+      "id": "p37",
+      "label": "IO23",
+      "role": "bidirectional",
+      "default_pin": "37"
+    },
+    {
+      "id": "p38",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "38"
+    },
+    {
+      "id": "p39",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "39"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "transport",
+      "label": "Host transport",
+      "default": "tcp-client",
+      "type": "choice",
+      "choices": [
+        "tcp-client",
+        "tcp-server",
+        "udp"
+      ]
+    },
+    {
+      "id": "address",
+      "label": "IPv4 address",
+      "default": "127.0.0.1",
+      "type": "text"
+    },
+    {
+      "id": "port",
+      "label": "TCP / UDP port",
+      "default": "7777",
+      "min": 1,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "local_port",
+      "label": "UDP local port",
+      "default": "0",
+      "min": 0,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "baud",
+      "label": "Baud rate",
+      "default": "115200",
+      "min": 50,
+      "max": 1000000,
+      "unit": "baud"
+    },
+    {
+      "id": "data_bits",
+      "label": "Data bits",
+      "default": "8",
+      "min": 5,
+      "max": 8,
+      "unit": ""
+    },
+    {
+      "id": "parity",
+      "label": "Parity",
+      "default": "none",
+      "type": "choice",
+      "choices": [
+        "none",
+        "even",
+        "odd"
+      ]
+    },
+    {
+      "id": "stop_bits",
+      "label": "Stop bits",
+      "default": "1",
+      "min": 1,
+      "max": 2,
+      "unit": ""
+    },
+    {
+      "id": "flow",
+      "label": "Flow control",
+      "default": "none",
+      "type": "choice",
+      "choices": [
+        "none"
+      ]
+    },
+    {
+      "id": "queue_bytes",
+      "label": "Queue capacity",
+      "default": "65536",
+      "min": 256,
+      "max": 1048576,
+      "unit": "bytes"
+    },
+    {
+      "id": "framing",
+      "label": "Packet framing",
+      "type": "choice",
+      "choices": [
+        "stream"
+      ],
+      "default": "stream"
+    },
+    {
+      "id": "ssid",
+      "label": "Virtual SSID",
+      "default": "CircuitAlive",
+      "type": "text"
+    },
+    {
+      "id": "password",
+      "label": "Virtual network password",
+      "default": "",
+      "type": "text"
+    },
+    {
+      "id": "virtual_ip",
+      "label": "Virtual station IPv4 address",
+      "default": "192.0.2.2",
+      "type": "text"
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Ridle_${id} ${pin:vio} ${pin:gnd} 1e12",
+      "Ren_${id} ${pin:enable} ${pin:vio} 100k",
+      "Rg15_${id} ${pin:p15} ${pin:gnd} 1u",
+      "Rg38_${id} ${pin:p38} ${pin:gnd} 1u",
+      "Rg39_${id} ${pin:p39} ${pin:gnd} 1u",
+      "Rpad_p4_${id} ${pin:p4} ${pin:gnd} 1e12",
+      "Rpad_p5_${id} ${pin:p5} ${pin:gnd} 1e12",
+      "Rpad_p6_${id} ${pin:p6} ${pin:gnd} 1e12",
+      "Rpad_p7_${id} ${pin:p7} ${pin:gnd} 1e12",
+      "Rpad_p8_${id} ${pin:p8} ${pin:gnd} 1e12",
+      "Rpad_p9_${id} ${pin:p9} ${pin:gnd} 1e12",
+      "Rpad_p10_${id} ${pin:p10} ${pin:gnd} 1e12",
+      "Rpad_p11_${id} ${pin:p11} ${pin:gnd} 1e12",
+      "Rpad_p12_${id} ${pin:p12} ${pin:gnd} 1e12",
+      "Rpad_p13_${id} ${pin:p13} ${pin:gnd} 1e12",
+      "Rpad_p14_${id} ${pin:p14} ${pin:gnd} 1e12",
+      "Rpad_p16_${id} ${pin:p16} ${pin:gnd} 1e12",
+      "Rpad_p17_${id} ${pin:p17} ${pin:gnd} 1e12",
+      "Rpad_p18_${id} ${pin:p18} ${pin:gnd} 1e12",
+      "Rpad_p19_${id} ${pin:p19} ${pin:gnd} 1e12",
+      "Rpad_p20_${id} ${pin:p20} ${pin:gnd} 1e12",
+      "Rpad_p21_${id} ${pin:p21} ${pin:gnd} 1e12",
+      "Rpad_p22_${id} ${pin:p22} ${pin:gnd} 1e12",
+      "Rpad_p23_${id} ${pin:p23} ${pin:gnd} 1e12",
+      "Rpad_p24_${id} ${pin:p24} ${pin:gnd} 1e12",
+      "Rpad_p25_${id} ${pin:p25} ${pin:gnd} 1e12",
+      "Rpad_p26_${id} ${pin:p26} ${pin:gnd} 1e12",
+      "Rpad_p27_${id} ${pin:p27} ${pin:gnd} 1e12",
+      "Rpad_p28_${id} ${pin:p28} ${pin:gnd} 1e12",
+      "Rpad_p29_${id} ${pin:p29} ${pin:gnd} 1e12",
+      "Rpad_p30_${id} ${pin:p30} ${pin:gnd} 1e12",
+      "Rpad_p31_${id} ${pin:p31} ${pin:gnd} 1e12",
+      "Rpad_p32_${id} ${pin:p32} ${pin:gnd} 1e12",
+      "Rpad_p33_${id} ${pin:p33} ${pin:gnd} 1e12",
+      "Rpad_p36_${id} ${pin:p36} ${pin:gnd} 1e12",
+      "Rpad_p37_${id} ${pin:p37} ${pin:gnd} 1e12"
+    ],
+    "definitions": []
+  },
+  "runtime": {
+    "api_version": 1,
+    "engine": "native",
+    "device": "host_uart",
+    "vcc": "vio",
+    "gnd": "gnd",
+    "min_supply": 3.0,
+    "max_supply": 3.6,
+    "options": {
+      "protocol": "esp-at",
+      "supplyMin": 3.0,
+      "supplyMax": 3.6,
+      "reconnect": 0
+    },
+    "option_parameters": {
+      "transport": "transport",
+      "address": "address",
+      "port": "port",
+      "baud": "baud",
+      "parity": "parity",
+      "flow": "flow",
+      "dataBits": "data_bits",
+      "stopBits": "stop_bits",
+      "queueBytes": "queue_bytes",
+      "localPort": "local_port",
+      "framing": "framing",
+      "ssid": "ssid",
+      "password": "password",
+      "virtualIp": "virtual_ip"
+    },
+    "pins": [
+      {
+        "id": "VCC",
+        "port": "vio",
+        "drive": false
+      },
+      {
+        "id": "GND",
+        "port": "gnd",
+        "drive": false
+      },
+      {
+        "id": "TX",
+        "port": "tx",
+        "drive": true
+      },
+      {
+        "id": "RX",
+        "port": "rx",
+        "drive": false
+      },
+      {
+        "id": "ENABLE",
+        "port": "enable",
+        "drive": false
+      }
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "RF_Module:ESP32-WROOM-32"
+    ],
+    "automatic": false
+  },
+  "default_footprint": "RF_Module:ESP32-WROOM-32"
+}

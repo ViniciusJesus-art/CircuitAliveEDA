@@ -1577,7 +1577,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text ".tran 10p 150n"
+	(text ".tran 10p 150n uic"
 		(exclude_from_sim no)
 		(at 80.01 137.16 0)
 		(effects
@@ -2201,6 +2201,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:pulse_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"low\":\"0\",\"high\":\"3\",\"delay\":\"1.0000000000000001e-07\",\"rise\":\"1.0000000000000001e-09\",\"fall\":\"1.0000000000000001e-09\",\"width\":\"2e-08\",\"period\":\"1.0000000000000001e-07\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "laser_driver_schlib:Generic_Opamp")
@@ -2314,6 +2317,8 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:opamp_ad8009_5pin" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "laser_driver_schlib:VDC")
@@ -2333,7 +2338,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10"
+		(property "Value" "5"
 			(at 248.3612 48.133 0)
 			(effects
 				(font
@@ -2416,6 +2421,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:dc_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"voltage\":\"5\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "laser_driver_schlib:VDC")
@@ -2435,7 +2443,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10"
+		(property "Value" "5"
 			(at 248.3612 60.833 0)
 			(effects
 				(font
@@ -2518,6 +2526,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:dc_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"voltage\":\"5\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "laser_driver_schlib:GND")
@@ -3215,6 +3226,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_fzt1049a" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"2\",\"c\":\"1\",\"e\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "laser_driver_schlib:C")
@@ -3383,6 +3397,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:diode_laser_generic" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"a\":\"2\",\"k\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "laser_driver_schlib:GND")

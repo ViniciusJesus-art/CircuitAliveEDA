@@ -4,6 +4,7 @@
 #include <circuitalive/circuit_snapshot.h>
 #include <circuitalive/simulation_model.h>
 #include <cmath>
+#include <algorithm>
 
 using namespace CIRCUITALIVE;
 namespace
@@ -19,6 +20,85 @@ SIM_SESSION_CONFIG configuration()
 }
 }
 BOOST_AUTO_TEST_SUITE( AnalogPartitions )
+BOOST_AUTO_TEST_CASE(CompilerTimeStepLimitsRemainLocalAndRespectGlobalOverrides)
+{
+    auto cfg=configuration();cfg.step=cfg.maxStep=1e-6;cfg.partitionMaximumStep=1e-4;
+    cfg.analogCouplings={{deck.find("R1"),deck.find("R2")},{deck.find("R2"),deck.find(".end")}};
+    cfg.componentMaximumSteps={1e-6,1e-4};
+    auto plan=BuildAnalogPartitions(deck,cfg,2);BOOST_REQUIRE_EQUAL(plan.size(),2u);
+    for(const auto& part:plan)
+        BOOST_CHECK_EQUAL(part.config.maxStep,part.elements.contains("r1")?1e-6:1e-4);
+    cfg.step=cfg.maxStep=.5e-6;
+    for(const auto& part:BuildAnalogPartitions(deck,cfg,2))BOOST_CHECK_EQUAL(part.config.maxStep,.5e-6);
+    cfg.step=cfg.maxStep=1e-6;cfg.componentMaximumSteps.pop_back();
+    for(const auto& part:BuildAnalogPartitions(deck,cfg,2))BOOST_CHECK_EQUAL(part.config.maxStep,1e-6);
+}
+BOOST_AUTO_TEST_CASE(IndependentAudioChannelsKeepOneMixerAndTheOriginalPcmStream)
+{
+    const std::string circuit="Independent audio and static loads\nVrail rail 0 DC 5\n"
+        "Vtone a 0 SIN(0 .2 1000)\nRcoil a coil 8\nLcoil coil 0 100u\n"
+        "Vtone2 b 0 SIN(0 .15 2100)\nRload b 0 16\n"
+        "Rstatic rail static 1000\nRreturn static 0 1000\n.end\n";
+    auto cfg=configuration();cfg.signals={"v(a)","v(b)","v(static)","i(Vrail)"};
+    cfg.step=cfg.maxStep=1e-6;cfg.audioChannels={{0,1,.4},{1,1,.3}};cfg.historyCapacity=128;
+    const auto plan=BuildAnalogPartitions(circuit,cfg,2);BOOST_REQUIRE_EQUAL(plan.size(),2u);
+    BOOST_CHECK_EQUAL(std::count_if(plan.begin(),plan.end(),[](const auto& p){return !p.config.audioChannels.empty();}),1);
+    for(const auto& part:plan)if(!part.config.audioChannels.empty())BOOST_CHECK_EQUAL(part.config.audioChannels.size(),2u);
+    ANALOG_SIM_SESSION split(CIRCUITALIVE_TEST_WORKER),whole(CIRCUITALIVE_TEST_WORKER);
+    split.Configure(circuit,cfg,true,2);whole.Configure(circuit,cfg,false);
+    for(double time:{.01,.02})
+    {
+        split.AdvanceTo(time);whole.AdvanceTo(time);
+        const auto a=split.Snapshot(true),b=whole.Snapshot(true);
+        BOOST_REQUIRE_EQUAL(a.audio.size(),b.audio.size());BOOST_REQUIRE_GE(a.audio.size(),479u);
+        int difference=0;for(std::size_t i=0;i<a.audio.size();++i)difference=std::max(difference,std::abs(int(a.audio[i])-int(b.audio[i])));
+        BOOST_CHECK_LE(difference,2);BOOST_CHECK_EQUAL(a.audioOverwritten,b.audioOverwritten);
+    }
+}
+BOOST_AUTO_TEST_CASE(CurrentActivityKeepsSenseSourcesLocalWithoutDisablingUnrelatedAudio)
+{
+    const std::string circuit = "Grounded segment sensors and independent audio\n"
+        "Vrail rail 0 DC 5\nRload rail lit 330\nVlit lit on 0\nDlit on 0 led\n"
+        "Vdark 0 off 0\nDdark off 0 led\n"
+        "Vtone tone 0 SIN(0 .2 1000)\nRcoil tone coil 8\nLcoil coil 0 100u\n"
+        ".model led D(Is=1e-12 N=2)\n.end\n";
+    for( const bool totalRail : { false, true } )
+    BOOST_TEST_CONTEXT( "total rail monitor=" << totalRail )
+    {
+        auto cfg = configuration();
+        cfg.signals = { "i(Vdark)", "i(Vlit)", "v(tone)", "i(Vrail)" };
+        cfg.activityMonitors = { { totalRail ? 3u : 0u, ACTIVITY_NO_SIGNAL, ACTIVITY_NO_SIGNAL, .001, .005 } };
+        cfg.audioChannels = { { 2, 1, .4 } };
+        cfg.analogCouplings = { { circuit.find( "Rload" ), circuit.find( "Vtone" ) } };
+        cfg.step = cfg.maxStep = 1e-6;
+        cfg.historyCapacity = 128;
+        const auto parts = BuildAnalogPartitions( circuit, cfg, 2 );
+        BOOST_REQUIRE_EQUAL( parts.size(), 2u );
+        for( const auto& part : parts )
+            if( part.elements.contains( totalRail ? "vrail" : "vdark" ) )
+            {
+                BOOST_CHECK( !part.elements.contains( "vtone" ) );
+                BOOST_REQUIRE_EQUAL( part.config.activityMonitors.size(), 1u );
+            }
+        ANALOG_SIM_SESSION split( CIRCUITALIVE_TEST_WORKER ), whole( CIRCUITALIVE_TEST_WORKER );
+        split.Configure( circuit, cfg, true, 2 ); whole.Configure( circuit, cfg, false );
+        for( double time : { .004, .008 } )
+        {
+            split.AdvanceTo( time ); whole.AdvanceTo( time );
+            const auto a = split.Snapshot( true ), b = whole.Snapshot( true );
+            BOOST_REQUIRE_EQUAL( a.latest.values.size(), b.latest.values.size() );
+            for( std::size_t i = 0; i < a.latest.values.size(); ++i )
+                BOOST_CHECK_SMALL( a.latest.values[i] - b.latest.values[i], 1e-7 );
+            BOOST_REQUIRE_EQUAL( a.activity.size(), 1u );
+            BOOST_CHECK_SMALL( a.activity[0].highValue - b.activity[0].highValue, 1e-7 );
+            BOOST_REQUIRE_EQUAL( a.audio.size(), b.audio.size() );
+            BOOST_REQUIRE( !a.audio.empty() );
+            for( std::size_t i = 0; i < a.audio.size(); ++i )
+                BOOST_CHECK_LE( std::abs( int( a.audio[i] ) - int( b.audio[i] ) ), 2 );
+        }
+    }
+}
+
 BOOST_AUTO_TEST_CASE(SelectedSnapshotsKeepFrameExtremaAndRejectExpiredHistory)
 {
     auto cfg=configuration();cfg.historySignals=std::vector<std::size_t>{0};cfg.historyCapacity=16;

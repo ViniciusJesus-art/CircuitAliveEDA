@@ -7244,7 +7244,7 @@
 		)
 		(uuid "1d1dd6b8-537e-459c-92ee-8bbb95faa300")
 	)
-	(text ".option abstol=100n chgtol=1e-11 method=gear\n.probe p(Rload2)\n.control\nset controlswait\nif $?sharedmode\n  version -s\n  rusage time\nelse\n  run\n  plot v(/vdd) v(/vgq13) v(/vss) \n+ v(/vgq14) v(/v+) v(/v-)\n  plot in out\nend\necho\n* output power\nmeas tran power_rms rms Rload2:power from=250m to=300m\nmeas tran power_rms2 rms Rload2:power from=350m to=400m\n.endc\n"
+	(text ".option abstol=1n chgtol=1e-14 method=gear\n.probe p(Rload2)\n.control\nset controlswait\nif $?sharedmode\n  version -s\n  rusage time\nelse\n  run\n  plot v(/vdd) v(/vgq13) v(/vss) \n+ v(/vgq14) v(/v+) v(/v-)\n  plot in out\nend\necho\n* output power\nmeas tran power_rms rms Rload2:power from=250m to=300m\nmeas tran power_rms2 rms Rload2:power from=350m to=400m\n.endc\n"
 		(exclude_from_sim no)
 		(at 113.538 195.326 0)
 		(effects
@@ -7618,6 +7618,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_2sc2240" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"3\",\"c\":\"2\",\"e\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Simulation_SPICE:VDC")
@@ -7684,7 +7687,7 @@
 				(hide yes)
 			)
 		)
-		(property "Sim.Type" "DC"
+		(property "Sim.Type" "PWL"
 			(at -11.684 0 0)
 			(effects
 				(font
@@ -7716,6 +7719,12 @@
 				)
 			)
 		)
+
+		(property "Sim.Params" "pwl=\"0 0 1m 50\""
+			(at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Model" "builtin:pwl_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time0\":\"0\",\"level0\":\"0\",\"time1\":\"0.001\",\"level1\":\"50\",\"time2\":\"1.0009999999999999\",\"level2\":\"50\",\"time3\":\"2.0009999999999999\",\"level3\":\"50\",\"time4\":\"3.0009999999999999\",\"level4\":\"50\",\"time5\":\"4.0009999999999994\",\"level5\":\"50\",\"time6\":\"5.0009999999999994\",\"level6\":\"50\",\"time7\":\"6.0009999999999994\",\"level7\":\"50\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -8089,6 +8098,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_2sa970" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"3\",\"c\":\"2\",\"e\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -8917,6 +8929,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:led" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"forward_voltage\":\"2\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:Q_NPN_ECB")
@@ -9018,6 +9033,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_2sc2240" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"3\",\"c\":\"2\",\"e\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:C_Polarized")
@@ -9702,6 +9720,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:led" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"forward_voltage\":\"2\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -10069,6 +10090,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:zener_1n5245b" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"a\":\"2\",\"k\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -10300,6 +10324,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_2sc2240" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"3\",\"c\":\"2\",\"e\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:C")
@@ -10533,6 +10560,11 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_fqa46n15" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"1\",\"d\":\"2\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Parameters" "{\"threshold\":\"3.62\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:C_Polarized")
@@ -11419,7 +11451,7 @@
 				(hide yes)
 			)
 		)
-		(property "Sim.Type" "DC"
+		(property "Sim.Type" "PWL"
 			(at -11.684 0 0)
 			(effects
 				(font
@@ -11451,6 +11483,12 @@
 				)
 			)
 		)
+
+		(property "Sim.Params" "pwl=\"0 0 1m -50\""
+			(at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Model" "builtin:pwl_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time0\":\"0\",\"level0\":\"0\",\"time1\":\"0.001\",\"level1\":\"-50\",\"time2\":\"1.0009999999999999\",\"level2\":\"-50\",\"time3\":\"2.0009999999999999\",\"level3\":\"-50\",\"time4\":\"3.0009999999999999\",\"level4\":\"-50\",\"time5\":\"4.0009999999999994\",\"level5\":\"-50\",\"time6\":\"5.0009999999999994\",\"level6\":\"-50\",\"time7\":\"6.0009999999999994\",\"level7\":\"-50\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Transistor_FET:BS250")
@@ -11563,6 +11601,11 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_bs250" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"2\",\"d\":\"1\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Parameters" "{\"threshold\":\"3.19\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -12557,6 +12600,8 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:opamp_opa1641" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Transistor_FET:2N7000")
@@ -12668,6 +12713,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_2n7000" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"2\",\"d\":\"3\",\"s\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:Q_NMOS_GDS")
@@ -12776,6 +12824,11 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_fqp3n30" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"1\",\"d\":\"2\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Parameters" "{\"threshold\":\"4.9\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -13072,6 +13125,11 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_irf9610" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"1\",\"d\":\"2\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Parameters" "{\"threshold\":\"3.76\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Mechanical:MountingHole")
@@ -13239,6 +13297,11 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_bs250" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"2\",\"d\":\"1\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Parameters" "{\"threshold\":\"3.19\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -13810,6 +13873,11 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_fqp3p20" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"1\",\"d\":\"2\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Parameters" "{\"threshold\":\"4.9\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:Q_NMOS_GDS")
@@ -13910,6 +13978,11 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_irf610" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"1\",\"d\":\"2\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Parameters" "{\"threshold\":\"3.9\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -14073,6 +14146,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:zener_1n5245b" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"a\":\"2\",\"k\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GNDPWR")
@@ -14373,6 +14449,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_2sa970" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"3\",\"c\":\"2\",\"e\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -14632,6 +14711,11 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_irf610" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"1\",\"d\":\"2\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Parameters" "{\"threshold\":\"3.9\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -14796,6 +14880,11 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_irf9610" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"1\",\"d\":\"2\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Parameters" "{\"threshold\":\"3.76\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -15220,6 +15309,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:resistor_step" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time\":\"0.29999999999999999\",\"after\":\"7\",\"before\":\"8\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:D_Zener")
@@ -15317,6 +15409,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:zener_1n5248b" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"a\":\"2\",\"k\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -15674,6 +15769,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:zener_1n5248b" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"a\":\"2\",\"k\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -16234,6 +16332,11 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_fqa36p15" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"1\",\"d\":\"2\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Parameters" "{\"threshold\":\"3.6\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:C")
@@ -16410,10 +16513,20 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ac_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"0\",\"amplitude\":\"0.69999999999999996\",\"frequency\":\"1000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(sheet_instances
 		(path "/"
 			(page "1")
 		)
+	)
+
+	(text ".tran 3u 400m 0 3u uic"
+		(exclude_from_sim no)
+		(at 20 285 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "3f4736f9-13a1-4d1b-a391-c65495349293")
 	)
 )

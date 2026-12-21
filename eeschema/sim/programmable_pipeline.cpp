@@ -68,7 +68,7 @@ void PROGRAMMABLE_PIPELINE::Reset()
 }
 
 std::vector<PROGRAMMABLE_PIN_STATE> PROGRAMMABLE_PIPELINE::AdvanceTo( double time,
-        const std::vector<PROGRAMMABLE_PIN_INPUT>& inputs, double batchTarget )
+        const std::vector<PROGRAMMABLE_PIN_INPUT>& inputs, double batchTarget,bool inputsHeldWhileIdle,bool allowDeferredIdle )
 {
     RESULT result;
     if( m_future.valid() )
@@ -79,7 +79,7 @@ std::vector<PROGRAMMABLE_PIN_STATE> PROGRAMMABLE_PIPELINE::AdvanceTo( double tim
     }
     else
     {
-        result.events = m_runtime.AdvanceTo( time, inputs );
+        result.events = m_runtime.AdvanceTo( time, inputs,inputsHeldWhileIdle,allowDeferredIdle );
         result.time = m_runtime.Time();
         result.needsInputs = m_runtime.NeedsInputs();
     }

@@ -1,0 +1,850 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "mosfet_family_1a9a8401ff",
+  "name": "MOSFET_FAMILY_1A9A8401FF — shared Transistors",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "d",
+      "label": "Drain",
+      "default_pin": "2",
+      "role": "passive"
+    },
+    {
+      "id": "g",
+      "label": "Gate",
+      "default_pin": "1",
+      "role": "input"
+    },
+    {
+      "id": "s",
+      "label": "Source",
+      "default_pin": "3",
+      "role": "reference"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "threshold",
+      "label": "Channel threshold (not the fully-on gate voltage)",
+      "default": "3",
+      "unit": "V",
+      "min": 0.1,
+      "max": 10
+    },
+    {
+      "id": "transconductance",
+      "label": "Channel transconductance factor",
+      "default": "120",
+      "unit": "A/V2",
+      "min": 1e-05,
+      "max": 10000.0
+    },
+    {
+      "id": "drain_resistance",
+      "label": "Drain series resistance",
+      "default": ".003",
+      "unit": "Ohm",
+      "min": 1e-05,
+      "max": 10000.0
+    },
+    {
+      "id": "source_resistance",
+      "label": "Source series resistance",
+      "default": ".002",
+      "unit": "Ohm",
+      "min": 1e-05,
+      "max": 10000.0
+    },
+    {
+      "id": "gate_resistance",
+      "label": "Internal gate resistance",
+      "default": "2",
+      "unit": "Ohm",
+      "min": 0.01,
+      "max": 10000.0
+    },
+    {
+      "id": "gate_source_capacitance",
+      "label": "Gate-source capacitance",
+      "default": "3000p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 0.001
+    },
+    {
+      "id": "miller_min",
+      "label": "Gate-drain capacitance at positive Vds",
+      "default": "200p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 0.001
+    },
+    {
+      "id": "miller_max",
+      "label": "Gate-drain capacitance near reverse conduction",
+      "default": "1500p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 0.001
+    },
+    {
+      "id": "body_capacitance",
+      "label": "Zero-bias body junction capacitance",
+      "default": "1800p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 0.001
+    },
+    {
+      "id": "body_transit",
+      "label": "Body diode reverse transit parameter",
+      "default": "100n",
+      "unit": "s",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "breakdown",
+      "label": "Drain-source avalanche voltage",
+      "default": "55",
+      "unit": "V",
+      "min": 1,
+      "max": 10000.0
+    },
+    {
+      "id": "current_warning",
+      "label": "Drain current warning (not a current limiter)",
+      "default": "110",
+      "unit": "A",
+      "min": 0,
+      "max": 1000.0
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Vdrain_${id} ${pin:d} drain_${id} 0",
+      "M${id} drain_${id} ${pin:g} ${pin:s} mosfet_${id}",
+      "Rgate_leak_${id} ${pin:g} ${pin:s} 1e12"
+    ],
+    "definitions": [
+      ".model mosfet_${id} VDMOS(Vto=${param:threshold} Kp=${param:transconductance} Lambda=0.002 Rd=${param:drain_resistance} Rs=${param:source_resistance} Rg=${param:gate_resistance} Cgs=${param:gate_source_capacitance} Cgdmin=${param:miller_min} Cgdmax=${param:miller_max} A=0.3 Cjo=${param:body_capacitance} M=0.5 Vj=0.8 Is=10n N=1.2 Rb=0.05 Bv=${param:breakdown} Ibv=250u Tt=${param:body_transit} Rds=1e10)",
+      ".options method=gear maxord=2"
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "Transistor_FET:IRF3205",
+      "Transistor_FET:IRLZ44N",
+      "Transistor_FET:FQA46N15",
+      "Transistor_FET:FQP3N30",
+      "Transistor_FET:IRF610",
+      "Simulation_SPICE:NMOS"
+    ],
+    "part_names": [
+      "IRF3205",
+      "IRLZ44N",
+      "FQA46N15",
+      "FQP3N30",
+      "IRF610",
+      "IRF610h"
+    ],
+    "pin_names": {
+      "d": [
+        "D"
+      ],
+      "g": [
+        "G"
+      ],
+      "s": [
+        "S"
+      ]
+    },
+    "symbol_names": [
+      "IRF3205",
+      "IRLZ44N"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "measurement_ports": {
+    "positive": "d",
+    "negative": "s"
+  },
+  "sources": [
+    "https://www.infineon.com/assets/row/public/documents/24/49/infineon-irf3205-datasheet-en.pdf",
+    "https://www.infineon.com/assets/row/public/documents/24/49/infineon-irlz44n-datasheet-en.pdf",
+    "https://www.onsemi.com/download/data-sheet/pdf/fqa46n15-d.pdf",
+    "https://www.onsemi.com/download/data-sheet/pdf/fqp3n30-d.pdf",
+    "https://www.vishay.com/docs/91023/irf610.pdf",
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ],
+  "current_warning": {
+    "signal": "i(Vdrain_${id})",
+    "limit_parameter": "current_warning"
+  },
+  "category": "Semiconductors/Transistors",
+  "family": "MOSFET_FAMILY_1A9A8401FF",
+  "aliases": [
+    "mosfet_irf3205",
+    "mosfet_irlz44n",
+    "mosfet_fqa46n15",
+    "mosfet_fqp3n30",
+    "mosfet_irf610",
+    "mosfet_generic_nmos"
+  ],
+  "symbol_variants": {
+    "builtin:mosfet_irf3205": {
+      "description": "Own native VDMOS approximation at selected datasheet operating points; see docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "MOSFET",
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "model_notes": [
+        "One native VDMOS with body diode, approximate Miller capacitance, avalanche and gate/lead resistance.",
+        "Own approximation; no vendor SPICE source copied. Gate charge and timing are approximate, not full datasheet curve fits.",
+        "No self-heating, destructive avalanche/ESD, SOA or board-dependent thermal derating. Rating warns without limiting current.",
+        "Threshold parameter is a positive magnitude; channel polarity and internal threshold sign are defined by this file.",
+        "Requests circuit-wide Gear order 2 integration to damp numerical ringing after abrupt interactive gate changes; does not impose a small global timestep."
+      ],
+      "name": "IRF3205 N-channel MOSFET",
+      "sources": [
+        "https://www.infineon.com/assets/row/public/documents/24/49/infineon-irf3205-datasheet-en.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "d": "Drain",
+        "g": "Gate",
+        "s": "Source"
+      },
+      "parameter_defaults": {
+        "threshold": "3",
+        "transconductance": "120",
+        "drain_resistance": ".003",
+        "source_resistance": ".002",
+        "gate_resistance": "2",
+        "gate_source_capacitance": "3000p",
+        "miller_min": "200p",
+        "miller_max": "1500p",
+        "body_capacitance": "1800p",
+        "body_transit": "100n",
+        "breakdown": "55",
+        "current_warning": "110"
+      },
+      "parameter_labels": {
+        "threshold": "Channel threshold (not the fully-on gate voltage)",
+        "transconductance": "Channel transconductance factor",
+        "drain_resistance": "Drain series resistance",
+        "source_resistance": "Source series resistance",
+        "gate_resistance": "Internal gate resistance",
+        "gate_source_capacitance": "Gate-source capacitance",
+        "miller_min": "Gate-drain capacitance at positive Vds",
+        "miller_max": "Gate-drain capacitance near reverse conduction",
+        "body_capacitance": "Zero-bias body junction capacitance",
+        "body_transit": "Body diode reverse transit parameter",
+        "breakdown": "Drain-source avalanche voltage",
+        "current_warning": "Drain current warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "threshold": {
+          "min": 0.1,
+          "max": 10
+        },
+        "transconductance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "drain_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "source_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "gate_resistance": {
+          "min": 0.01,
+          "max": 10000.0
+        },
+        "gate_source_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_min": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_max": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_transit": {
+          "min": 0,
+          "max": 1
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000.0
+        }
+      }
+    },
+    "Transistor_FET:IRF3205": {
+      "inherits": "builtin:mosfet_irf3205"
+    },
+    "part:IRF3205": {
+      "inherits": "builtin:mosfet_irf3205"
+    },
+    "builtin:mosfet_irlz44n": {
+      "description": "Own native VDMOS approximation at selected datasheet operating points; see docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "MOSFET",
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "model_notes": [
+        "One native VDMOS with body diode, approximate Miller capacitance, avalanche and gate/lead resistance.",
+        "Own approximation; no vendor SPICE source copied. Gate charge and timing are approximate, not full datasheet curve fits.",
+        "No self-heating, destructive avalanche/ESD, SOA or board-dependent thermal derating. Rating warns without limiting current.",
+        "Threshold parameter is a positive magnitude; channel polarity and internal threshold sign are defined by this file.",
+        "Requests circuit-wide Gear order 2 integration to damp numerical ringing after abrupt interactive gate changes; does not impose a small global timestep."
+      ],
+      "name": "IRLZ44N N-channel MOSFET",
+      "sources": [
+        "https://www.infineon.com/assets/row/public/documents/24/49/infineon-irlz44n-datasheet-en.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "d": "Drain",
+        "g": "Gate",
+        "s": "Source"
+      },
+      "parameter_defaults": {
+        "threshold": "1.5",
+        "transconductance": "50",
+        "drain_resistance": ".01",
+        "source_resistance": ".006",
+        "gate_resistance": "3",
+        "gate_source_capacitance": "1700p",
+        "miller_min": "200p",
+        "miller_max": "1000p",
+        "body_capacitance": "1200p",
+        "body_transit": "60n",
+        "breakdown": "55",
+        "current_warning": "47"
+      },
+      "parameter_labels": {
+        "threshold": "Channel threshold (not the fully-on gate voltage)",
+        "transconductance": "Channel transconductance factor",
+        "drain_resistance": "Drain series resistance",
+        "source_resistance": "Source series resistance",
+        "gate_resistance": "Internal gate resistance",
+        "gate_source_capacitance": "Gate-source capacitance",
+        "miller_min": "Gate-drain capacitance at positive Vds",
+        "miller_max": "Gate-drain capacitance near reverse conduction",
+        "body_capacitance": "Zero-bias body junction capacitance",
+        "body_transit": "Body diode reverse transit parameter",
+        "breakdown": "Drain-source avalanche voltage",
+        "current_warning": "Drain current warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "threshold": {
+          "min": 0.1,
+          "max": 10
+        },
+        "transconductance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "drain_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "source_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "gate_resistance": {
+          "min": 0.01,
+          "max": 10000.0
+        },
+        "gate_source_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_min": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_max": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_transit": {
+          "min": 0,
+          "max": 1
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000.0
+        }
+      }
+    },
+    "Transistor_FET:IRLZ44N": {
+      "inherits": "builtin:mosfet_irlz44n"
+    },
+    "part:IRLZ44N": {
+      "inherits": "builtin:mosfet_irlz44n"
+    },
+    "builtin:mosfet_fqa46n15": {
+      "description": "Own native VDMOS approximation at selected datasheet operating points; see docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "MOSFET",
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "model_notes": [
+        "Own compact 25 C profile using the existing functional core. Datasheet operating points set nominal parameters; exact device spread, noise, thermal drift and damage are not modeled.",
+        "Intermediate transport, series resistance and capacitance values are compact-model fits, not independently guaranteed manufacturer parameters."
+      ],
+      "name": "FQA46N15 N-channel MOSFET",
+      "sources": [
+        "https://www.onsemi.com/download/data-sheet/pdf/fqa46n15-d.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "d": "Drain",
+        "g": "Gate",
+        "s": "Source"
+      },
+      "parameter_defaults": {
+        "threshold": "3",
+        "transconductance": "24",
+        "drain_resistance": ".018",
+        "source_resistance": ".011",
+        "gate_resistance": "3",
+        "gate_source_capacitance": "2400p",
+        "miller_min": "100p",
+        "miller_max": "1500p",
+        "body_capacitance": "2.4n",
+        "body_transit": "130n",
+        "breakdown": "150",
+        "current_warning": "45.6"
+      },
+      "parameter_labels": {
+        "threshold": "Channel threshold (not the fully-on gate voltage)",
+        "transconductance": "Channel transconductance factor",
+        "drain_resistance": "Drain series resistance",
+        "source_resistance": "Source series resistance",
+        "gate_resistance": "Internal gate resistance",
+        "gate_source_capacitance": "Gate-source capacitance",
+        "miller_min": "Gate-drain capacitance at positive Vds",
+        "miller_max": "Gate-drain capacitance near reverse conduction",
+        "body_capacitance": "Zero-bias body junction capacitance",
+        "body_transit": "Body diode reverse transit parameter",
+        "breakdown": "Drain-source avalanche voltage",
+        "current_warning": "Drain current warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "threshold": {
+          "min": 0.1,
+          "max": 10
+        },
+        "transconductance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "drain_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "source_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "gate_resistance": {
+          "min": 0.01,
+          "max": 10000.0
+        },
+        "gate_source_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_min": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_max": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_transit": {
+          "min": 0,
+          "max": 1
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000.0
+        }
+      }
+    },
+    "Transistor_FET:FQA46N15": {
+      "inherits": "builtin:mosfet_fqa46n15"
+    },
+    "part:FQA46N15": {
+      "inherits": "builtin:mosfet_fqa46n15"
+    },
+    "builtin:mosfet_fqp3n30": {
+      "description": "Own native VDMOS approximation at selected datasheet operating points; see docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "MOSFET",
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "model_notes": [
+        "Own compact 25 C profile using the existing functional core. Datasheet operating points set nominal parameters; exact device spread, noise, thermal drift and damage are not modeled.",
+        "Intermediate transport, series resistance and capacitance values are compact-model fits, not independently guaranteed manufacturer parameters."
+      ],
+      "name": "FQP3N30 N-channel MOSFET",
+      "sources": [
+        "https://www.onsemi.com/download/data-sheet/pdf/fqp3n30-d.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "d": "Drain",
+        "g": "Gate",
+        "s": "Source"
+      },
+      "parameter_defaults": {
+        "threshold": "4",
+        "transconductance": ".7",
+        "drain_resistance": "1",
+        "source_resistance": "0.7",
+        "gate_resistance": "3",
+        "gate_source_capacitance": "169p",
+        "miller_min": "6p",
+        "miller_max": "200p",
+        "body_capacitance": "190p",
+        "body_transit": "120n",
+        "breakdown": "300",
+        "current_warning": "3.2"
+      },
+      "parameter_labels": {
+        "threshold": "Channel threshold (not the fully-on gate voltage)",
+        "transconductance": "Channel transconductance factor",
+        "drain_resistance": "Drain series resistance",
+        "source_resistance": "Source series resistance",
+        "gate_resistance": "Internal gate resistance",
+        "gate_source_capacitance": "Gate-source capacitance",
+        "miller_min": "Gate-drain capacitance at positive Vds",
+        "miller_max": "Gate-drain capacitance near reverse conduction",
+        "body_capacitance": "Zero-bias body junction capacitance",
+        "body_transit": "Body diode reverse transit parameter",
+        "breakdown": "Drain-source avalanche voltage",
+        "current_warning": "Drain current warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "threshold": {
+          "min": 0.1,
+          "max": 10
+        },
+        "transconductance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "drain_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "source_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "gate_resistance": {
+          "min": 0.01,
+          "max": 10000.0
+        },
+        "gate_source_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_min": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_max": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_transit": {
+          "min": 0,
+          "max": 1
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000.0
+        }
+      }
+    },
+    "Transistor_FET:FQP3N30": {
+      "inherits": "builtin:mosfet_fqp3n30"
+    },
+    "part:FQP3N30": {
+      "inherits": "builtin:mosfet_fqp3n30"
+    },
+    "builtin:mosfet_irf610": {
+      "description": "Own native VDMOS approximation at selected datasheet operating points; see docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "MOSFET",
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "model_notes": [
+        "Own compact 25 C profile using the existing functional core. Datasheet operating points set nominal parameters; exact device spread, noise, thermal drift and damage are not modeled.",
+        "Intermediate transport, series resistance and capacitance values are compact-model fits, not independently guaranteed manufacturer parameters."
+      ],
+      "name": "IRF610 N-channel MOSFET",
+      "sources": [
+        "https://www.vishay.com/docs/91023/irf610.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "d": "Drain",
+        "g": "Gate",
+        "s": "Source"
+      },
+      "parameter_defaults": {
+        "threshold": "3.5",
+        "transconductance": ".45",
+        "drain_resistance": ".6",
+        "source_resistance": ".5",
+        "gate_resistance": "3",
+        "gate_source_capacitance": "125p",
+        "miller_min": "15p",
+        "miller_max": "250p",
+        "body_capacitance": "215p",
+        "body_transit": "150n",
+        "breakdown": "200",
+        "current_warning": "3.3"
+      },
+      "parameter_labels": {
+        "threshold": "Channel threshold (not the fully-on gate voltage)",
+        "transconductance": "Channel transconductance factor",
+        "drain_resistance": "Drain series resistance",
+        "source_resistance": "Source series resistance",
+        "gate_resistance": "Internal gate resistance",
+        "gate_source_capacitance": "Gate-source capacitance",
+        "miller_min": "Gate-drain capacitance at positive Vds",
+        "miller_max": "Gate-drain capacitance near reverse conduction",
+        "body_capacitance": "Zero-bias body junction capacitance",
+        "body_transit": "Body diode reverse transit parameter",
+        "breakdown": "Drain-source avalanche voltage",
+        "current_warning": "Drain current warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "threshold": {
+          "min": 0.1,
+          "max": 10
+        },
+        "transconductance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "drain_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "source_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "gate_resistance": {
+          "min": 0.01,
+          "max": 10000.0
+        },
+        "gate_source_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_min": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_max": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_transit": {
+          "min": 0,
+          "max": 1
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000.0
+        }
+      }
+    },
+    "Transistor_FET:IRF610": {
+      "inherits": "builtin:mosfet_irf610"
+    },
+    "part:IRF610": {
+      "inherits": "builtin:mosfet_irf610"
+    },
+    "part:IRF610H": {
+      "inherits": "builtin:mosfet_irf610"
+    },
+    "builtin:mosfet_generic_nmos": {
+      "description": "Own native VDMOS approximation at selected datasheet operating points; see docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "MOSFET",
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "model_notes": [
+        "Generic configurable N-channel transistor; no manufacturer part or datasheet is implied. Use electrical parameters appropriate to the intended circuit."
+      ],
+      "name": "Configurable generic N-channel MOSFET",
+      "sources": [
+        "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "d": "Drain",
+        "g": "Gate",
+        "s": "Source"
+      },
+      "parameter_defaults": {
+        "threshold": "1",
+        "transconductance": "1",
+        "drain_resistance": ".001",
+        "source_resistance": ".001",
+        "gate_resistance": "1",
+        "gate_source_capacitance": "1p",
+        "miller_min": "1p",
+        "miller_max": "1p",
+        "body_capacitance": "1p",
+        "body_transit": "0",
+        "breakdown": "1000",
+        "current_warning": "0"
+      },
+      "parameter_labels": {
+        "threshold": "Channel threshold (not the fully-on gate voltage)",
+        "transconductance": "Channel transconductance factor",
+        "drain_resistance": "Drain series resistance",
+        "source_resistance": "Source series resistance",
+        "gate_resistance": "Internal gate resistance",
+        "gate_source_capacitance": "Gate-source capacitance",
+        "miller_min": "Gate-drain capacitance at positive Vds",
+        "miller_max": "Gate-drain capacitance near reverse conduction",
+        "body_capacitance": "Zero-bias body junction capacitance",
+        "body_transit": "Body diode reverse transit parameter",
+        "breakdown": "Drain-source avalanche voltage",
+        "current_warning": "Drain current warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "threshold": {
+          "min": 0.1,
+          "max": 10
+        },
+        "transconductance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "drain_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "source_resistance": {
+          "min": 1e-05,
+          "max": 10000.0
+        },
+        "gate_resistance": {
+          "min": 0.01,
+          "max": 10000.0
+        },
+        "gate_source_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_min": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "miller_max": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_capacitance": {
+          "min": 1e-15,
+          "max": 0.001
+        },
+        "body_transit": {
+          "min": 0,
+          "max": 1
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000.0
+        }
+      },
+      "pin_map": {
+        "d": "1",
+        "g": "2",
+        "s": "3"
+      }
+    },
+    "Simulation_SPICE:NMOS": {
+      "inherits": "builtin:mosfet_generic_nmos"
+    }
+  }
+}

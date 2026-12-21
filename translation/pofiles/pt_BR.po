@@ -84999,3 +84999,446 @@ msgstr "Interface USB de preparação com VBUS, GND, D+ e D−. Ainda exige um c
 #: eeschema/circuitalive/instrument_panel.cpp simulation/models/host_uart.casim
 msgid "Virtual Wi-Fi link settings without RF simulation. Requires a real ESP8266/ESP32 CPU, radio-peripheral and firmware integration backend, which is not included yet. A TCP socket or TAP interface alone does not implement an ESP Wi-Fi peripheral."
 msgstr "Interface de preparação para Wi-Fi virtual sem simulação de RF. SSID, modo Station/AP, RSSI, latência e perda são metadados para um backend futuro. Executar firmware Wi-Fi real ainda exige emulação da CPU, ROM, registradores do rádio e interrupções do ESP8266/ESP32. Um socket ou uma conexão Ethernet não substitui esse periférico."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Authorize external connections"
+msgstr "Autorizar conexões externas"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "This schematic requests access to real interfaces on your computer. Review every connection before allowing the simulation to start. Only authorize schematics and firmware you trust."
+msgstr "Este esquema solicita acesso a interfaces reais do computador. Revise cada conexão antes de permitir o início da simulação. Autorize somente esquemas e firmwares em que você confia."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Requested operation"
+msgstr "Operação solicitada"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Create a virtual serial port; read and write data"
+msgstr "Criar uma porta serial virtual; ler e escrever dados"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Unavailable: select an installed virtual COM pair"
+msgstr "Indisponível: selecione um par COM virtual instalado"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "New /dev/pts/N port, assigned by the operating system"
+msgstr "Nova porta /dev/pts/N, atribuída pelo sistema operacional"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Open the selected serial port; read and write data"
+msgstr "Abrir a porta serial selecionada; ler e escrever dados"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Listen for incoming TCP connections"
+msgstr "Aguardar conexões TCP de entrada"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Send and receive UDP datagrams"
+msgstr "Enviar e receber datagramas UDP"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Connect to a TCP destination; read and write data"
+msgstr "Conectar a um destino TCP; ler e escrever dados"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Attach a network interface; send and receive packets"
+msgstr "Conectar a uma interface de rede; enviar e receber pacotes"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Controller/backend unavailable in this version"
+msgstr "Controlador/backend indisponível nesta versão"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Unknown transport: opening is blocked"
+msgstr "Transporte desconhecido: abertura bloqueada"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Local port"
+msgstr "Porta local"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Assigned automatically by the operating system"
+msgstr "Atribuída automaticamente pelo sistema operacional"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "This listener accepts connections on all IPv4 network interfaces, including the local network."
+msgstr "Esta escuta aceita conexões em todas as interfaces de rede IPv4, incluindo a rede local."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Automatic reconnection is allowed only to the same approved endpoint."
+msgstr "A reconexão automática é permitida somente ao mesmo destino ou interface autorizado."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Automatic reconnection is disabled."
+msgstr "A reconexão automática está desativada."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "The AT module may open and close only this approved endpoint. It cannot select other destinations or ports."
+msgstr "O módulo AT pode abrir e fechar somente esta conexão aprovada. Ele não pode escolher outros destinos ou portas."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Permission applies only to this run and the listed configuration. Pause keeps connections open; Stop revokes permission. Nothing is saved as trusted in the schematic. Deny cancels starting the simulation."
+msgstr "A permissão vale apenas para esta execução e a configuração listada. Pausar mantém as conexões abertas; Parar revoga a permissão. Nenhuma aprovação é gravada no esquema. Negar cancela o início da simulação."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Authorize connections"
+msgstr "Autorizar conexões"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Deny"
+msgstr "Negar"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "External connections were not authorized. Simulation was not started."
+msgstr "As conexões externas não foram autorizadas. A simulação não foi iniciada."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "The schematic changed during authorization. Press Play to review its connections again."
+msgstr "O esquema mudou durante a autorização. Pressione Play para revisar as conexões novamente."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "External connection requires authorization"
+msgstr "A conexão externa exige autorização"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Invalid host access grants"
+msgstr "Permissões de acesso externo inválidas"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "blocked"
+msgstr "bloqueado"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "closed"
+msgstr "fechado"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "associated"
+msgstr "associado"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Place UART serial module"
+msgstr "Inserir módulo UART/serial"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Place virtual Wi-Fi AT module"
+msgstr "Inserir módulo AT Wi-Fi virtual"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Virtual Wi-Fi"
+msgstr "Wi-Fi virtual"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Interface modules"
+msgstr "Módulos de interface"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Host Bridge adapters"
+msgstr "Adaptadores da ponte com o computador"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Virtual network password"
+msgstr "Senha da rede virtual"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Virtual station IPv4 address"
+msgstr "Endereço IPv4 da estação virtual"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "AT connection is outside the approved endpoint"
+msgstr "A conexão AT está fora do destino ou porta autorizado"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "AT response queue overflow"
+msgstr "Fila de respostas AT cheia"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "AT receive packet exceeds queue capacity"
+msgstr "Pacote recebido pelo módulo AT excedeu a capacidade da fila"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "AT module requires TCP or UDP transport"
+msgstr "O módulo AT requer transporte TCP ou UDP"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "AT module requires stream UART framing"
+msgstr "O módulo AT requer enquadramento UART em fluxo"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Invalid virtual Wi-Fi configuration"
+msgstr "Configuração de Wi-Fi virtual inválida"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "UART serial module — Host Bridge"
+msgstr "Módulo UART/serial — Host Bridge"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "FT232RL UART-side Host Bridge adapter"
+msgstr "Adaptador Host Bridge do lado UART do FT232RL"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Virtual Wi-Fi AT module — Host Bridge"
+msgstr "Módulo AT Wi-Fi virtual — Host Bridge"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "ESP32-WROOM-32 AT protocol abstraction"
+msgstr "Abstração de protocolo AT do ESP32-WROOM-32"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "UART-side module connected to the approved host PTY, serial/COM port or socket. Uses the central Host Bridge and asks for authorization before opening external resources. This is a board component: it retains its footprint, BOM and PCB association. Header pin order: VIO, GND, TXD, RXD, RTS, CTS. USB protocol and USB-UART chip internals are not emulated."
+msgstr "Módulo do lado UART conectado ao PTY, porta serial/COM ou socket autorizado do computador. Usa a Host Bridge central e exige autorização antes de abrir recursos externos. É um componente da placa: mantém footprint, BOM e associação com o PCB. Ordem do header: VIO, GND, TXD, RXD, RTS, CTS. O protocolo USB e os detalhes internos de chips USB-UART não são emulados."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Explicit UART-side abstraction for the FT232RL symbol. TXD/RXD and RTS/CTS use the approved Host Bridge; VCC, VCCIO and active-low RESET gate the electrical UART. Retains the real component footprint and manufacturing data. USB enumeration/packets, EEPROM, CBUS, oscillator and other modem signals are not emulated. Select this adapter explicitly when testing an external MCU through the host serial environment."
+msgstr "Abstração explícita do lado UART para o símbolo FT232RL. TXD/RXD e RTS/CTS usam a Host Bridge autorizada; VCC, VCCIO e RESET ativo em LOW controlam a UART elétrica. Mantém footprint e dados de fabricação do componente. Enumeração e pacotes USB, EEPROM, CBUS, oscilador e os demais sinais de modem não são emulados. Selecione explicitamente para testar um MCU externo através do ambiente serial do computador."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Functional UART AT network module with a virtual Station association and one approved TCP/UDP endpoint. Implements a documented AT command subset, forwards application bytes through Host Bridge and keeps its physical footprint/BOM. No RF, ESP CPU, ESP firmware execution, Wi-Fi radio registers, TLS, DNS or transparent data mode. The host OS owns TCP/IP. SSID/password describe the virtual network only; real host Wi-Fi settings are never changed."
+msgstr "Módulo funcional de rede por UART AT, com associação Station virtual e um único destino TCP/UDP autorizado. Implementa um subconjunto documentado de comandos AT, encaminha os bytes pela Host Bridge e mantém footprint e BOM. Não há RF, CPU ESP, execução de firmware ESP, registradores Wi-Fi, TLS, DNS ou modo transparente. O sistema operacional executa TCP/IP. SSID e senha pertencem somente à rede virtual; as configurações Wi-Fi reais do computador não são alteradas."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/module_wifi_at_host.casim
+msgid "Explicit UART AT abstraction for an ESP32-WROOM-32 module with approved Host Bridge TCP/UDP access. UART0, VDD and EN are connected to the real symbol pins; unused GPIOs stay unmodeled. Runs the built-in AT adapter, not uploaded ESP32 firmware. No ESP CPU/radio or RF emulation, TLS or DNS. Preserves the component footprint and BOM. Select explicitly for an external MCU using the supported AT command subset."
+msgstr "Abstração UART AT explícita para um módulo ESP32-WROOM-32 com acesso TCP/UDP autorizado pela Host Bridge. UART0, VDD e EN são ligados aos pinos do símbolo real; os demais GPIOs não são modelados. Executa o adaptador AT interno, não firmware ESP32 carregado pelo usuário. Não há emulação de CPU/rádio ESP ou RF, TLS ou DNS. Mantém footprint e BOM. Selecione explicitamente para um MCU externo que use o subconjunto AT suportado."
+
+#: common/circuitalive/examples.cpp kicad/menubar.cpp eeschema/menubar.cpp
+msgid "Examples New Feature"
+msgstr "Exemplos New Feature"
+
+#: common/circuitalive/examples.cpp kicad/menubar.cpp eeschema/menubar.cpp
+msgid "Examples unavailable"
+msgstr "Exemplos indisponíveis"
+
+#: eeschema/sim/host_bridge_usbip.cpp eeschema/circuitalive/host_access_dialog.cpp
+msgid "Export firmware USB endpoints through a local USB/IP listener"
+msgstr "Exportar endpoints USB do firmware por uma escuta USB/IP local"
+
+#: eeschema/sim/host_bridge_usbip.cpp eeschema/circuitalive/host_access_dialog.cpp
+msgid "USB/IP requires an installed virtual host controller and explicit attachment. No driver is installed automatically."
+msgstr "USB/IP requer um controlador host virtual instalado e anexação explícita. Nenhum driver será instalado automaticamente."
+
+#: eeschema/sim/host_bridge_usbip.cpp eeschema/circuitalive/host_access_dialog.cpp
+msgid "awaiting-firmware-descriptors"
+msgstr "Aguardando descritores USB do firmware"
+
+#: eeschema/sim/host_bridge_usbip.cpp eeschema/circuitalive/host_access_dialog.cpp
+msgid "Connect D+/D- directly to one supported STM32 USB FS device controller"
+msgstr "Conecte D+/D- diretamente a um único controlador USB FS STM32 compatível"
+
+#: eeschema/sim/host_bridge_usbip.cpp eeschema/circuitalive/host_access_dialog.cpp
+msgid "USB/IP requires localhost and at least 16416 queue bytes"
+msgstr "USB/IP requer localhost e uma fila de pelo menos 16416 bytes"
+
+#: eeschema/sim/host_bridge_usbip.cpp eeschema/circuitalive/host_access_dialog.cpp
+msgid "Cannot bind USB/IP listener"
+msgstr "Não foi possível abrir a porta de escuta USB/IP"
+
+#: eeschema/sim/host_bridge_usbip.cpp eeschema/circuitalive/host_access_dialog.cpp
+msgid "USB firmware rejected descriptor enumeration"
+msgstr "O firmware USB recusou a consulta dos descritores"
+
+#: eeschema/sim/host_bridge_usbip.cpp eeschema/circuitalive/host_access_dialog.cpp
+msgid "Local USB/IP port"
+msgstr "Porta USB/IP local"
+
+#: eeschema/sim/host_bridge_usbip.cpp eeschema/circuitalive/host_access_dialog.cpp
+msgid "USB FS transaction bridge to an STM32 device controller connected through D+/D-. Descriptors and endpoints are owned by firmware. Exports a localhost USB/IP device after descriptor discovery. OS attachment requires an installed USB/IP virtual host controller and explicit attach; no driver or kernel module is installed automatically. Control, bulk and interrupt transfers are supported; isochronous, USB host mode and high-speed PHY are not implemented."
+msgstr "Ponte de transações USB FS para um controlador STM32 ligado por D+/D-. Descritores e endpoints pertencem ao firmware. Exporta um dispositivo USB/IP em localhost após consultar os descritores. A anexação ao sistema requer um controlador host virtual USB/IP instalado e attach explícito; nenhum driver ou módulo de kernel é instalado automaticamente. Suporta controle, bulk e interrupt; isócrono, modo host USB e PHY de alta velocidade não são implementados."
+
+#: eeschema/circuitalive/instrument_panel.cpp
+msgid "Configure each interface through Simulation model. TX connects to circuit RX. Pause buffers external input; Stop closes connections. USB/IP requires an installed virtual host controller and explicit attachment. Native Wi-Fi emulation is not yet available."
+msgstr "Configure cada interface em Modelo de simulação. TX liga ao RX do circuito. Pause armazena a entrada externa; Stop fecha as conexões. USB/IP requer um controlador host virtual instalado e anexação explícita. Emulação Wi-Fi nativa ainda não está disponível."
+
+#: simulation/models/mcu_stm32f103c8tx.casim
+msgid "Experimental STM32 functional firmware model: Thumb/Thumb-2, RCC/GPIO/NVIC/EXTI, timers/PWM/capture, USART, SPI/I2C, ADC/DMA, Flash, CRC, RTC and watchdogs. Accepts ARM ELF, HEX and BIN. Coverage varies by mode; USB FS device transactions connect to Host Bridge USB/IP. CAN and other advanced blocks remain unsupported. CPU timing, clocks and analog peripherals are functional approximations. See STM32_SIMULATION.md."
+msgstr "Modelo funcional experimental STM32: Thumb/Thumb-2, RCC/GPIO/NVIC/EXTI, timers/PWM/capture, USART, SPI/I2C, ADC/DMA, Flash, CRC, RTC e watchdogs. Aceita ARM ELF, HEX e BIN. A cobertura varia por modo; transações USB FS device se conectam à Host Bridge USB/IP. CAN e outros blocos avançados ainda não são suportados. Temporização da CPU, clocks e periféricos analógicos são aproximações funcionais. Consulte STM32_SIMULATION.md."
+
+#: simulation/models/mcu_stm32f427vitx.casim
+msgid "Experimental STM32 functional firmware model: Thumb/Thumb-2, RCC/GPIO/NVIC/EXTI, timers/PWM/capture, USART, SPI/I2C, ADC/DMA, Flash, CRC, RTC and watchdogs. F427 adds FP32/DSP instructions and DAC outputs. Accepts ARM ELF, HEX and BIN. Coverage varies by mode; USB FS device transactions connect to Host Bridge USB/IP. CAN and other advanced blocks remain unsupported. CPU timing, clocks and analog peripherals are functional approximations. See STM32_SIMULATION.md."
+msgstr "Modelo funcional experimental STM32: Thumb/Thumb-2, RCC/GPIO/NVIC/EXTI, timers/PWM/capture, USART, SPI/I2C, ADC/DMA, Flash, CRC, RTC e watchdogs. O F427 acrescenta instruções FP32/DSP e saídas DAC. Aceita ARM ELF, HEX e BIN. A cobertura varia por modo; transações USB FS device se conectam à Host Bridge USB/IP. CAN e outros blocos avançados ainda não são suportados. Temporização da CPU, clocks e periféricos analógicos são aproximações funcionais. Consulte STM32_SIMULATION.md."
+
+#: eeschema/sim/host_bridge_uart.cpp
+msgid "Connect D+/D- directly to one compatible USB device controller"
+msgstr "Conecte D+/D- diretamente a um único controlador USB device compatível"
+
+#: eeschema/circuitalive/instrument_panel.cpp
+msgid "Device / virtual network"
+msgstr "Dispositivo / rede virtual"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Place Host Ethernet RMII"
+msgstr "Inserir Host Ethernet RMII"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Forward a localhost port to the firmware Ethernet network"
+msgstr "Encaminhar uma porta local para a rede Ethernet do firmware"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Outbound TCP/UDP and DNS access to the local network and Internet is allowed. Host loopback destinations are blocked."
+msgstr "Acesso de saída TCP/UDP e DNS à rede local e à Internet permitido. Destinos de loopback do computador são bloqueados."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Outbound connections and DNS forwarding are blocked. Only replies to the listed forwarding port are allowed."
+msgstr "Conexões de saída e encaminhamento DNS bloqueados. Apenas respostas à porta de encaminhamento listada são permitidas."
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Host Ethernet RMII / virtual PHY"
+msgstr "Host Ethernet RMII / PHY virtual"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Existing TAP interface"
+msgstr "Interface TAP existente"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Local forwarding port"
+msgstr "Porta local de encaminhamento"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Firmware TCP / UDP port"
+msgstr "Porta TCP / UDP do firmware"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Firmware IPv4 address (10.0.2.0/24)"
+msgstr "Endereço IPv4 do firmware (10.0.2.0/24)"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Forwarded protocol"
+msgstr "Protocolo encaminhado"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Allow outbound network / Internet (0 or 1)"
+msgstr "Permitir saída para rede / Internet (0 ou 1)"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Virtual PHY MDIO address"
+msgstr "Endereço MDIO do PHY virtual"
+
+#: eeschema/circuitalive/host_access_dialog.cpp simulation/models/host_ethernet.casim
+msgid "Local listener address"
+msgstr "Endereço de escuta local"
+
+#: CircuitAlive Arduino IDE integration
+msgid "Enable Arduino IDE upload (0 / 1)"
+msgstr "Habilitar upload pela Arduino IDE (0 / 1)"
+
+#: CircuitAlive Arduino IDE integration
+msgid "Set up Arduino IDE…"
+msgstr "Configurar Arduino IDE…"
+
+#: CircuitAlive Arduino IDE integration
+msgid "Select the Arduino IDE sketchbook folder"
+msgstr "Selecione a pasta de sketches da Arduino IDE"
+
+#: CircuitAlive Arduino IDE integration
+msgid "Arduino IDE"
+msgstr "Arduino IDE"
+
+#: CircuitAlive Arduino IDE integration
+msgid "Create an Arduino IDE serial port and allow firmware uploads"
+msgstr "Criar porta serial para a Arduino IDE e permitir gravação de firmware"
+
+#: CircuitAlive Arduino IDE integration
+msgid "New PTY and an OS-assigned localhost TCP upload port"
+msgstr "Nova PTY e porta TCP de gravação local atribuída pelo sistema operacional"
+
+#: CircuitAlive Arduino IDE integration
+msgid "Arduino IDE upload is currently available on Linux"
+msgstr "A gravação pela Arduino IDE está disponível no Linux nesta versão"
+
+#: CircuitAlive Arduino IDE integration
+msgid "Programs the simulated Uno application flash and resets the MCU. Uploads stay in this simulation session; Stop restores the configured firmware file. No physical programmer is opened."
+msgstr "Grava a memória Flash de aplicação do Uno simulado e reinicia o MCU. O firmware enviado vale nesta sessão; Stop restaura o arquivo configurado. Nenhum gravador físico é aberto."
+
+#: CircuitAlive Arduino IDE integration
+msgid "Integration installed. Install Arduino AVR Boards in the Arduino IDE Boards Manager, then restart the IDE. Select CircuitAlive Uno R3 (simulation) and its virtual port. Enable Arduino IDE upload in this component and start the authorized simulation."
+msgstr "Integração instalada. Instale Arduino AVR Boards no gerenciador de placas da Arduino IDE e reinicie a IDE. Selecione CircuitAlive Uno R3 (simulation) e sua porta virtual. Habilite o upload pela Arduino IDE neste componente e inicie a simulação com autorização."
+
+#: CircuitAlive Arduino IDE integration
+msgid "Arduino integration files are missing from this installation"
+msgstr "Os arquivos de integração com a Arduino IDE não foram encontrados nesta instalação"
+
+#: CircuitAlive Arduino IDE integration
+msgid "The selected Arduino platform folder already contains an unrelated installation"
+msgstr "A pasta de plataforma selecionada já contém outra instalação"
+
+#: CircuitAlive Arduino IDE integration
+msgid "Power the simulated Arduino board before uploading firmware"
+msgstr "Alimente a placa Arduino simulada antes de gravar o firmware"
+
+#: CircuitAlive Arduino IDE integration
+msgid "Firmware-driven AVR functional model: GPIO, timers/PWM/capture, ADC/comparator, USART, SPI/TWI, watchdog, sleep and Flash self-programming. Configure clock, fuses, supply range/current and input sampling. Oscillator, calibration and consumption use functional approximations. Enable Arduino IDE upload to expose a virtual board after Host Bridge authorization (Linux). Firmware files are optional in that mode; uploaded programs last until Stop. Uses a functional STK500v1 programmer and electrical UART, without emulating the ATmega16U2 USB chip. VIN and board regulators are not modeled."
+msgstr "Modelo funcional AVR com firmware: GPIO, temporizadores/PWM/captura, ADC/comparador, USART, SPI/TWI, watchdog, sleep e autoprogramação Flash. Configure clock, fuses, alimentação e amostragem. Ative o upload pela Arduino IDE para disponibilizar a placa virtual após autorização da Host Bridge (Linux). Neste modo, o arquivo de firmware é opcional; o firmware enviado vale até Stop. Usa gravador STK500v1 funcional e UART elétrica, sem emular o chip USB ATmega16U2. VIN e reguladores da placa não são modelados."
+
+msgid "Programs the simulated Uno application flash and resets the MCU."
+msgstr "Grava a Flash de aplicação do Uno simulado e reinicia o MCU."
+
+msgid "Stop restores the configured firmware file; uploads only affect this session."
+msgstr "Stop restaura o arquivo de firmware configurado; uploads valem somente nesta sessão."
+
+msgid "Pause refuses firmware uploads and buffers serial input. Resume before uploading."
+msgstr "Pause recusa gravações e mantém a entrada serial em buffer. Retome antes de gravar."
+
+msgid "No physical programmer is opened."
+msgstr "Nenhum gravador físico é aberto."
+
+msgid "Arduino IDE integration"
+msgstr "Integração com a Arduino IDE"
+
+msgid "Looking for the Arduino IDE sketchbook…"
+msgstr "Procurando a pasta de sketches da Arduino IDE…"
+
+msgid "Checking the installed Arduino integration…"
+msgstr "Verificando a integração Arduino instalada…"
+
+msgid "Installing Arduino board discovery, upload and Serial Monitor…"
+msgstr "Instalando a descoberta da placa, o upload e o Monitor Serial…"
+
+msgid "Arduino IDE integration is ready."
+msgstr "A integração com a Arduino IDE está pronta."
+
+msgid "Arduino IDE folder was not detected. Select the Sketchbook location shown in Arduino IDE Preferences, not the circuit project or firmware folder."
+msgstr "A pasta da Arduino IDE não foi detectada. Selecione a Localização do Sketchbook indicada nas Preferências da Arduino IDE. Não selecione a pasta do circuito nem a do firmware."
+
+msgid "Arduino IDE integration is installed and will be reused automatically. Restart the Arduino IDE if it is open. Select CircuitAlive Uno R3 (simulation) and its CircuitAlive port. Arduino AVR Boards must be installed through the IDE Boards Manager."
+msgstr "A integração com a Arduino IDE está instalada e será reutilizada automaticamente. Reinicie a Arduino IDE se estiver aberta. Selecione CircuitAlive Uno R3 (simulation) e sua porta CircuitAlive. Arduino AVR Boards deve estar instalado pelo Gerenciador de Placas da IDE."
+
+msgid "Successful uploads are saved in the project and loaded on the next simulation."
+msgstr "Uploads concluídos são salvos no projeto e carregados na próxima simulação."
+
+msgid "Firmware file"
+msgstr "Arquivo de firmware"
+
+msgid "This circuit has no project folder. Uploads only affect this session."
+msgstr "Este circuito não tem uma pasta de projeto. Uploads valem apenas nesta sessão."
+
+msgid "Cannot save Arduino IDE integration settings"
+msgstr "Não foi possível salvar as configurações de integração com a Arduino IDE"
+
+msgid "Cannot write Arduino integration marker"
+msgstr "Não foi possível registrar a instalação da integração Arduino"
+
+msgid "Invalid Arduino board identity"
+msgstr "Identidade da placa Arduino inválida"
+
+msgid "Invalid Arduino project firmware path"
+msgstr "Caminho do firmware do projeto Arduino inválido"
+
+msgid "Arduino firmware storage must not contain symbolic links: "
+msgstr "O local do firmware Arduino não pode conter links simbólicos: "
+
+msgid "Saved Arduino firmware must contain exactly 32768 bytes: "
+msgstr "O firmware Arduino salvo deve conter exatamente 32768 bytes: "
+
+msgid "Cannot read saved Arduino firmware: "
+msgstr "Não foi possível ler o firmware Arduino salvo: "
+
+msgid "Invalid Arduino firmware image size"
+msgstr "Tamanho inválido da imagem de firmware Arduino"
+
+msgid "Cannot stage Arduino firmware upload"
+msgstr "Não foi possível preparar o upload do firmware Arduino"
+
+msgid "Cannot save Arduino firmware: "
+msgstr "Não foi possível salvar o firmware Arduino: "
+
+msgid "Firmware-driven AVR functional model: GPIO, timers/PWM/capture, ADC/comparator, USART, SPI/TWI, watchdog, sleep and Flash self-programming. Configure clock, fuses, supply range/current and input sampling. Oscillator, calibration and consumption use functional approximations. Arduino IDE upload is enabled by default and exposes a virtual board after Host Bridge authorization (Linux). Firmware files are optional in that mode; successful uploads are saved per board in the project and restored on subsequent runs. Uses a functional STK500v1 programmer and electrical UART, without emulating the ATmega16U2 USB chip. VIN and board regulators are not modeled."
+msgstr "Modelo funcional AVR com firmware: GPIO, temporizadores/PWM/captura, ADC/comparador, USART, SPI/TWI, watchdog, sleep e autoprogramação da Flash. Configure clock, fuses, faixa de alimentação/consumo e amostragem das entradas. Oscilador, calibração e consumo usam aproximações funcionais. Upload pela Arduino IDE vem habilitado e expõe uma placa virtual após autorização do Host Bridge (Linux). Firmware inicial é opcional; uploads concluídos são salvos por placa no projeto e retomados nas próximas simulações. Usa gravador funcional STK500v1 e UART elétrica, sem emular o chip USB ATmega16U2. VIN e reguladores da placa não são modelados."

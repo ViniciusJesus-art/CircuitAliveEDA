@@ -370,6 +370,7 @@ Para quem quiser entender melhor o funcionamento ou estudar a implementação, m
 - [Aplicação de propriedades por clique](docs/circuitalive/PROPERTY_STAMP.md)
 - [Páginas do esquemático](docs/circuitalive/PAGES.md)
 - [Bibliotecas incluídas](docs/circuitalive/BUNDLED_LIBRARIES.md)
+- [Exemplos prontos: Arquivo → Exemplos New Feature](docs/circuitalive/EXAMPLES.md)
 - [Mapa geral do desenvolvimento](docs/circuitalive/Mapa_KiCad_Simulacao_Interativa.md)
 
 ## Compilação e execução

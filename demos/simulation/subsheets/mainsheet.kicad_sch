@@ -993,6 +993,10 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ac_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+
+		(property "CA.Parameters" "{\"offset\": \"0\", \"amplitude\": \"1.5\", \"frequency\": \"1000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")

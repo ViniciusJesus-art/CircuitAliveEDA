@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "gan_gs065018",
+  "name": "GS-065-018-2-L GaN transistor — three-terminal drawing",
+  "description": "Own configurable nominal model for interactive schematic simulation.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "g",
+      "label": "Gate",
+      "default_pin": "1",
+      "role": "input"
+    },
+    {
+      "id": "d",
+      "label": "Drain",
+      "default_pin": "2",
+      "role": "passive"
+    },
+    {
+      "id": "s",
+      "label": "Source / source sense",
+      "default_pin": "3",
+      "role": "reference"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "threshold",
+      "label": "Gate threshold",
+      "default": "1.7",
+      "unit": "V",
+      "min": 0.1,
+      "max": 10
+    },
+    {
+      "id": "kp",
+      "label": "Channel transconductance factor",
+      "default": "13",
+      "unit": "A/V2",
+      "min": 1e-05,
+      "max": 10000.0
+    },
+    {
+      "id": "series_resistance",
+      "label": "Total channel access resistance",
+      "default": ".06",
+      "unit": "Ohm",
+      "min": 1e-06,
+      "max": 100
+    },
+    {
+      "id": "gate_resistance",
+      "label": "Internal gate resistance",
+      "default": "1.3",
+      "unit": "Ohm",
+      "min": 0.01,
+      "max": 10000.0
+    },
+    {
+      "id": "cgs",
+      "label": "Gate-source capacitance",
+      "default": "131.6p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 0.001
+    },
+    {
+      "id": "cgd",
+      "label": "Gate-drain capacitance",
+      "default": ".4p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 0.001
+    },
+    {
+      "id": "coss",
+      "label": "Charge-related output capacitance",
+      "default": "90p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 0.001
+    },
+    {
+      "id": "current_warning",
+      "label": "Continuous current warning",
+      "default": "18",
+      "unit": "A",
+      "min": 0,
+      "max": 1000.0
+    }
+  ],
+  "category": "Semiconductors/Transistors",
+  "ignore_legacy_spice_fields": true,
+  "spice": {
+    "instance": [
+      "Vdrain_${id} ${pin:d} drain_sense_${id} 0",
+      "Rd_${id} drain_sense_${id} drain_${id} {${param:series_resistance}/2}",
+      "Rs_${id} source_${id} ${pin:s} {${param:series_resistance}/2}",
+      "Rg_${id} ${pin:g} gate_${id} ${param:gate_resistance}",
+      "Bchannel_${id} drain_${id} source_${id} I={${param:kp}*(v(drain_${id},source_${id})>=0 ? max(0,v(gate_${id},source_${id})-${param:threshold})*min(v(drain_${id},source_${id}),max(0,v(gate_${id},source_${id})-${param:threshold}))-.5*min(v(drain_${id},source_${id}),max(0,v(gate_${id},source_${id})-${param:threshold}))^2 : -(max(0,v(gate_${id},drain_${id})-${param:threshold})*min(v(source_${id},drain_${id}),max(0,v(gate_${id},drain_${id})-${param:threshold}))-.5*min(v(source_${id},drain_${id}),max(0,v(gate_${id},drain_${id})-${param:threshold}))^2))}",
+      "Cgs_${id} gate_${id} source_${id} ${param:cgs}",
+      "Cgd_${id} gate_${id} drain_${id} ${param:cgd}",
+      "Cds_${id} drain_${id} source_${id} ${param:coss}",
+      "Rleak_${id} drain_${id} source_${id} 500Meg",
+      "Rgleak_${id} gate_${id} source_${id} 1e10"
+    ],
+    "definitions": [
+      ".options method=gear maxord=2"
+    ]
+  },
+  "family": "GaN enhancement mode",
+  "matches": {
+    "part_names": [
+      "GS-065-018",
+      "GS-065-018-2-L",
+      "GaN_PSpice_GS-065-018-2-L_L1V3P3"
+    ],
+    "pin_names": {
+      "g": [
+        "G"
+      ],
+      "d": [
+        "D"
+      ],
+      "s": [
+        "S"
+      ]
+    }
+  },
+  "measurement_ports": {
+    "positive": "d",
+    "negative": "s"
+  },
+  "current_warning": {
+    "signal": "i(Vdrain_${id})",
+    "limit_parameter": "current_warning"
+  },
+  "sources": [
+    "https://www.infineon.com/assets/row/public/documents/24/49/infineon-gs-065-018-2-l-datasheet-en.pdf"
+  ],
+  "model_notes": [
+    "Own compact bidirectional enhancement-channel equation, without a silicon body diode or reverse-recovery storage. Nominal 1.7 V gate threshold and ~78 mohm low-current resistance at Vgs=6 V, 25 C.",
+    "Off-state reverse conduction begins when the gate-drain overdrive opens the reverse channel; it is not modeled as an ordinary silicon body diode.",
+    "Cgs/Cgd use nominal 400 V small-signal data; output capacitance uses the 90 pF charge-related effective value. Full nonlinear capacitance, switching energy, temperature, package inductance, trapping and breakdown are not modeled.",
+    "650 V continuous blocking and 18 A continuous current are datasheet ratings, not hard clipping or a thermal safe-operating-area model. The three-terminal schematic ties the physical source-sense return to source; do not use this drawing as the physical DFN pinout."
+  ]
+}

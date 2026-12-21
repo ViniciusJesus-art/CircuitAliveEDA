@@ -2062,7 +2062,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text ".options chgtol=1e-11 abstol=1u \n.probe p(R15)\n.control\nset controlswait\nrusage time\n.endc\n"
+	(text ".options chgtol=1e-11 abstol=1u \n.tran 1u 10m\n.probe p(R15)\n.control\nset controlswait\nrusage time\n.endc\n"
 		(exclude_from_sim no)
 		(at 95.885 116.84 0)
 		(effects
@@ -4231,6 +4231,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_generic_pnp" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"2\",\"c\":\"1\",\"e\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Simulation_SPICE:VDC")
@@ -4639,6 +4642,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_generic_pnp" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"2\",\"c\":\"1\",\"e\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Simulation_SPICE:VDC")
@@ -5066,6 +5072,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ac_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"0\",\"amplitude\":\"2\",\"frequency\":\"1000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -5452,6 +5461,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_generic_nmos" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"2\",\"d\":\"1\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R_Small")
@@ -5918,6 +5930,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:audio_pwm_driver" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"frequency\":\"317000\",\"dead_time\":\"5.0000000000000004e-08\",\"high\":\"12\",\"low\":\"0\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:C_Small")
@@ -6088,6 +6103,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_generic_npn" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"2\",\"c\":\"1\",\"e\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Simulation_SPICE:VDC")
@@ -6890,6 +6908,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_generic_npn" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"2\",\"c\":\"1\",\"e\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -7126,6 +7147,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_generic_nmos" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"2\",\"d\":\"1\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R_Small")

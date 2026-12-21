@@ -715,6 +715,110 @@ BOOST_FIXTURE_TEST_CASE( ProgrammableCooperativeAvrYieldsBeforeReadingInputs, PR
     BOOST_CHECK(PinDrive(runtime,"PB5")==PROGRAMMABLE_DRIVE::LOW);
 }
 
+BOOST_AUTO_TEST_CASE(ProgrammableIdleGrantRequiresEveryPeerAndUnchangedElectricalInputs)
+{
+    PROGRAMMABLE_DEVICE_CONFIG first;first.id="U1";first.device="idle-test";
+    first.pins={"IN","OUT"};first.autonomousWindowSeconds=.001;
+    first.source=R"JS(globalThis.createDevice=config=>{
+      let now=0,idle=0,normal=0;const wake=.0001;
+      return {nextEventTime:()=>now+config.quantumSeconds,idleUntil:()=>Math.max(now,wake),
+       prepareWindow:(time,inputs)=>{normal++;now=Math.min(time,now+config.quantumSeconds);return {time:now,events:[],needsInputs:true};},
+       prepareIdleWindow:(time,inputs)=>{idle++;now=time;return {time:now,events:[],needsInputs:true};},
+       presentation:()=>({idle,normal}),advanceTo:()=>[]};};)JS";
+    auto second=first;second.id="U2";
+    const std::vector<PROGRAMMABLE_PIN_INPUT> inputs={{"U1","IN",0},{"U2","IN",0}};
+    PROGRAMMABLE_RUNTIME runtime;runtime.Configure({first,second});
+    BOOST_CHECK_EQUAL(runtime.SafeIdleUntil(),.0001);
+    runtime.AdvanceTo(1e-6,inputs);
+    runtime.AdvanceTo(.0001,inputs,true);
+    BOOST_CHECK_CLOSE(runtime.Time(),.0001,1e-8);
+    for(const auto& [id,state]:runtime.Presentation())BOOST_CHECK_EQUAL(nlohmann::json::parse(state).at("idle"),1);
+    runtime.Reset();runtime.AdvanceTo(1e-6,inputs);
+    auto changed=inputs;changed[1].voltage=3.3;
+    runtime.AdvanceTo(.0001,changed,true);
+    BOOST_CHECK_CLOSE(runtime.Time(),2e-6,1e-8);
+    for(const auto& [id,state]:runtime.Presentation())BOOST_CHECK_EQUAL(nlohmann::json::parse(state).at("idle"),0);
+    second.quantumSeconds=.7e-6;runtime.Configure({first,second});runtime.AdvanceTo(1e-6,inputs);
+    BOOST_CHECK_CLOSE(runtime.Time(),.7e-6,1e-8);
+    runtime.AdvanceTo(.0001,inputs,true);
+    BOOST_CHECK_CLOSE(runtime.Time(),.0001,1e-8);
+    for(const auto& [id,state]:runtime.Presentation())BOOST_CHECK_EQUAL(nlohmann::json::parse(state).at("idle"),1);
+    // A context without this capability prevents granting the complete cohort.
+    second.source="globalThis.createDevice=()=>({nextEventTime:()=>Infinity,advanceTo:()=>[]});";
+    runtime.Configure({first,second});BOOST_CHECK_EQUAL(runtime.SafeIdleUntil(),runtime.Time());
+}
+BOOST_AUTO_TEST_CASE(ProgrammableDeferredIdlePeersPreserveInputEdgesWakeupsAndPresentation)
+{
+    PROGRAMMABLE_DEVICE_CONFIG active;active.id="A";active.device="active-peer";active.autonomousWindowSeconds=.001;active.quantumSeconds=1e-6;
+    active.source="globalThis.createDevice=()=>{let now=0;return {nextEventTime:()=>now+1e-6,prepareWindow:t=>{now=Math.min(t,now+1e-6);return {time:now,events:[],needsInputs:true};}};};";
+    auto quiet=active;quiet.id="B";quiet.device="sleeping-peer";quiet.pins={"IN","OUT"};
+    quiet.source=R"JS(globalThis.createDevice=()=>{let now=0,calls=0,level=0,awake=false;
+      function step(t,inputs){calls++;const events=[],next=inputs[0]?.voltage??0;
+        if(next!==level){events.push({pin:'OUT',drive:next?2:1,time:now});awake=true;level=next;}
+        if(!awake&&t>=10e-6){events.push({pin:'OUT',drive:2,time:10e-6});awake=true;}
+        now=t;return {time:t,events,needsInputs:true};}
+      return {prepareWindow:step,prepareIdleWindow:step,nextEventTime:()=>now+1e-6,idleUntil:()=>awake?now:10e-6,
+        presentation:()=>({calls,time:now,level})};};)JS";
+    PROGRAMMABLE_RUNTIME actual,reference;actual.Configure({active,quiet},1);reference.Configure({active,quiet},1);
+    auto advance=[&](unsigned i,bool high){
+        const double time=i*1e-6;std::vector<PROGRAMMABLE_PIN_INPUT> inputs={{"B","IN",high?3.3:0}};
+        std::vector<PROGRAMMABLE_PIN_STATE> a,b;
+        do{auto events=actual.AdvanceTo(time,inputs,false,true);a.insert(a.end(),events.begin(),events.end());}while(actual.Time()<time);
+        do{auto events=reference.AdvanceTo(time,inputs);b.insert(b.end(),events.begin(),events.end());}while(reference.Time()<time);
+        BOOST_REQUIRE_EQUAL(a.size(),b.size());for(std::size_t n=0;n<a.size();++n){
+            BOOST_CHECK_EQUAL(a[n].pin,b[n].pin);BOOST_CHECK(a[n].drive==b[n].drive);BOOST_CHECK_SMALL(a[n].time-b[n].time,1e-15);}
+        BOOST_CHECK_GT(actual.NextEventTime(),actual.Time());return a;
+    };
+    for(unsigned i=1;i<=5;++i)advance(i,false);
+    const auto a=nlohmann::json::parse(actual.Presentation().at("B")),b=nlohmann::json::parse(reference.Presentation().at("B"));
+    BOOST_CHECK_EQUAL(a.at("time").get<double>(),actual.Time());BOOST_CHECK_LT(a.at("calls").get<unsigned>(),b.at("calls").get<unsigned>());
+    advance(6,false);const auto edge=advance(7,true);BOOST_REQUIRE_EQUAL(edge.size(),1u);BOOST_CHECK_SMALL(edge[0].time-6e-6,1e-15);
+    actual.Reset();reference.Reset();unsigned edges=0;
+    for(unsigned i=1;i<=11;++i)for(const auto& event:advance(i,false)){++edges;BOOST_CHECK_SMALL(event.time-10e-6,1e-15);}
+    BOOST_CHECK_EQUAL(edges,1u);
+}
+
+BOOST_AUTO_TEST_CASE(ProgrammableHeldInputGrantStopsAtTheFirstPeerWakeup)
+{
+    PROGRAMMABLE_DEVICE_CONFIG active;
+    active.id="A";active.device="active-peer";active.pins={"IN","OUT"};
+    active.quantumSeconds=1e-6;active.autonomousWindowSeconds=.001;
+    active.source=R"JS(globalThis.createDevice=()=>{let now=0,held=0,regular=0,level=0;
+      function step(t,inputs){const next=inputs[0]?.voltage??0,events=[];
+        if(next!==level)events.push({pin:'OUT',drive:next?2:1,time:now});
+        level=next;now=t;return {time:now,events,needsInputs:true};}
+      return {nextEventTime:()=>now+1e-6,
+        prepareWindow:(t,i)=>{regular++;return step(Math.min(t,now+1e-6),i);},
+        prepareHeldWindow:(t,i)=>{held++;return step(t,i);},
+        presentation:()=>({held,regular})};};)JS";
+    auto quiet=active;quiet.id="B";quiet.device="quiet-peer";quiet.pins={"OUT"};
+    quiet.source=R"JS(globalThis.createDevice=()=>{let now=0,awake=false;
+      function step(t){const events=[];if(!awake&&t>=10e-6){awake=true;events.push({pin:'OUT',drive:2,time:10e-6});}
+        now=t;return {time:now,events,needsInputs:true};}
+      return {nextEventTime:()=>now+1e-6,prepareWindow:t=>step(Math.min(t,now+1e-6)),
+        prepareIdleWindow:step,idleUntil:()=>awake?now:10e-6};};)JS";
+    PROGRAMMABLE_RUNTIME runtime;runtime.Configure({active,quiet},1);
+    runtime.AdvanceTo(1e-6,{{"A","IN",0}});
+    const auto wake=runtime.AdvanceTo(20e-6,{{"A","IN",0}},false,true);
+    BOOST_CHECK_EQUAL(runtime.Time(),10e-6);
+    BOOST_REQUIRE_EQUAL(wake.size(),1u);BOOST_CHECK_EQUAL(wake[0].device,"B");
+    BOOST_CHECK_EQUAL(wake[0].time,10e-6);
+    auto state=nlohmann::json::parse(runtime.Presentation().at("A"));
+    BOOST_CHECK_EQUAL(state.at("held").get<unsigned>(),1u);
+    const auto feedback=runtime.AdvanceTo(11e-6,{{"A","IN",3.3}},false,true);
+    BOOST_REQUIRE_EQUAL(feedback.size(),1u);BOOST_CHECK_EQUAL(feedback[0].device,"A");
+    BOOST_CHECK_EQUAL(feedback[0].time,10e-6);
+    state=nlohmann::json::parse(runtime.Presentation().at("A"));
+    BOOST_CHECK_EQUAL(state.at("held").get<unsigned>(),1u);
+    auto other=active;other.id="C";
+    runtime.Configure({active,quiet,other},1);
+    const std::vector<PROGRAMMABLE_PIN_INPUT> inputs={{"A","IN",0},{"C","IN",0}};
+    runtime.AdvanceTo(1e-6,inputs);runtime.AdvanceTo(20e-6,inputs,false,true);
+    BOOST_CHECK_EQUAL(runtime.Time(),2e-6);
+    state=nlohmann::json::parse(runtime.Presentation().at("A"));
+    BOOST_CHECK_EQUAL(state.at("held").get<unsigned>(),0u);
+}
+
 BOOST_FIXTURE_TEST_CASE( ProgrammablePipelinePreservesEventsAndRefreshesInputsAtBarriers, PROGRAM_FILES )
 {
     for( const auto& firmware : { BlinkOutput(), TimerInterruptOutput(), PwmOutput(),
@@ -1693,6 +1797,7 @@ BOOST_FIXTURE_TEST_CASE( ProgrammableUnoSymbolUsesTheSameFirmwareWithItsOwnConne
     CIRCUIT_COMPONENT uno{ "A1", "MCU_Module:Arduino_UNO_R3", "Arduino_UNO_R3",
         { { "5", "vcc" }, { "6", "0" }, { "7", "0" }, { "29", "0" },
           { "3", "reset" }, { "30", "vcc" }, { "28", "led" } } };
+    uno.modelParameters["arduino_ide"]="0"; // Isolated connector-map test.
     uno.resources["firmware"] = { PathUtf8( Firmware( "uno", DigitalOutput( true ) ) ), "auto", 0 };
     uno = WithOpenPins( std::move( uno ) );
     auto circuit = BuildCircuitSnapshot( { Supply( "VCC", "vcc", "5" ),
@@ -2137,6 +2242,7 @@ BOOST_FIXTURE_TEST_CASE( ProgrammableRepeatedEditorBatchesKeepAnalogSourcesConve
         CIRCUIT_COMPONENT uno{ "A1", "MCU_Module:Arduino_UNO_R3", "Arduino_UNO_R3",
             { { "5", "vcc" }, { "6", "0" }, { "7", "0" }, { "29", "0" }, { "28", "out" } } };
         uno.resources["firmware"] = { PathUtf8( Firmware( "batch-output", DigitalOutput( true ) ) ), "ihex", 0 };
+        uno.modelParameters["arduino_ide"]="0"; // Synthetic scheduler, no external endpoints.
         uno.modelParameters["sample_period"] = quantum == 1e-6 ? "1u" : "100u";
         CIRCUIT_COMPONENT source{ "VIN", "Simulation_SPICE:VSIN", "VSIN",
             { { "1", "signal" }, { "2", "0" } } };

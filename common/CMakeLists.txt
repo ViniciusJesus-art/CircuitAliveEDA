@@ -314,6 +314,7 @@ set( KICOMMON_SRCS
     singleton.cpp
     pgm_base.cpp
     circuitalive/desktop_integration.cpp
+    circuitalive/examples.cpp
 
     ../scripting/python_scripting.cpp
 
@@ -456,6 +457,16 @@ if( APPLE )
 endif()
 
 target_compile_definitions( kicommon PRIVATE KICOMMON_DLL=1 )
+set_property( SOURCE circuitalive/examples.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+    CIRCUITALIVE_SOURCE_EXAMPLES="${PROJECT_SOURCE_DIR}/demos/simulation/New-Feature" )
+if( NOT KICAD_INSTALL_DEMOS )
+    # Keep the CircuitAlive examples available even without the other KiCad demos.
+    install( DIRECTORY ${PROJECT_SOURCE_DIR}/demos/simulation/New-Feature/
+        DESTINATION ${KICAD_DEMOS}/simulation/New-Feature
+        COMPONENT resources
+        PATTERN "*.kicad_prl" EXCLUDE PATTERN "*.lck" EXCLUDE PATTERN "*-backups" EXCLUDE
+        PATTERN "__pycache__" EXCLUDE PATTERN ".history" EXCLUDE )
+endif()
 
 # Feed the desktop application identifiers to the Wayland app_id logic in pgm_base.cpp
 # so the compositor matches windows to the installed desktop files (regular, Flatpak,

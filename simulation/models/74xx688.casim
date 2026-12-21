@@ -1,0 +1,633 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "74xx688",
+  "name": "74XX688 — shared Comparators",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "vcc",
+      "label": "VCC",
+      "role": "power",
+      "default_pin": "20"
+    },
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "10"
+    },
+    {
+      "id": "disable",
+      "label": "DISABLE",
+      "role": "input",
+      "default_pin": "1"
+    },
+    {
+      "id": "a0",
+      "label": "A0",
+      "role": "input",
+      "default_pin": "2"
+    },
+    {
+      "id": "b0",
+      "label": "B0",
+      "role": "input",
+      "default_pin": "3"
+    },
+    {
+      "id": "a1",
+      "label": "A1",
+      "role": "input",
+      "default_pin": "4"
+    },
+    {
+      "id": "b1",
+      "label": "B1",
+      "role": "input",
+      "default_pin": "5"
+    },
+    {
+      "id": "a2",
+      "label": "A2",
+      "role": "input",
+      "default_pin": "6"
+    },
+    {
+      "id": "b2",
+      "label": "B2",
+      "role": "input",
+      "default_pin": "7"
+    },
+    {
+      "id": "a3",
+      "label": "A3",
+      "role": "input",
+      "default_pin": "8"
+    },
+    {
+      "id": "b3",
+      "label": "B3",
+      "role": "input",
+      "default_pin": "9"
+    },
+    {
+      "id": "a4",
+      "label": "A4",
+      "role": "input",
+      "default_pin": "11"
+    },
+    {
+      "id": "b4",
+      "label": "B4",
+      "role": "input",
+      "default_pin": "12"
+    },
+    {
+      "id": "a5",
+      "label": "A5",
+      "role": "input",
+      "default_pin": "13"
+    },
+    {
+      "id": "b5",
+      "label": "B5",
+      "role": "input",
+      "default_pin": "14"
+    },
+    {
+      "id": "a6",
+      "label": "A6",
+      "role": "input",
+      "default_pin": "15"
+    },
+    {
+      "id": "b6",
+      "label": "B6",
+      "role": "input",
+      "default_pin": "16"
+    },
+    {
+      "id": "a7",
+      "label": "A7",
+      "role": "input",
+      "default_pin": "17"
+    },
+    {
+      "id": "b7",
+      "label": "B7",
+      "role": "input",
+      "default_pin": "18"
+    },
+    {
+      "id": "neq",
+      "label": "NEQ",
+      "role": "output",
+      "default_pin": "19"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "vil",
+      "label": "Low input threshold / reference voltage",
+      "default": ".16",
+      "unit": "",
+      "min": 0,
+      "max": 0.49
+    },
+    {
+      "id": "vih",
+      "label": "High input threshold / reference voltage",
+      "default": ".4",
+      "unit": "",
+      "min": 0.1,
+      "max": 1
+    },
+    {
+      "id": "vmin",
+      "label": "Vmin",
+      "default": "4.5",
+      "unit": "V",
+      "min": 0.1,
+      "max": 20
+    },
+    {
+      "id": "vmax",
+      "label": "Vmax",
+      "default": "5.5",
+      "unit": "V",
+      "min": 0.1,
+      "max": 20
+    },
+    {
+      "id": "rise_delay",
+      "label": "Rise delay",
+      "default": "12n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "fall_delay",
+      "label": "Fall delay",
+      "default": "12n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "transition",
+      "label": "Transition",
+      "default": "3n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "rout",
+      "label": "Rout",
+      "default": "45",
+      "unit": "Ohm",
+      "min": 0.01,
+      "max": 1000000000.0
+    },
+    {
+      "id": "cin",
+      "label": "Cin",
+      "default": "3.5p",
+      "unit": "F",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "iq",
+      "label": "Iq",
+      "default": "8u",
+      "unit": "A",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "high_drop",
+      "label": "High drop",
+      "unit": "V",
+      "default": "0",
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "low_drop",
+      "label": "Low drop",
+      "unit": "V",
+      "default": "0",
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "vref",
+      "label": "Absolute input threshold reference",
+      "default": "5",
+      "unit": "V",
+      "min": 0.1,
+      "max": 20
+    }
+  ],
+  "matches": {
+    "library_ids": [
+      "74xx:74HCT688",
+      "74xx:74LS688",
+      "74xx_IEEE:74LS688"
+    ],
+    "symbol_names": [
+      "74HCT688",
+      "74LS688"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "behavioral": {
+    "version": 1,
+    "supply": {
+      "vcc": "vcc",
+      "gnd": "gnd"
+    },
+    "blocks": [
+      {
+        "type": "xnor",
+        "inputs": [
+          "a0",
+          "b0"
+        ],
+        "out": "eq0"
+      },
+      {
+        "type": "xnor",
+        "inputs": [
+          "a1",
+          "b1"
+        ],
+        "out": "eq1"
+      },
+      {
+        "type": "xnor",
+        "inputs": [
+          "a2",
+          "b2"
+        ],
+        "out": "eq2"
+      },
+      {
+        "type": "xnor",
+        "inputs": [
+          "a3",
+          "b3"
+        ],
+        "out": "eq3"
+      },
+      {
+        "type": "xnor",
+        "inputs": [
+          "a4",
+          "b4"
+        ],
+        "out": "eq4"
+      },
+      {
+        "type": "xnor",
+        "inputs": [
+          "a5",
+          "b5"
+        ],
+        "out": "eq5"
+      },
+      {
+        "type": "xnor",
+        "inputs": [
+          "a6",
+          "b6"
+        ],
+        "out": "eq6"
+      },
+      {
+        "type": "xnor",
+        "inputs": [
+          "a7",
+          "b7"
+        ],
+        "out": "eq7"
+      },
+      {
+        "type": "nand",
+        "inputs": [
+          "!disable",
+          "eq0",
+          "eq1",
+          "eq2",
+          "eq3",
+          "eq4",
+          "eq5",
+          "eq6",
+          "eq7"
+        ],
+        "out": "result"
+      }
+    ],
+    "outputs": {
+      "neq": {
+        "signal": "result"
+      }
+    },
+    "electrical": {
+      "threshold_reference": "vref"
+    }
+  },
+  "sources": [
+    "https://www.ti.com/lit/ds/symlink/cd74hct688.pdf",
+    "https://www.ti.com/lit/ds/symlink/sn74ls688.pdf"
+  ],
+  "category": "Digital/Comparators",
+  "family": "74XX688",
+  "nominal_temperature_c": 25,
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ],
+  "measurement_ports": {
+    "positive": "vcc",
+    "negative": "gnd"
+  },
+  "aliases": [
+    "74hct688",
+    "74ls688"
+  ],
+  "symbol_variants": {
+    "builtin:74hct688": {
+      "description": "Nominal mixed-signal combinational logic; see docs/circuitalive/COMBINATIONAL_LOGIC_MODELS.md.",
+      "family": "74HCT",
+      "measurement_ports": {
+        "positive": "vcc",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own event-driven circuit; no manufacturer SPICE source copied. Pin mappings and Boolean functions follow the referenced datasheet.",
+        "Nominal 25 C approximation near 5 V. Propagation delay is per internal logic block, not a characterized package timing matrix. Different logic paths may have different total delays.",
+        "Finite output resistance, input capacitance and fixed package quiescent current are represented. Output load affects voltage and settling.",
+        "No DC input current/fan-out calibration, input clamps, back-powering, switching power, thermal effects or destructive failure. Output resistance does not implement a current limiter.",
+        "Undriven inputs convert to X; outputs release outside the recommended supply window. Undefined logic states are weak analog midpoints, not a transistor-level metastability model.",
+        "TTL input levels are absolute 0.8 V / 2 V relative to local GND; the 5 V reference does not scale with supply.",
+        "Pin 19 is LOW only when both words match and pin 1 is LOW. Disabling forces HIGH; the result is a totem-pole output, not open collector or tri-state."
+      ],
+      "name": "74HCT688 8-bit equality comparator with active-low enable and result",
+      "sources": [
+        "https://www.ti.com/lit/ds/symlink/cd74hct688.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "vcc": "VCC",
+        "gnd": "GND",
+        "disable": "DISABLE",
+        "a0": "A0",
+        "b0": "B0",
+        "a1": "A1",
+        "b1": "B1",
+        "a2": "A2",
+        "b2": "B2",
+        "a3": "A3",
+        "b3": "B3",
+        "a4": "A4",
+        "b4": "B4",
+        "a5": "A5",
+        "b5": "B5",
+        "a6": "A6",
+        "b6": "B6",
+        "a7": "A7",
+        "b7": "B7",
+        "neq": "NEQ"
+      },
+      "parameter_defaults": {
+        "vil": ".16",
+        "vih": ".4",
+        "vmin": "4.5",
+        "vmax": "5.5",
+        "rise_delay": "12n",
+        "fall_delay": "12n",
+        "transition": "3n",
+        "rout": "45",
+        "cin": "3.5p",
+        "iq": "8u",
+        "high_drop": "0",
+        "low_drop": "0",
+        "vref": "5"
+      },
+      "parameter_labels": {
+        "vil": "Low input threshold / reference voltage",
+        "vih": "High input threshold / reference voltage",
+        "vmin": "Vmin",
+        "vmax": "Vmax",
+        "rise_delay": "Rise delay",
+        "fall_delay": "Fall delay",
+        "transition": "Transition",
+        "rout": "Rout",
+        "cin": "Cin",
+        "iq": "Iq",
+        "high_drop": "High drop",
+        "low_drop": "Low drop",
+        "vref": "Absolute input threshold reference"
+      },
+      "parameter_limits": {
+        "vil": {
+          "min": 0,
+          "max": 0.49
+        },
+        "vih": {
+          "min": 0.1,
+          "max": 1
+        },
+        "vmin": {
+          "min": 0.1,
+          "max": 20
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 20
+        },
+        "rise_delay": {
+          "min": 1e-12,
+          "max": 1
+        },
+        "fall_delay": {
+          "min": 1e-12,
+          "max": 1
+        },
+        "transition": {
+          "min": 1e-12,
+          "max": 1
+        },
+        "rout": {
+          "min": 0.01,
+          "max": 1000000000.0
+        },
+        "cin": {
+          "min": 0,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "high_drop": {
+          "min": 0,
+          "max": 5
+        },
+        "low_drop": {
+          "min": 0,
+          "max": 5
+        },
+        "vref": {
+          "min": 0.1,
+          "max": 20
+        }
+      }
+    },
+    "74xx:74HCT688": {
+      "inherits": "builtin:74hct688"
+    },
+    "builtin:74ls688": {
+      "description": "Nominal mixed-signal combinational logic; see docs/circuitalive/COMBINATIONAL_LOGIC_MODELS.md.",
+      "family": "74LS",
+      "measurement_ports": {
+        "positive": "vcc",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own event-driven circuit; no manufacturer SPICE source copied. Pin mappings and Boolean functions follow the referenced datasheet.",
+        "Nominal 25 C approximation near 5 V. Propagation delay is per internal logic block, not a characterized package timing matrix. Different logic paths may have different total delays.",
+        "Finite output resistance, input capacitance and fixed package quiescent current are represented. Output load affects voltage and settling.",
+        "No DC input current/fan-out calibration, input clamps, back-powering, switching power, thermal effects or destructive failure. Output resistance does not implement a current limiter.",
+        "Undriven inputs convert to X; outputs release outside the recommended supply window. Undefined logic states are weak analog midpoints, not a transistor-level metastability model.",
+        "TTL input levels are absolute 0.8 V / 2 V relative to local GND; the 5 V reference does not scale with supply.",
+        "Pin 19 is LOW only when both words match and pin 1 is LOW. Disabling forces HIGH; the result is a totem-pole output, not open collector or tri-state.",
+        "The small P/Q input hysteresis of LS688 is omitted; data uses ordinary 0/X/1 conversion at absolute TTL thresholds.",
+        "The installed 74xx_IEEE:74LS688 symbol labels pin 1 as /G1 but incorrectly types it as an output. This model treats physical pin 1 as the active-low enable input, as specified in the datasheet; library ERC metadata is not modified."
+      ],
+      "name": "74LS688 8-bit equality comparator with active-low enable and result",
+      "sources": [
+        "https://www.ti.com/lit/ds/symlink/sn74ls688.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "vcc": "VCC",
+        "gnd": "GND",
+        "disable": "DISABLE",
+        "a0": "A0",
+        "b0": "B0",
+        "a1": "A1",
+        "b1": "B1",
+        "a2": "A2",
+        "b2": "B2",
+        "a3": "A3",
+        "b3": "B3",
+        "a4": "A4",
+        "b4": "B4",
+        "a5": "A5",
+        "b5": "B5",
+        "a6": "A6",
+        "b6": "B6",
+        "a7": "A7",
+        "b7": "B7",
+        "neq": "NEQ"
+      },
+      "parameter_defaults": {
+        "vil": ".16",
+        "vih": ".4",
+        "vmin": "4.75",
+        "vmax": "5.25",
+        "rise_delay": "10n",
+        "fall_delay": "10n",
+        "transition": "2n",
+        "rout": "25",
+        "cin": "3.5p",
+        "iq": "14m",
+        "high_drop": "1.6",
+        "low_drop": ".2",
+        "vref": "5"
+      },
+      "parameter_labels": {
+        "vil": "Low input threshold / reference voltage",
+        "vih": "High input threshold / reference voltage",
+        "vmin": "Vmin",
+        "vmax": "Vmax",
+        "rise_delay": "Rise delay",
+        "fall_delay": "Fall delay",
+        "transition": "Transition",
+        "rout": "Rout",
+        "cin": "Cin",
+        "iq": "Iq",
+        "high_drop": "High drop",
+        "low_drop": "Low drop",
+        "vref": "Absolute input threshold reference"
+      },
+      "parameter_limits": {
+        "vil": {
+          "min": 0,
+          "max": 0.49
+        },
+        "vih": {
+          "min": 0.1,
+          "max": 1
+        },
+        "vmin": {
+          "min": 0.1,
+          "max": 20
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 20
+        },
+        "rise_delay": {
+          "min": 1e-12,
+          "max": 1
+        },
+        "fall_delay": {
+          "min": 1e-12,
+          "max": 1
+        },
+        "transition": {
+          "min": 1e-12,
+          "max": 1
+        },
+        "rout": {
+          "min": 0.01,
+          "max": 1000000000.0
+        },
+        "cin": {
+          "min": 0,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "high_drop": {
+          "min": 0,
+          "max": 5
+        },
+        "low_drop": {
+          "min": 0,
+          "max": 5
+        },
+        "vref": {
+          "min": 0.1,
+          "max": 20
+        }
+      }
+    },
+    "74xx:74LS688": {
+      "inherits": "builtin:74ls688"
+    },
+    "74xx_IEEE:74LS688": {
+      "inherits": "builtin:74ls688"
+    }
+  }
+}

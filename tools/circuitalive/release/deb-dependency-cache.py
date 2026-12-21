@@ -11,6 +11,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[3]
 MANIFEST = '.circuitalive-dependency-cache.json'
 LICENSES = ('share/licenses/ngspice47/COPYING', 'share/licenses/ngspice47/AUTHORS',
+            'share/licenses/ngspice47/sharedspice-callback-vectors.patch',
             'share/licenses/nng190/LICENSE.txt')
 REQUIRED = ('lib/libnng.so', 'lib/libngspice.so',
             'include/nng/nng.h', 'include/ngspice/sharedspice.h',
@@ -26,6 +27,7 @@ def profile(root=ROOT, run=subprocess.check_output):
     for name in ('linux-toolchain.json', 'build-deb.sh', 'deb-dependency-cache.py'):
         digest.update(name.encode() + b'\0')
         digest.update((root / 'tools/circuitalive/release' / name).read_bytes())
+    digest.update((root/'thirdparty/ngspice-xspice/sharedspice-callback-vectors.patch').read_bytes())
     digest.update(platform.machine().encode())
     # Include installed development headers, runtime libraries, compiler and build
     # tools, rather than assuming every ubuntu-24.04 runner image has the same ABI.

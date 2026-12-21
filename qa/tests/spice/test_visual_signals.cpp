@@ -390,6 +390,30 @@ BOOST_AUTO_TEST_CASE( PlaybackBatchSizeAdaptsToSlowSolverWithoutChangingPlayback
     BOOST_CHECK_CLOSE( NextPlaybackAdvance( .000008, .004, .008, .0064 ), .000008, 1e-8 );
 }
 
+BOOST_AUTO_TEST_CASE(PlaybackWithTwoCooperativeDevicesIsNotLimitedByTheInputQuantum)
+{
+    CIRCUIT_SNAPSHOT circuit;
+    circuit.netlist="Adaptive playback batch\nV1 n 0 3.3\nR1 n 0 1000\n.end\n";
+    circuit.config.signals={"v(n)"};circuit.config.step=circuit.config.maxStep=.0001;
+    circuit.config.horizon=10;circuit.config.historyCapacity=128;
+    PROGRAMMABLE_DEVICE_CONFIG device;device.id="U1";device.device="playback-timing";
+    device.quantumSeconds=.5e-6;device.autonomousWindowSeconds=.001;device.pins={"IN"};
+    device.bindings.push_back({"IN","v(n)"});
+    device.source="globalThis.createDevice=()=>{let now=0;return {nextEventTime:()=>now+1e-6,advanceTo:()=>[],prepareWindow:t=>{now=t;return {time:t,events:[],needsInputs:true};}};};";
+    circuit.config.programmableDevices.push_back(device);device.id="U2";circuit.config.programmableDevices.push_back(device);
+    SESSION_RUNNER runner(CIRCUITALIVE_TEST_WORKER);
+    SIMULATION_PREFERENCES preferences;preferences.refreshRateHz=50;runner.Start(circuit);runner.SetPreferences(preferences);
+    const auto initial=AwaitVisual(runner,[](const auto& view){return view.preferences.refreshRateHz==50&&view.sample.latest.time>=.005;});
+    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    const auto current=runner.View();BOOST_REQUIRE_MESSAGE(current.state!=EDITOR_SESSION_STATE::FAILED,current.error);
+    // A fixed 128 us request cap advances only 1.6 ms in this interval. Leave
+    // a broad scheduling margin: the accelerated stub should advance >100 ms.
+    BOOST_CHECK_GT(current.sample.latest.time-initial.sample.latest.time,.1);
+    runner.Pause();const auto paused=AwaitVisual(runner,[](const auto& view){return view.state==EDITOR_SESSION_STATE::PAUSED;});
+    std::this_thread::sleep_for(std::chrono::milliseconds(30));
+    BOOST_CHECK_EQUAL(runner.View().sample.latest.time,paused.sample.latest.time);
+}
+
 BOOST_AUTO_TEST_CASE( VisualPreferencesNormalizeInvalidValuesBeforeUse )
 {
     SIMULATION_PREFERENCES preferences;

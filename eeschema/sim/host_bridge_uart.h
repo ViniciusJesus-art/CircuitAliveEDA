@@ -1,22 +1,29 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #pragma once
 #include "host_bridge.h"
+#include "host_at_modem.h"
 #include "programmable_device.h"
+#include "arduino_programmer.h"
 #include <array>
 #include <deque>
 #include <limits>
 
 namespace CIRCUITALIVE
 {
-/** Electrical UART codec only. Serial devices, sockets, retries and queues belong
+class PROGRAMMABLE_PIPELINE;
+/** Electrical UART codec and generic USB transaction routing. OS devices, sockets, retries and queues belong
  * to HOST_BRIDGE, so another peripheral can reuse them without a UART model.
  */
 class HOST_INTERFACE_RUNTIME
 {
 public:
     void RegisterBackend(const std::string& name,HOST_BRIDGE::FACTORY factory){m_bridge.RegisterBackend(name,std::move(factory));}
-    void Configure( const std::vector<PROGRAMMABLE_DEVICE_CONFIG>&, const std::vector<std::string>& );
+    void Configure( const std::vector<PROGRAMMABLE_DEVICE_CONFIG>&, const std::vector<std::string>&,
+                    const std::vector<std::string>& aAccessGrants = {} );
     void Reset();
+    void ExchangeUSB(PROGRAMMABLE_PIPELINE&,double);
+    void ExchangeNetwork(PROGRAMMABLE_PIPELINE&,double);
+    void ExchangeProgramming(PROGRAMMABLE_PIPELINE&,double);
     std::vector<PROGRAMMABLE_PIN_STATE> Observe( double, const std::vector<double>& );
     double Deadline() const;
     void Pause( bool value ) { m_bridge.Pause(value); }
@@ -29,8 +36,11 @@ private:
         std::string framing="stream";
         std::vector<std::uint8_t> packet;
         bool escaped=false,discard=false;
-        std::array<std::size_t,4> inputs; // VCC,GND,RX,CTS. TX/RTS are outputs.
+        std::array<std::size_t,7> inputs; // VCC,GND,RX,CTS,POWER,ENABLE,RESET.
         double minimum=1.8,maximum=5.5,txNext=NEVER,rxNext=NEVER;
+        double powerMinimum=1.8,powerMaximum=5.5;
+        bool hasRts=false,hasPower=false,hasEnable=false,hasReset=false;
+        std::unique_ptr<HOST_AT_MODEM> modem;
         bool previous=true,receiving=false,powered=false;
         unsigned rxValue=0,rxIndex=0,rxParity=0;
         int txDrive=-1,rtsDrive=-1;
@@ -38,6 +48,33 @@ private:
         std::size_t txIndex=0;
         std::deque<std::uint8_t> incoming;
     };
+    struct USB
+    {
+        std::string id,firmware;
+        std::deque<std::vector<std::uint8_t>> responses;
+    };
+    std::vector<USB> m_usb;
+    double m_usbPoll=0;
+    struct NETWORK
+    {
+        std::string id,firmware;
+        unsigned phyAddress=0;
+        std::map<std::string,std::string> pins;
+        std::size_t vcc=0,gnd=0;
+        bool powered=false;
+        std::deque<std::vector<std::uint8_t>> outgoing;
+    };
+    std::vector<NETWORK> m_network;
+    struct ARDUINO
+    {
+        std::string id,target,firmwarePath;
+        std::uint32_t generation=0;
+        std::unique_ptr<ARDUINO_PROGRAMMER> programmer;
+        std::deque<std::vector<std::uint8_t>> replies;
+    };
+    std::vector<ARDUINO> m_arduinos;
+    double m_programmingPoll=0;
+    double m_networkPoll=0;
     HOST_BRIDGE m_bridge;
     std::vector<UART> m_uarts;
     bool m_enabled=false,m_activated=false;

@@ -1,0 +1,7 @@
+name=CircuitAlive virtual Arduino boards
+version=0.1.0
+# Compilation recipes and libraries come from arduino:avr; no duplicate core.
+# This local development platform uses Arduino's recipe discovery syntax.
+pluggable_discovery.circuitalive.pattern="{runtime.platform.path}/tools/circuitalive-arduino-discovery"
+pluggable_monitor.pattern.serial="{runtime.platform.path}/tools/circuitalive-arduino-discovery" --monitor
+tools.circuitalive.upload.pattern="{runtime.platform.path}/tools/circuitalive-arduino-discovery" --upload "{upload.port.address}" "{runtime.tools.avrdude.path}/bin/avrdude" "{runtime.tools.avrdude.path}/etc/avrdude.conf" "{build.path}/{build.project_name}.hex"

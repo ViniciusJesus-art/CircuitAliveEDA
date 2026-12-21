@@ -3,7 +3,7 @@
   "backend": "ngspice+runtime",
   "id": "mcu_stm32f427zgtx",
   "name": "STM32F427ZGTx firmware (experimental)",
-  "description": "Experimental STM32 functional firmware model: Thumb/Thumb-2, RCC/GPIO/NVIC/EXTI, timers/PWM/capture, USART, SPI/I2C, ADC/DMA, Flash, CRC, RTC and watchdogs. F427 adds FP32/DSP instructions and DAC outputs. Accepts ARM ELF, HEX and BIN. Coverage varies by mode; USB/CAN and other advanced blocks remain unsupported. CPU timing, clocks and analog peripherals are functional approximations. See STM32_SIMULATION.md.",
+  "description": "Experimental STM32 functional firmware model: Thumb/Thumb-2, RCC/GPIO/NVIC/EXTI, timers/PWM/capture, USART, SPI/I2C, ADC/DMA, Flash, CRC, RTC and watchdogs. F427 adds FP32/DSP instructions and DAC outputs. Accepts ARM ELF, HEX and BIN. Coverage varies by mode; USB FS device transactions connect to Host Bridge USB/IP. F427 Ethernet RMII MAC/DMA connects firmware TCP/IP through Host Bridge NAT/TAP. CAN and other advanced blocks remain unsupported. CPU timing, clocks and analog peripherals are functional approximations. See STM32_SIMULATION.md.",
   "license": "GPL-3.0-or-later",
   "category": "Microcontrollers",
   "family": "STM32",
@@ -941,6 +941,8 @@
       "../runtime/stm32-analog-dma.js",
       "../runtime/stm32-timers.js",
       "../runtime/stm32-system.js",
+      "../runtime/stm32-usb.js",
+      "../runtime/stm32-ethernet.js",
       "../runtime/stm32.js"
     ],
     "clock_parameter": "clock_hz",
@@ -1560,7 +1562,45 @@
         "port": "vdda",
         "drive": false
       }
-    ]
+    ],
+    "options": {
+      "usb": {
+        "dp": "PA12",
+        "dm": "PA11"
+      },
+      "ethernet": {
+        "refclk": [
+          "PA1"
+        ],
+        "mdio": [
+          "PA2"
+        ],
+        "mdc": [
+          "PC1"
+        ],
+        "crsdv": [
+          "PA7"
+        ],
+        "rxd0": [
+          "PC4"
+        ],
+        "rxd1": [
+          "PC5"
+        ],
+        "txen": [
+          "PB11",
+          "PG11"
+        ],
+        "txd0": [
+          "PB12",
+          "PG13"
+        ],
+        "txd1": [
+          "PB13",
+          "PG14"
+        ]
+      }
+    }
   },
   "spice": {
     "instance": [

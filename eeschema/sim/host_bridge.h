@@ -18,7 +18,10 @@ struct HOST_CONNECTION_CONFIG
     std::string parity = "none", flow = "none";
     double stopBits = 1;
     bool reconnect = true;
+    bool autoOpen = true;
     std::size_t queueBytes = 65536;
+    // Effective model options are part of the consent scope, never a permission.
+    std::string contextJson = "{}";
 };
 struct HOST_CONNECTION_STATUS
 {
@@ -44,6 +47,11 @@ public:
     virtual std::optional<std::size_t> Write( const std::uint8_t*, std::size_t ) = 0;
     virtual std::string State() const = 0;
     virtual std::string Endpoint() const = 0;
+    virtual std::string LastError() const { return {}; }
+    /// Called on the I/O thread. Protocol timers use confirmed simulation time.
+    virtual void Synchronize( double ) {}
+    virtual std::optional<unsigned> SerialBaud() const { return {}; }
+    virtual void Pause( bool ) {}
 };
 
 /** One service per solver domain, independent of component/register models.
@@ -60,12 +68,18 @@ public:
     HOST_BRIDGE( const HOST_BRIDGE& ) = delete;
     HOST_BRIDGE& operator=( const HOST_BRIDGE& ) = delete;
     void RegisterBackend( const std::string&, FACTORY );
-    void Configure( const std::vector<HOST_CONNECTION_CONFIG>& );
+    /// Grants come from the trusted host after consent, never from a model file.
+    /// Reconfiguration revokes all previous grants. Empty grants deny all I/O.
+    void Configure( const std::vector<HOST_CONNECTION_CONFIG>&,
+                    const std::vector<std::string>& aAccessGrants = {} );
+    static std::string AccessKey( const HOST_CONNECTION_CONFIG& );
     /// Open resources only when the first accepted simulation point is reached.
     void Activate();
+    /// Open/close a previously approved, fixed endpoint on the I/O thread.
+    void SetEnabled( const std::string&, bool );
     void Stop();
     bool Send( const std::string&, std::vector<std::uint8_t> );
-    bool TransmitReady( const std::string& ) const;
+    bool TransmitReady( const std::string&, std::size_t aRequired = 1 ) const;
     std::vector<std::uint8_t> Receive( const std::string&, std::size_t aMaximum = 4096 );
     std::optional<std::vector<std::uint8_t>> ReceivePacket( const std::string& );
     void FramingError( const std::string& );

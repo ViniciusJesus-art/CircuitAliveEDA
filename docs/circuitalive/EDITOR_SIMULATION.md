@@ -171,7 +171,10 @@ controle recebe cópias e executa as chamadas bloqueantes do worker isolado.
 O timer apresenta snapshots na frequência configurada nas preferências. O controle
 inclui o trabalho do solver no orçamento de cada quadro: um lote atrasado publica
 seus resultados e prossegue sem acrescentar outra espera completa nem acumular
-quadros para recuperar atraso. Lotes analógicos se adaptam ao custo medido; lotes
+quadros para recuperar atraso. A primeira amostra elétrica já mede o custo para dimensionar o primeiro lote de
+Play. Essa estimativa é preservada ao retomar, mudar a velocidade ou as
+preferências, evitando pedidos grandes que excedem o timeout em circuitos como
+o Class-D. Lotes analógicos se adaptam ao custo medido; lotes
 de MCU conservam a janela cooperativa para evitar repetir o custo de pausa/retomada
 em pedidos muito pequenos. O passo elétrico máximo e a velocidade solicitada
 continuam respeitados. Circuitos lentos podem avançar abaixo do tempo real; a

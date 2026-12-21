@@ -61,7 +61,13 @@ The editor can also run compiler-certified independent analog domains in separat
 persistent solver processes. Shared grounded ideal DC sources are replicated and
 their observed currents are added; coupled components stay together. Every domain
 must reach the editor's common barrier before a snapshot is published. This does
-not change the JavaScript backend contract. The process IPC protocol is version 6
+not change the JavaScript backend contract. Compiler-recorded component time-step
+limits stay with their own domain, while the user's global limit remains in
+force. Uncertified decks and later global overrides retain their original limit.
+All audio channels stay together in one domain to preserve integration, mixing
+and clipping. Memoryless pulse networks retain both ramp endpoints and all native
+deadlines; constant plateaus do not require repeated identical grid samples.
+The process IPC protocol is version 9
 and requires the application and solver worker to be updated together. See
 `docs/circuitalive/SIMULATION_PARALLELISM.md` for decomposition and history semantics.
 
@@ -196,6 +202,14 @@ duration (normally up to four cycles; EEPROM instructions can stall longer).
 Output events beyond a deadline are retained until the following window. This
 is a sampled co-simulation with finite input latency. Choose a shorter sampling interval
 for fast external edges; GUI update frequency never sets CPU timing.
+The AVR backend also implements the solver's `prepareHeldWindow` contract:
+for a single active CPU in a stateless circuit, inputs may remain stable until
+the next independent peripheral/Host deadline. GPIO output changes yield before
+their electrical feedback is read. UART sample/transmit deadlines and CPU cycles
+are preserved. This avoids microsecond interpreter calls in Arduino serial
+polling loops. Other topologies retain conservative input sampling.
+The optional Uno R3 IDE bridge stages flash uploads at accepted frontiers;
+see [Arduino IDE integration](../arduino/README.md) for its protocol and scope.
 The editor targets wall-clock time at 1× and schedules against an absolute clock,
 including computation and publication in each frame's budget. Supported immutable
 behavioral sources use a compiled expression graph and analytic derivatives;
@@ -209,7 +223,7 @@ The editor processes Pause/Stop between bounded batches.
 
 Load these modules in order: `mcu-serial.js`, `cortex-m.js`, `stm32-devices.js`,
 `stm32-serial.js`, `stm32-analog-dma.js`, `stm32-timers.js`, `stm32-system.js`,
-`stm32.js`. They use the same per-instance runtime/electrical contract as AVR,
+`stm32-usb.js`, `stm32-ethernet.js`, `stm32.js`. They use the same per-instance runtime/electrical contract as AVR,
 with separate ARM instruction execution and F1/F4 register maps. Exact initial
 targets are F103C8/CB/R8/RB and F427VG/VI/ZG/ZI. The loader accepts ARM ELF32,
 absolute HEX and BIN at the descriptor's `firmware_base`.
@@ -217,12 +231,41 @@ absolute HEX and BIN at the descriptor's `firmware_base`.
 Coverage includes RCC/GPIO/AF, NVIC/EXTI/SysTick, timers/PWM/capture, asynchronous
 USART with RTS/CTS, SPI, 7-bit I2C, ADC/DMA, Flash program/erase, CRC, RTC and watchdogs.
 F427 also provides FP32/DSP instructions, backup SRAM and two DAC outputs. Coverage varies by mode;
-USB/CAN/Ethernet and other advanced blocks remain absent. `clockHz` is the HSE
+USB FS device transactions connect the F103 PMA and F427 OTG_FS controllers to Host Bridge USB/IP. F427 RMII Ethernet MAC/DMA connects firmware-owned lwIP/IP to Host Bridge NAT/TAP (see STM32_ETHERNET.md). CAN and other advanced blocks remain absent. `clockHz` is the HSE
 oscillator; firmware configures system/APB clocks. Instruction costs, clock startup
-and analog peripherals are functional approximations, without native ARM acceleration.
+and analog peripherals are functional approximations. A bounded native Thumb
+interpreter accelerates supported register and local-memory instructions; MMIO,
+IT, FP32, DSP and other unhandled instructions retain the JavaScript implementation.
+Repeated loops may skip identical iterations only when the complete register/flag
+state and memory write generation match, through the next hardware deadline.
+`options.nativeCPU=false` retains the original instruction interpreter.
+After an actual USART/SPI status read, the native helper may repeat that idempotent
+read from a bounded, read-only snapshot until the next hardware/input deadline.
+Any peripheral read/write, input dispatch, reset or peripheral advancement
+invalidates the snapshot. It cannot cache data/FIFO reads or MMIO writes.
+
+Peripheral counters advance at scheduled events and MMIO accesses. CPU time is
+derived from an integer cycle count within each clock epoch. Immutable input
+snapshots reuse unchanged pads; changes to routing, supply or input peripherals
+invalidate the corresponding caches. Cooperative windows stop at electrical
+input barriers and published edges. For compiler-proven static circuits, a whole
+cohort of sleeping CPUs may share an unchanged input interval until the earliest
+wake-up, pending edge or native peripheral deadline. Host connections and timed
+sources exclude that optimization. Quiet contexts can defer interpreter work to
+the confirmed frontier. If exactly one CPU remains active, `prepareHeldWindow`
+may reuse its inputs through the first quiet peer's wake-up; output edges still
+yield for electrical feedback. Stateful circuits, changing independent sources
+and multiple active peers retain ordinary input barriers. Presentation and
+transaction exchange flush any deferred interval before reading device state.
+The configured input quantum still limits ADC, RX, EXTI and external-clock
+sampling whenever the coordinator cannot prove that inputs remain held.
+Compiler-certified UART connections to Host Bridge can instead use its explicit
+poll/frame deadlines. This requires fixed power/control references and a purely
+resistive interface network. Capacitors, independent drivers and unknown models
+retain ordinary sampling; the permission plan is unchanged.
 
 Weak pull-downs use drive 4 and 30 kOhm to GND. Analog outputs use drive 5 with
-`level`. IPC version 6 and native pin backend version 2 require the application,
+`level`. IPC version 9 and native pin backend version 2 require the application,
 worker and ngspice module to be deployed together. See the
 [STM32 coverage matrix](../../docs/circuitalive/STM32_SIMULATION.md) and
 `CircuitAliveSTM32.capabilities` for implemented modes, limitations and extension rules.
@@ -234,13 +277,22 @@ central C++ Host Bridge, independently of the MCU implementation. JavaScript
 models retain their isolated execution contract and receive no OS APIs. Linux PTYs,
 existing serial/COM ports, TCP/UDP and Linux TUN/TAP are backend transports. Queues
 are bounded, external I/O is asynchronous, and only accepted electrical points
-consume input. Pause keeps endpoints open; Stop releases resources. New host models
-are simulation-only and embedded symbols are excluded from BOM/PCB/placement files.
+consume input. Play requires explicit authorization of every requested endpoint;
+Pause keeps endpoints open, and Stop releases resources and revokes authorization.
+The Host Interfaces category contains simulation-only symbols excluded from
+BOM/PCB/placement files. Interface modules share the same infrastructure while
+retaining physical pins, footprints and normal manufacturing output.
 
 The Host Interfaces instrument tab inserts symbols and monitors endpoints, states,
-traffic, queues, errors and real-time lag. USB/Wi-Fi symbols expose future settings
-and explicitly report unavailable controller/driver backends. They do not currently
-enumerate USB devices or run ESP Wi-Fi firmware. See the
+traffic, queues, errors and real-time lag. Native Wi-Fi still reports its missing
+controller backend and does not run ESP Wi-Fi firmware. USB FS has firmware-owned
+endpoints and a localhost USB/IP export; OS enumeration requires a separately
+installed virtual host-controller driver and explicit attachment. See
+[STM32 USB](../../docs/circuitalive/STM32_USB.md). The UART/serial and FT232RL
+adapters provide physical UART-side representations; the Wi-Fi AT modules implement
+a limited command protocol over an approved TCP/UDP endpoint, without an ESP CPU
+or radio. See [connection authorization](../../docs/circuitalive/HOST_BRIDGE_ACCESS.md),
+[physical modules and their limits](../../docs/circuitalive/HOST_AT_MODULES.md), the
 [Host Bridge architecture and coverage](../../docs/circuitalive/HOST_BRIDGE.md)
 and the [firmware-generated HTTP example](../../qa/data/simulation/host_bridge/README.md).
 

@@ -104,6 +104,25 @@ public:
     PROGRAM Parse()
     {
         m_program.root=Expression(0);Space();if(m_at!=m_text.size())Fail();
+        // Constant folding/SELECT can leave whole parsed branches unreachable.
+        // Preserve the order and arithmetic of live nodes, plus external input
+        // indices, while removing those nodes from every Newton evaluation.
+        std::vector<int> indices(m_program.nodes.size(),-1);
+        indices[m_program.root]=0;
+        for(int i=int(m_program.nodes.size())-1;i>=0;--i)if(indices[i]>=0){
+            const auto& n=m_program.nodes[i];
+            if(n.op==INPUT||n.op==CONSTANT||n.op==TIME)continue;
+            for(const int child:{n.a,n.b,n.c})if(child>=0)indices[child]=0;
+        }
+        std::vector<NODE> live;live.reserve(m_program.nodes.size());
+        for(std::size_t i=0;i<m_program.nodes.size();++i)if(indices[i]>=0){
+            auto n=m_program.nodes[i];indices[i]=int(live.size());
+            if(n.op!=INPUT&&n.op!=CONSTANT&&n.op!=TIME){
+                n.a=indices[n.a];if(n.b>=0)n.b=indices[n.b];if(n.c>=0)n.c=indices[n.c];
+            }
+            live.push_back(n);
+        }
+        m_program.root=indices[m_program.root];m_program.nodes=std::move(live);
         m_program.values.resize(m_program.nodes.size());m_program.adjoints.resize(m_program.nodes.size());
         m_program.last.resize(m_program.inputs.size());m_program.partials.resize(m_program.inputs.size());
         return std::move(m_program);

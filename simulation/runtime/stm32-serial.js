@@ -187,11 +187,23 @@
       ['SPI1',0x40013000,'apb2',12,51],['SPI2',0x40003800,'apb1',14,52],
       ...(f4?[['SPI3',0x40003c00,'apb1',15,67],['SPI4',0x40013400,'apb2',13,100],['SPI5',0x40015000,'apb2',20,101],['SPI6',0x40015400,'apb2',21,102]]:[])])units.push(new SPI(name,base,bus,gate,irq));
     for(const [name,base,gate,irq,errorIrq] of [['I2C1',0x40005400,21,47,48],['I2C2',0x40005800,22,49,50],...(f4?[['I2C3',0x40005c00,23,88,89]]:[])])units.push(new I2C(name,base,'apb1',gate,irq,errorIrq));
-    const locate=address=>units.find(u=>address>=u.base&&address<u.base+(u instanceof I2C?0x28:u instanceof SPI?0x24:0x1c));
-    return {units,read(address){const u=locate(address);return u?{value:env.enabled(u.bus,u.gate)?u.read(address-u.base,env.now()):0}:null;},
+    const pages=new Map(units.map(u=>[u.base>>>8,u]));
+    const deadlines=global.CircuitAliveSTM32.deadlines(units);
+    const locate=address=>{const u=pages.get(address>>>8);return u&&address<u.base+(u instanceof I2C?0x28:u instanceof SPI?0x24:0x1c)?u:null;};
+    return {units,repeatableRead(address){const u=locate(address);
+        // Call only after the real read: SPI's DR/SR overrun clearing and
+        // SR/CR mode-fault sequence have already performed their side effects.
+        if(u instanceof USART&&address===u.base)return env.enabled(u.bus,u.gate)?u.r[0]:0;
+        if(u instanceof SPI&&address===u.base+8)return env.enabled(u.bus,u.gate)?u.r[8]:0;
+        return null;},
+      read(address){const u=locate(address);return u?{value:env.enabled(u.bus,u.gate)?u.read(address-u.base,env.now()):0}:null;},
       write(address,value,mask){const u=locate(address);if(!u)return false;if(env.enabled(u.bus,u.gate))u.write(address-u.base,value,mask,env.now());return true;},
-      sample:time=>units.forEach(u=>u.sample(time)),advance:time=>units.forEach(u=>u.advance(time)),
-      next:()=>Math.min(...units.map(u=>u.next)),refresh:()=>units.forEach(u=>u.update(env.now())),
+      sample:(time,changed)=>units.forEach(u=>{
+        if(changed&&env.changed&&u instanceof USART
+            &&!env.changed(u.name,'rx',changed)&&!env.changed(u.name,'cts',changed))return;
+        u.sample(time);
+      }),advance:deadlines.advance,
+      next:deadlines.next,refresh:()=>units.forEach(u=>u.update(env.now())),
       reset(bus,mask){units.forEach(u=>{if(u.bus===bus&&(mask&(1<<u.gate))){u.reset();u.update(env.now());}});}};
   };
 })(globalThis);

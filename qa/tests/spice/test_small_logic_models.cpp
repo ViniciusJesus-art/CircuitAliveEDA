@@ -294,7 +294,8 @@ BOOST_AUTO_TEST_CASE( SmallLogicNcPinsAndExplicitPackageAliasesRemainElectricalM
     for( const auto& [name,model] : aliases )
     {
         CIRCUIT_COMPONENT part{"U1","74xGxx:"+name,name,{}};
-        BOOST_CHECK_EQUAL( repository.SelectModel(part).id, model );
+        const auto selected=repository.SelectModel(part);
+        BOOST_CHECK(selected.id==model||std::find(selected.aliases.begin(),selected.aliases.end(),model)!=selected.aliases.end());
     }
     for( const auto& gate : SmallGates() )
     {

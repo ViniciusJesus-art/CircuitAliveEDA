@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "pwm_controller",
+  "name": "Differential PWM controller",
+  "description": "Generic differential PWM: control 0 to 1 V sets duty between 1% and 99%; initial phase 90 degrees. No manufacturer controller IC is implied.",
+  "license": "GPL-3.0-or-later",
+  "category": "Analog/Signal processing",
+  "family": "Configurable functional blocks",
+  "pins": [
+    {
+      "id": "outp",
+      "label": "Output +",
+      "default_pin": "1",
+      "role": "output"
+    },
+    {
+      "id": "outn",
+      "label": "Output -",
+      "default_pin": "2",
+      "role": "reference"
+    },
+    {
+      "id": "inp",
+      "label": "Control +",
+      "default_pin": "3",
+      "role": "input"
+    },
+    {
+      "id": "inn",
+      "label": "Control -",
+      "default_pin": "4",
+      "role": "input"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "frequency",
+      "label": "Switching frequency",
+      "default": "100k",
+      "unit": "Hz",
+      "min": 1,
+      "max": 1000000000.0
+    },
+    {
+      "id": "low",
+      "label": "Output low",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "high",
+      "label": "Output high",
+      "default": "5",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "rise",
+      "label": "Rise time",
+      "default": "2n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "fall",
+      "label": "Fall time",
+      "default": "2n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "delay",
+      "label": "Propagation delay",
+      "default": "2n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    }
+  ],
+  "matches": {
+    "library_ids": [
+      "PWM:PWM"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "model_notes": [
+    "Generic differential PWM: control 0 to 1 V sets duty between 1% and 99%; initial phase 90 degrees. No manufacturer controller IC is implied.",
+    "Native event scheduling retains individual switching edges, finite output transitions and a floating return. No switch losses, power limits or internal error amplifier."
+  ],
+  "sources": [
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "electrical_groups": [
+    [
+      "outp",
+      "outn"
+    ],
+    [
+      "inp",
+      "inn"
+    ]
+  ],
+  "spice": {
+    "instance": [
+      "Apwm_${id} %vd(${pin:inp} ${pin:inn}) pwm_${id} oscillator_${id}",
+      "Adac_${id} [pwm_${id}] [%vd(${pin:outp} ${pin:outn})] output_${id}"
+    ],
+    "definitions": [
+      ".model oscillator_${id} d_pwm(cntl_array=[0 .01 .99 1] dc_array=[.01 .01 .99 .99] frequency=${param:frequency} init_phase=90 rise_delay=${param:delay} fall_delay=${param:delay})",
+      ".model output_${id} dac_bridge(out_low=${param:low} out_high=${param:high} out_undef={( ${param:low}+${param:high})/2} t_rise=${param:rise} t_fall=${param:fall})"
+    ]
+  }
+}

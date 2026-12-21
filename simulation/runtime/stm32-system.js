@@ -98,12 +98,12 @@
       resetBackup(){rtc.counter=0;rtc.fraction=0;rtc.last=env.now();rtc.unlocked=false;rtc.key=0;rtc.backup=Object.create(null);rtc.wakeup=Infinity;
         rtc.r=f4?{0:0,4:0x0000c101,8:0,12:7,16:0x007f00ff,20:65535,24:0,28:0,32:0,40:255}:{0:0,4:0x28,8:0,12:32767,16:0,20:32767,24:0,28:0,32:65535,36:65535};},
       stalls(address){const offset=address<flash.length?address:address-0x08000000;return !!operation&&offset>=0&&offset<flash.length&&(!f4||Math.floor(offset/1048576)>=Math.floor(operation.start/1048576)&&Math.floor(offset/1048576)<=Math.floor((operation.end-1)/1048576));},
-      next:()=>Math.min(operation?.time??Infinity,iwdg.deadline,wwdg.next,Number.isFinite(rtcPeriod())&&!(rtc.r[f4?12:4]&(f4?128:16))?env.now()+(1-rtc.fraction)*rtcPeriod():Infinity,rtc.wakeup),
+      next:()=>Math.min(operation?.time??Infinity,iwdg.deadline,wwdg.next,Number.isFinite(rtcPeriod())&&!(rtc.r[f4?12:4]&(f4?128:16))?rtc.last+(1-rtc.fraction)*rtcPeriod():Infinity,rtc.wakeup),
       read(address){if(address>=base&&address<base+(f4?28:36))return {value:fr[address-base]??0};
         if(address>=0x40023000&&address<=0x40023008)return {value:env.enabled('ahb',f4?12:6)?address===0x40023000?crc:address===0x40023004?idr:0:0};
         if(address>=0x40003000&&address<0x40003010){const off=address-0x40003000;return {value:off===4?iwdg.prescaler:off===8?iwdg.reload:off===12&&iwdg.update>env.now()?3:0};}
         if(address>=0x40002c00&&address<0x40002c0c)return {value:wwdg.r[address-0x40002c00]};
-        if(address>=0x40002800&&address<0x40002800+(f4?208:40))return {value:readRTC(address-0x40002800)};
+        if(address>=0x40002800&&address<0x40002800+(f4?208:40)){advance(env.now());return {value:readRTC(address-0x40002800)};}
         if(!f4&&address>=0x40006c04&&address<=0x40006c28)return {value:rtc.backup[address]??0};return null;},
       write(address,value,mask){if(address>=base&&address<base+(f4?28:36)){const off=address-base;
           if(off===4){if(value===0x45670123)key=1;else if(value===0xcdef89ab&&key===1){fr[16]&=~(f4?0x80000000:128);key=0;}else key=0;return true;}

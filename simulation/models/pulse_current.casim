@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "pulse_current",
+  "name": "Pulse current source",
+  "description": "Configurable ideal test source for interactive schematic simulation.",
+  "license": "GPL-3.0-or-later",
+  "category": "Sources",
+  "family": "Voltage and current",
+  "pins": [
+    {
+      "id": "p",
+      "label": "Positive (+)",
+      "role": "passive",
+      "default_pin": "1"
+    },
+    {
+      "id": "n",
+      "label": "Negative (-)",
+      "role": "reference",
+      "default_pin": "2"
+    }
+  ],
+  "ignore_legacy_spice_fields": true,
+  "reference_pin": "n",
+  "measurement_ports": {
+    "positive": "p",
+    "negative": "n"
+  },
+  "sources": [
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "model_notes": [
+    "Ideal configured test source. Mathematical waveform follows the ngspice source specification; this is not a physical signal-generator IC.",
+    "The schematic integration step and waveform breakpoints determine resolution. No output-impedance, compliance, bandwidth or power-limit model."
+  ],
+  "parameters": [
+    {
+      "id": "low",
+      "label": "Low level",
+      "default": "0",
+      "unit": "A",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "high",
+      "label": "High level",
+      "default": "1",
+      "unit": "A",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "delay",
+      "label": "Start delay",
+      "default": "0",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "rise",
+      "label": "Rise time",
+      "default": "1n",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "fall",
+      "label": "Fall time",
+      "default": "1n",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "width",
+      "label": "High width",
+      "default": "500u",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "period",
+      "label": "Period",
+      "default": "1m",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    }
+  ],
+  "spice": {
+    "instance": [
+      "I${id} ${pin:p} ${pin:n} PULSE(${param:low} ${param:high} ${param:delay} ${param:rise} ${param:fall} ${param:width} ${param:period})"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "Simulation_SPICE:IPULSE",
+      "v_i_sources:IPULSE-Simulation_SPICE"
+    ],
+    "symbol_names": [
+      "IPULSE"
+    ]
+  },
+  "legacy_parameters": {
+    "map": {
+      "y1": "low",
+      "y2": "high",
+      "td": "delay",
+      "tr": "rise",
+      "tf": "fall",
+      "tw": "width",
+      "per": "period"
+    },
+    "ignored": [
+      "ac",
+      "ph"
+    ]
+  }
+}

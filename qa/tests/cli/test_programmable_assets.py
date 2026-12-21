@@ -17,12 +17,18 @@ class ProgrammableAssetsTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.stage = Path(temporary.name) / 'installation'
         self.assets = self.stage / 'share/circuitalive'
-        for folder in ('models', 'runtime'):
+        for folder in ('models', 'runtime', 'arduino'):
             shutil.copytree(ROOT / 'simulation' / folder, self.assets / folder)
+        (self.stage / 'bin').mkdir()
+        (self.stage / 'bin/circuitalive-arduino-discovery').write_text('native helper fixture')
         for name in ('quickjs-ng', 'avr8js', 'stm32-pin-data'):
             target = self.assets / 'licenses' / name
             target.mkdir(parents=True)
             shutil.copy2(ROOT / 'thirdparty' / name / 'LICENSE', target)
+
+        target = self.assets / 'licenses/libslirp'
+        target.mkdir(parents=True)
+        shutil.copy2(ROOT / 'thirdparty/libslirp/COPYRIGHT', target)
 
     def model(self, name):
         return self.assets / 'models' / (name + '.casim')
@@ -104,9 +110,15 @@ class ProgrammableAssetsTests(unittest.TestCase):
         for file in (self.model('mcu_pic16f84a_p'),
                      self.model('mcu_stm32f427zitx'),
                      self.model('host_uart'),
+                     self.model('host_ethernet'),
                      self.model('host_network_uart'),
                      self.model('host_usb'),
                      self.model('host_wifi'),
+                     self.model('module_uart_host'),
+                     self.model('converter_ft232rl_host'),
+                     self.model('module_wifi_at_host'),
+                     self.model('module_esp32_at_host'),
+                     self.assets / 'licenses/libslirp/COPYRIGHT',
                      self.assets / 'licenses/quickjs-ng/LICENSE',
                      self.assets / 'licenses/stm32-pin-data/LICENSE',
                      self.assets / 'licenses/avr8js/LICENSE'):
@@ -114,6 +126,17 @@ class ProgrammableAssetsTests(unittest.TestCase):
                 content = file.read_bytes()
                 file.unlink()
                 with self.assertRaises(FileNotFoundError):
+                    validate_programmable_assets(self.stage)
+                file.write_bytes(content)
+
+    def test_arduino_platform_cannot_ship_without_its_recipes_or_native_helper(self):
+        for file in (self.assets / 'arduino/avr/boards.txt',
+                     self.assets / 'arduino/avr/platform.txt',
+                     self.stage / 'bin/circuitalive-arduino-discovery'):
+            with self.subTest(file=file):
+                content = file.read_bytes()
+                file.unlink()
+                with self.assertRaisesRegex(FileNotFoundError, 'Arduino IDE'):
                     validate_programmable_assets(self.stage)
                 file.write_bytes(content)
 

@@ -1,11 +1,14 @@
 /* Copyright (C) 2026 CircuitAliveEDA contributors. SPDX-License-Identifier: GPL-3.0-or-later */
 #include "simulation_model.h"
+#include <sim/arduino_firmware.h>
 #include "circuit_snapshot.h"
 #include "behavioral_model.h"
 #include "control_visual_json.h"
 #include "segment_json.h"
 #include "symbol_variant.h"
 #include "model_profiles.h"
+#include "model_pin_mapping.h"
+#include "model_design.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -141,6 +144,25 @@ SIMULATION_MODEL MODEL_REPOSITORY::LoadText( const std::string& text, const fs::
     {
         if( text.size() > 512 * 1024 ) throw std::runtime_error( "Oversized model file" );
         const auto j = JSON::parse( text );
+        if(j.contains("alias_of"))
+        {
+            const fs::path target=j.at("alias_of").get<std::string>();
+            if(target.has_parent_path()||target.extension()!=".casim"||!Identifier(target.stem().string()))
+                throw std::runtime_error("Model aliases must name a sibling .casim file");
+            if(fs::canonical(aFile.parent_path()/target).parent_path()!=fs::canonical(aFile.parent_path()))
+                throw std::runtime_error("Model aliases cannot escape their directory through a symlink");
+            if(fs::file_size(aFile.parent_path()/target)>512*1024)
+                throw std::runtime_error("Oversized model alias target");
+            std::ifstream input(aFile.parent_path()/target);
+            const std::string body(std::istreambuf_iterator<char>(input),{});
+            if(body.size()>512*1024||JSON::parse(body).contains("alias_of"))throw std::runtime_error("Nested model aliases are not supported");
+            auto model=LoadText(body,aFile.parent_path()/target);
+            const auto variant=j.value("symbol_variant",std::string());
+            if(!variant.empty()&&!model.symbolVariants.contains(variant))
+                throw std::runtime_error("Unknown model alias profile: "+variant);
+            model=model.ForSymbol(variant);model.selectionFile=fs::absolute(aFile).lexically_normal();
+            return model;
+        }
         const bool runtime = j.contains( "runtime" );
         if( ( !runtime && ( j.at( "schema_version" ) != 1 || j.at( "backend" ) != "ngspice" ) )
             || ( runtime && ( j.at( "schema_version" ) != 2 || j.at( "backend" ) != "ngspice+runtime" ) ) )
@@ -149,8 +171,12 @@ SIMULATION_MODEL MODEL_REPOSITORY::LoadText( const std::string& text, const fs::
         m.file = fs::absolute( aFile ).lexically_normal();
         m.id = j.at( "id" );
         m.name = j.at( "name" );
+        m.aliases=j.value("aliases",std::vector<std::string>{});
+        if(m.aliases.size()>128)throw std::runtime_error("Too many model aliases");
+        for(const auto& alias:m.aliases)if(!Identifier(alias))throw std::runtime_error("Invalid model alias");
         m.description = j.value( "description", "" );
         m.simulationOnly = j.value("simulation_only",false);
+        m.defaultFootprint = j.value("default_footprint","");
         if( !Identifier( m.id ) || m.name.empty() ) throw std::runtime_error( "Invalid model identity" );
         std::set<std::string> ports, physical;
         for( const auto& p : j.at( "pins" ) )
@@ -166,6 +192,15 @@ SIMULATION_MODEL MODEL_REPOSITORY::LoadText( const std::string& text, const fs::
             m.pins.push_back( std::move( pin ) );
         }
         if( m.pins.empty() || m.pins.size() > 512 ) throw std::runtime_error( "Invalid model pin count" );
+        if(j.contains("port_aliases"))
+        {
+            if(!j.at("port_aliases").is_object()||j.at("port_aliases").size()>512)
+                throw std::runtime_error("Invalid model port aliases");
+            for(const auto& [old,port]:j.at("port_aliases").items())
+                if(!Identifier(old)||ports.contains(old)||!port.is_string()||!ports.contains(port.get<std::string>()))
+                    throw std::runtime_error("Invalid model port alias");
+            m.portAliases=j.at("port_aliases").get<std::map<std::string,std::string>>();
+        }
         std::set<std::string> parameters;
         for( const auto& p : j.value( "parameters", JSON::array() ) )
         {
@@ -289,11 +324,10 @@ SIMULATION_MODEL MODEL_REPOSITORY::LoadText( const std::string& text, const fs::
                 if( !parameter.empty() && !parameters.contains( parameter ) )
                     throw std::runtime_error( "Unknown programmable supply parameter: " + parameter );
             const bool native = descriptor.engine == "native";
-            if(native&&descriptor.device.starts_with("host_"))m.simulationOnly=true;
             if( ( descriptor.engine != "javascript" && !native ) || !Identifier( descriptor.device )
-                || ( native && ( (descriptor.device != "ir_demodulator"&&descriptor.device!="hd44780"&&descriptor.device!="host_uart"&&descriptor.device!="host_usb"&&descriptor.device!="host_wifi") || !descriptor.modules.empty()
+                || ( native && ( (descriptor.device != "ir_demodulator"&&descriptor.device!="hd44780"&&descriptor.device!="host_uart"&&descriptor.device!="host_usb"&&descriptor.device!="host_wifi"&&descriptor.device!="host_ethernet") || !descriptor.modules.empty()
                                   || !descriptor.firmwareResource.empty() ) )
-                || ( !native && descriptor.modules.empty() ) || descriptor.modules.size() > 8
+                || ( !native && descriptor.modules.empty() ) || descriptor.modules.size() > 16
                 || ( !descriptor.clockParameter.empty() && !parameters.contains( descriptor.clockParameter ) )
                 || ( !descriptor.firmwareResource.empty() && ( !resourceIds.contains( descriptor.firmwareResource ) || !descriptor.firmwareBytes ) )
                 || ( descriptor.firmwareResource.empty() && descriptor.firmwareBytes ) || descriptor.firmwareBytes > MAX_MEMORY_BYTES
@@ -335,6 +369,13 @@ SIMULATION_MODEL MODEL_REPOSITORY::LoadText( const std::string& text, const fs::
         const auto spice = j.value( "spice", JSON::object() );
         m.instance = spice.value( "instance", std::vector<std::string>{} );
         m.definitions = spice.value( "definitions", std::vector<std::string>{} );
+        if( j.contains( "behavioral" ) || j.contains( "authoring" ) )
+        {
+            // Profile metadata is stored separately. Electrical recompilation
+            // needs only the functional document, not every profile again.
+            auto functionalSource=j;functionalSource.erase("symbol_variants");
+            m.behavioralSource=functionalSource.dump();
+        }
         if( j.contains( "behavioral" ) )
         {
             if( j.contains( "logic" ) ) throw std::runtime_error( "Behavioral models generate their own logic interfaces" );
@@ -432,6 +473,9 @@ SIMULATION_MODEL MODEL_REPOSITORY::LoadText( const std::string& text, const fs::
                 throw std::runtime_error( "Invalid control levels" );
         }
         m.category = j.value( "category", "" );
+        // Only the dedicated simulation symbols are manufacturing-excluded.
+        // Real converters/modules may reuse the same native host peripheral.
+        if(m.category=="Host Interfaces")m.simulationOnly=true;
         m.family = j.value( "family", "" );
         std::set<std::string> adjustmentIds, adjustmentSources;
         for( const auto& control : j.value( "adjustments", JSON::array() ) )
@@ -595,13 +639,78 @@ SIMULATION_MODEL MODEL_REPOSITORY::LoadText( const std::string& text, const fs::
                 if( !m.driverEnable.contains( port ) || expression.empty() )
                     throw std::runtime_error( "Invalid logic driver value: " + port );
         }
-        for(const auto& [symbol,variant]:m.symbolVariants)m.ForSymbol(symbol);
+        for(const auto& [symbol,text]:m.symbolVariants)
+        {
+            const auto variant=JSON::parse(text);
+            // Pure links do not need to recompile/revalidate their concrete
+            // parent again. That parent is checked once in this same loop.
+            if(variant.size()==1&&variant.contains("inherits"))
+            {
+                const auto parent=m.symbolVariants.find(variant.at("inherits").get<std::string>());
+                if(parent!=m.symbolVariants.end()&&!JSON::parse(parent->second).contains("inherits"))continue;
+            }
+            m.ForSymbol(symbol);
+        }
         return m;
     }
     catch( const std::exception& e )
     {
         throw std::runtime_error( aFile.string() + ": " + e.what() );
     }
+}
+
+static SIMULATION_MODEL UnavailableCatalogEntry( const fs::path& file, const std::string& error )
+{
+    SIMULATION_MODEL model;
+    model.file = fs::absolute( file ).lexically_normal();
+    model.id = model.name = file.stem().string();
+    model.catalogError = model.description = error;
+
+    // Preserve only enough metadata to report the original error when this
+    // entry is actually selected. Never retain electrical/runtime definitions
+    // from a model that failed validation. Unrelated components remain usable.
+    std::error_code ec;
+    if( fs::file_size( file, ec ) > 512 * 1024 || ec ) return model;
+    std::ifstream input( file );
+    const auto json = JSON::parse( input, nullptr, false );
+    if( !json.is_object() ) return model;
+    auto string = []( const JSON& object, const char* key, const std::string& fallback = {} )
+    {
+        const auto found = object.find( key );
+        return found != object.end() && found->is_string() ? found->get<std::string>() : fallback;
+    };
+    auto strings = []( const JSON& object, const char* key )
+    {
+        std::vector<std::string> result;
+        const auto found = object.find( key );
+        if( found != object.end() && found->is_array() )
+            for( const auto& item : *found )
+                if( item.is_string() ) result.push_back( item.get<std::string>() );
+        return result;
+    };
+    model.id = string( json, "id", model.id );
+    model.name = string( json, "name", model.name );
+    model.category = string( json, "category" );
+    model.family = string( json, "family" );
+    const auto matches = json.find( "matches" );
+    if( matches != json.end() && matches->is_object() )
+    {
+        model.libraryIds = strings( *matches, "library_ids" );
+        model.excludedLibraryIds = strings( *matches, "excluded_library_ids" );
+        model.symbolNames = strings( *matches, "symbol_names" );
+        model.deviceHints = strings( *matches, "device_hints" );
+        model.partNames = strings( *matches, "part_names" );
+        const auto automatic = matches->find( "automatic" );
+        model.automaticAssociation = automatic == matches->end() || !automatic->is_boolean()
+                || automatic->get<bool>();
+    }
+    const auto pins = json.find( "pins" );
+    if( pins != json.end() && pins->is_array() )
+        for( const auto& pin : *pins )
+            if( pin.is_object() )
+                model.pins.push_back( { string( pin, "id" ), string( pin, "label" ),
+                                       "passive", string( pin, "default_pin" ) } );
+    return model;
 }
 
 const std::vector<SIMULATION_MODEL>& MODEL_REPOSITORY::List() const
@@ -619,7 +728,23 @@ const std::vector<SIMULATION_MODEL>& MODEL_REPOSITORY::List() const
         std::sort( files.begin(), files.end() );
         for( const auto& file : files )
         {
-            auto model = Load( file );
+            SIMULATION_MODEL model;
+            try
+            {
+                // Redirects are explicit compatibility paths, never automatic
+                // catalog entries. Avoid recompiling the same family for each
+                // legacy filename (quadratic with the number of profiles).
+                if(fs::file_size(file)<=4096)
+                {
+                    std::ifstream input(file);const auto redirect=JSON::parse(input,nullptr,false);
+                    if(redirect.is_object()&&redirect.contains("alias_of"))continue;
+                }
+                model = Load( file );
+            }
+            catch( const std::exception& e ) { model = UnavailableCatalogEntry( file, e.what() ); }
+            // Redirects preserve old filenames; catalog defaults come from the
+            // canonical file, independently of alphabetical alias order.
+            if(model.catalogError.empty()&&model.file!=fs::absolute(file).lexically_normal())continue;
             if( ids.insert( model.id ).second ) models.push_back( std::move( model ) );
         }
     }
@@ -629,9 +754,15 @@ const std::vector<SIMULATION_MODEL>& MODEL_REPOSITORY::List() const
 
 SIMULATION_MODEL MODEL_REPOSITORY::SelectModel( const CIRCUIT_COMPONENT& c ) const
 {
+    if(!c.importedSpiceModel.empty())
+        return LoadText(c.importedSpiceModel,fs::path(c.projectDirectory)/"imported-spice.casim");
     SIMULATION_MODEL selected;
     if(c.modelFile.empty())
-        if(const auto file=MODEL_PROFILES().BoundModel(c.libraryId))return Load(*file).ForSymbol(c.libraryId);
+        if(const auto file=MODEL_PROFILES().BoundModel(c.libraryId))
+        {
+            auto model=Load(*file);
+            return model.selectedVariant.empty()?model.ForSymbol(c.libraryId):model;
+        }
     if( !c.modelFile.empty() && !c.modelFile.starts_with( "builtin:" ) )
     {
         auto path = fs::u8path( c.modelFile );
@@ -652,7 +783,8 @@ SIMULATION_MODEL MODEL_REPOSITORY::SelectModel( const CIRCUIT_COMPONENT& c ) con
             auto has = []( const auto& list, const auto& value )
                 { return std::find( list.begin(), list.end(), value ) != list.end(); };
             int score = 0;
-            if( !c.modelFile.empty() ) score = c.modelFile == "builtin:" + model.id ? 100 : 0;
+            if( !c.modelFile.empty() ) score = c.modelFile == "builtin:" + model.id
+                || std::any_of(model.aliases.begin(),model.aliases.end(),[&](const auto& alias){return c.modelFile=="builtin:"+alias;}) ? 100 : 0;
             else if( has( model.libraryIds, c.libraryId ) ) score = 3;
             else if( has( model.symbolNames, shortName ) && c.pins.size() == model.pins.size()
                      && std::all_of( model.pins.begin(), model.pins.end(),
@@ -666,7 +798,7 @@ SIMULATION_MODEL MODEL_REPOSITORY::SelectModel( const CIRCUIT_COMPONENT& c ) con
                         || ( spice != c.legacySpiceFields.end() && HasPartName( model, spice->second ) );
                 if( byValue || HasPartName( model, shortName ) )
                 {
-                    candidate = BindNamedPins( model, c );
+                    if( model.catalogError.empty() ) candidate = BindNamedPins( model, c );
                     score = std::max( score, byValue ? 4 : 3 );
                 }
             }
@@ -680,16 +812,115 @@ SIMULATION_MODEL MODEL_REPOSITORY::SelectModel( const CIRCUIT_COMPONENT& c ) con
         if( !best ) throw std::runtime_error( "No simulation model associated with " + c.libraryId
                 + ". Select the symbol and use Simulation model..." );
     }
-    return selected.ForSymbol(c.libraryId);
+    if(!selected.selectedVariant.empty())return selected;
+    if(c.modelFile.empty()&&!selected.partNames.empty())
+    {
+        // Value/Sim.Name can identify a part on a generic D/Q/M drawing.
+        // Resolve that electrical profile before falling back to symbol identity.
+        std::string profile;
+        for(const auto& name:{c.value,c.legacySpiceFields.contains("Sim.Name")?c.legacySpiceFields.at("Sim.Name"):std::string()})
+            if(const auto key="part:"+FoldName(name);selected.symbolVariants.contains(key))
+            {
+                if(!profile.empty()&&ResolveSymbolVariant(selected.symbolVariants,profile)!=ResolveSymbolVariant(selected.symbolVariants,key))
+                    throw std::runtime_error("Ambiguous electrical profiles in Value and Sim.Name for "+c.reference);
+                profile=key;
+            }
+        if(!profile.empty())return selected.ForSymbol(profile);
+    }
+    return selected.ForSymbol(selected.symbolVariants.contains(c.modelFile)?c.modelFile:c.libraryId);
 }
 
 SIMULATION_MODEL SIMULATION_MODEL::ForSymbol(const std::string& libraryId) const
 {
-    auto result=*this;const auto found=symbolVariants.find(libraryId);
+    if( !catalogError.empty() ) throw std::runtime_error( catalogError );
+    if(variantBase&&libraryId!=selectedVariant)
+    {
+        auto canonical=*variantBase;
+        canonical.symbolVariants=symbolVariants;
+        return canonical.ForSymbol(libraryId);
+    }
+    auto result=*this;auto found=symbolVariants.find(libraryId);
+    if(found==symbolVariants.end())
+    {
+        const auto shortName=libraryId.substr(libraryId.find_last_of(':')+1);
+        if(std::find(symbolNames.begin(),symbolNames.end(),shortName)!=symbolNames.end())
+        {
+            for(auto it=symbolVariants.begin();it!=symbolVariants.end();++it)
+                if(!it->first.starts_with("builtin:")&&!it->first.starts_with("part:")&&it->first.ends_with(":"+shortName))
+                {
+                    if(found!=symbolVariants.end()&&ResolveSymbolVariant(symbolVariants,found->first)!=ResolveSymbolVariant(symbolVariants,it->first))
+                        throw std::runtime_error("Ambiguous electrical profile for "+libraryId);
+                    found=it;
+                }
+        }
+    }
     if(found==symbolVariants.end())return result;
-    const auto variant=JSON::parse(found->second);
+    if(selectedVariant==found->first)return result;
+    const auto variant=ResolveSymbolVariant(symbolVariants,found->first);
+    if(variant.contains("behavioral_electrical"))
+    {
+        if(behavioralSource.empty())throw std::runtime_error("Electrical variants require a behavioral model");
+        auto source=JSON::parse(behavioralSource);source.erase("symbol_variants");
+        if(source.contains("behavioral"))
+        {
+            source["behavioral"]["electrical"]=variant.at("behavioral_electrical");
+            result=MODEL_REPOSITORY::LoadText(source.dump(),file);
+        }
+        else
+            result=MODEL_REPOSITORY::LoadText(CompileDesignElectricalVariant(
+                source.dump(),variant.at("behavioral_electrical").dump()),file);
+        result.symbolVariants=symbolVariants;result.behavioralSource=behavioralSource;
+    }
+    result.variantBase=std::make_shared<const SIMULATION_MODEL>(*this);
     ApplySymbolParameterDefaults(result.parameters,variant);
+    result.selectedVariant=found->first;
+    for(const auto& [key,target]:std::vector<std::pair<std::string,std::string*>>{
+            {"name",&result.name},{"description",&result.description},{"family",&result.family},
+            {"default_footprint",&result.defaultFootprint}})
+        if(variant.contains(key))
+        {
+            *target=variant.at(key).get<std::string>();
+            if(target->size()>8192||(key=="name"&&target->empty()))throw std::runtime_error("Invalid profile "+key);
+        }
+    const auto labels=variant.value("pin_labels",std::map<std::string,std::string>{});
+    for(const auto& [id,label]:labels)
+    {
+        auto pin=std::find_if(result.pins.begin(),result.pins.end(),[&](const auto& p){return p.id==id;});
+        if(pin==result.pins.end()||label.size()>1024)throw std::runtime_error("Invalid profile pin label: "+id);
+        pin->label=label;
+    }
+    if(variant.contains("measurement_ports"))
+    {
+        const auto& ports=variant.at("measurement_ports");
+        result.measurePositive=ports.value("positive",std::string());
+        result.measureNegative=ports.value("negative",std::string());
+        for(const auto& id:{result.measurePositive,result.measureNegative})
+            if(!id.empty()&&std::none_of(result.pins.begin(),result.pins.end(),[&](const auto& p){return p.id==id;}))
+                throw std::runtime_error("Invalid profile measurement port: "+id);
+    }
     const auto mapping=variant.value("pin_map",std::map<std::string,std::string>{});
+    // Package adapters may omit genuinely unconnected pads while sharing the
+    // same electrical equations (e.g. an amplifier's five-terminal drawing).
+    // Never remove an active port, reference, or anything used by the core.
+    std::set<std::string> omitted;
+    for(const auto& id:variant.value("omit_unconnected_pins",std::vector<std::string>{}))
+    {
+        const auto pin=std::find_if(result.pins.begin(),result.pins.end(),[&](const auto& p){return p.id==id;});
+        bool connected=pin==result.pins.end()||!omitted.insert(id).second;
+        connected=connected||result.runtime.has_value()||!result.behavioralSource.empty()
+            ||id==result.referencePin
+            ||id==result.measurePositive||id==result.measureNegative
+            ||result.internalDrive.contains(id)||result.driverEnable.contains(id);
+        if(pin!=result.pins.end())connected=connected||pin->role!="passive";
+        for(const auto& lines:{result.instance,result.definitions})for(const auto& line:lines)
+            connected=connected||line.find("${pin:"+id+"}")!=std::string::npos
+                ||line.find("${drive:"+id+"}")!=std::string::npos;
+        if(connected)throw std::runtime_error("Cannot omit a connected or unknown profile pin: "+id);
+    }
+    std::erase_if(result.pins,[&](const auto& pin){return omitted.contains(pin.id);});
+    for(auto& group:result.electricalGroups)
+        std::erase_if(group,[&](const auto& id){return omitted.contains(id);});
+    std::erase_if(result.electricalGroups,[](const auto& group){return group.empty();});
     std::set<std::string> physical;
     for(auto& pin:result.pins)
     {
@@ -698,7 +929,7 @@ SIMULATION_MODEL SIMULATION_MODEL::ForSymbol(const std::string& libraryId) const
             throw std::runtime_error("Symbol variant must map each port to a distinct physical pin: "+libraryId);
     }
     for(const auto& [id,pin]:mapping)
-        if(std::none_of(pins.begin(),pins.end(),[&](const auto& p){return p.id==id;}))
+        if(std::none_of(result.pins.begin(),result.pins.end(),[&](const auto& p){return p.id==id;}))
             throw std::runtime_error("Unknown symbol variant port: "+id);
     const auto controls=variant.value("controls",JSON::object());
     if(controls.contains("switch"))result.controlVisual=ReadControlVisual(controls.at("switch"));
@@ -711,6 +942,20 @@ SIMULATION_MODEL SIMULATION_MODEL::ForSymbol(const std::string& libraryId) const
         if(segments.contains(segment.id))ApplySegmentPresentation(segment,segments.at(segment.id));
     if(variant.contains("display_visual"))result.display.visual=ReadControlVisual(variant.at("display_visual"));
     return result;
+}
+
+bool ArduinoIdeUploadEnabled(const CIRCUIT_COMPONENT& component,const SIMULATION_MODEL& model)
+{
+    if(!model.runtime||model.runtime->engine!="javascript"||model.runtime->device!="atmega328p")return false;
+    const auto options=JSON::parse(model.runtime->optionsJson);
+    if(options.value("arduinoBoard","")!="uno")return false;
+    const auto mapped=model.runtime->optionParameters.find("arduinoIde");
+    if(mapped==model.runtime->optionParameters.end())return options.value("arduinoIde",0.)==1;
+    const auto spec=std::find_if(model.parameters.begin(),model.parameters.end(),[&](const auto& p){return p.id==mapped->second;});
+    if(spec==model.parameters.end())return false;
+    const auto selected=component.modelParameters.find(spec->id);
+    const auto text=selected!=component.modelParameters.end()&&!selected->second.empty()?selected->second:spec->defaultValue;
+    return ParseComponentValue(text)==1;
 }
 
 RESOLVED_MODEL MODEL_REPOSITORY::Resolve( const CIRCUIT_COMPONENT& c ) const
@@ -745,10 +990,13 @@ RESOLVED_MODEL MODEL_REPOSITORY::Resolve( const CIRCUIT_COMPONENT& c ) const
             throw std::runtime_error( "Unknown model resource: " + id );
     for( const auto& spec : r.model.resources )
     {
+        if(r.model.runtime&&spec.id==r.model.runtime->firmwareResource&&ArduinoIdeUploadEnabled(c,r.model)
+            &&fs::exists(ArduinoFirmwarePath(c.projectDirectory,c.identity.empty()?c.reference:c.identity)))
+            continue; // A persisted IDE upload supersedes the initial firmware selection.
         auto it = c.resources.find( spec.id );
         if( it == c.resources.end() || it->second.path.empty() )
         {
-            if( spec.required )
+            if( spec.required && !(r.model.runtime&&spec.id==r.model.runtime->firmwareResource&&ArduinoIdeUploadEnabled(c,r.model)) )
                 throw std::runtime_error( "Choose a file for " + spec.label );
             continue;
         }
@@ -777,17 +1025,18 @@ RESOLVED_MODEL MODEL_REPOSITORY::Resolve( const CIRCUIT_COMPONENT& c ) const
         }
     }
     std::set<std::string> usedPins;
+    const auto savedPins=CanonicalModelPins(r.model,c.modelPins);
     for( const auto& pin : r.model.pins )
     {
-        auto it = c.modelPins.find( pin.id );
-        const std::string physical = it == c.modelPins.end() ? pin.defaultPin : it->second;
+        auto it = savedPins.find( pin.id );
+        const std::string physical = it == savedPins.end() ? pin.defaultPin : it->second;
         if( physical.empty() || !c.pins.contains( physical ) || !usedPins.insert( physical ).second )
             throw std::runtime_error( "Map model port " + pin.id + " to a distinct physical symbol pin" );
         r.pins[pin.id] = physical;
     }
     if( usedPins.size() != c.pins.size() )
         throw std::runtime_error( "Every physical symbol pin needs a model port (open wires are allowed)" );
-    for( const auto& [port, physical] : c.modelPins )
+    for( const auto& [port, physical] : savedPins )
         if( !r.pins.contains( port ) ) throw std::runtime_error( "Unknown mapped model port: " + port );
     std::map<std::string, std::string> inheritedParameters;
     if( !explicitFile && !r.model.legacyParameterMap.empty() )
@@ -827,7 +1076,10 @@ RESOLVED_MODEL MODEL_REPOSITORY::Resolve( const CIRCUIT_COMPONENT& c ) const
                 throw std::runtime_error("Invalid text parameter: "+p.label);
             continue;
         }
-        const double value = ParseComponentValue( text == "$value" ? c.value : text );
+        // Ratings after ';' are display metadata in older KiCad examples.
+        // Keep model parameters strict; only a passive's Value may carry ratings.
+        const auto scalar = text == "$value" ? c.value.substr(0,c.value.find(';')) : text;
+        const double value = ParseComponentValue( scalar );
         if( value < p.minimum || value > p.maximum )
         {
             std::ostringstream range;
@@ -843,6 +1095,10 @@ RESOLVED_MODEL MODEL_REPOSITORY::Resolve( const CIRCUIT_COMPONENT& c ) const
         // Native receivers observe electrical events and have no sampling clock.
         if( id == "sample_period" && r.model.runtime && r.model.runtime->engine == "native"
             && r.model.runtime->device == "ir_demodulator" ) continue;
+        // Early Host USB symbols saved preparatory identity metadata. Identity
+        // now comes exclusively from firmware descriptors; retain load compatibility.
+        if( ( id == "vid" || id == "pid" ) && r.model.runtime
+            && r.model.runtime->engine == "native" && r.model.runtime->device == "host_usb" ) continue;
         if( !r.parameterText.contains( id ) ) throw std::runtime_error( "Unknown model parameter: " + id );
     }
     if( !r.model.brightnessParameter.empty() && r.parameters.at( r.model.brightnessParameter ) <= 0 )
@@ -997,7 +1253,16 @@ PROGRAMMABLE_DEVICE_CONFIG InitialModelRuntime( const CIRCUIT_COMPONENT& compone
         if( required && !loaded ) throw std::runtime_error( "Firmware image contains no data" );
         return contents.data;
     };
-    if( descriptor.firmwareBytes ) config.firmware = image( descriptor.firmwareResource, descriptor.firmwareBytes, true, descriptor.firmwareBase );
+    const bool arduinoUpload=options.value("arduinoBoard","")=="uno"
+        &&options.value("arduinoIde",0.)==1&&descriptor.device=="atmega328p";
+    const auto firmware=component.resources.find(descriptor.firmwareResource);
+    bool saved=false;
+    if(arduinoUpload)
+        saved=LoadArduinoFirmware(ArduinoFirmwarePath(component.projectDirectory,
+            component.identity.empty()?component.reference:component.identity),config.firmware);
+    options["waitForUpload"]=arduinoUpload&&!saved&&(firmware==component.resources.end()||firmware->second.path.empty());
+    config.optionsJson=options.dump();
+    if( descriptor.firmwareBytes && !saved ) config.firmware = image( descriptor.firmwareResource, descriptor.firmwareBytes, !arduinoUpload, descriptor.firmwareBase );
     if( descriptor.eepromBytes ) config.eeprom = image( descriptor.eepromResource, descriptor.eepromBytes, false );
     return config;
 }

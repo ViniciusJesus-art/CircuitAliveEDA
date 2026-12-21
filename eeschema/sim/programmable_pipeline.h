@@ -6,6 +6,7 @@
 #include <future>
 #include <mutex>
 #include <thread>
+#include <stdexcept>
 
 namespace CIRCUITALIVE
 {
@@ -23,10 +24,20 @@ public:
     void Reset();
     void Cancel();
     std::vector<PROGRAMMABLE_PIN_STATE> AdvanceTo( double aTime,
-        const std::vector<PROGRAMMABLE_PIN_INPUT>& aInputs, double aBatchTarget = 0 );
+        const std::vector<PROGRAMMABLE_PIN_INPUT>& aInputs, double aBatchTarget = 0,
+        bool aInputsHeldWhileIdle = false, bool aAllowDeferredIdle = false );
+    double SafeIdleUntil() const { return m_future.valid() ? m_time : m_runtime.SafeIdleUntil(); }
     double Time() const { return m_time; }
+    std::vector<HOST_USB_TRANSFER> ExchangeUSB(const std::string& id,const std::vector<HOST_USB_TRANSFER>& requests)
+    { if(m_future.valid())throw std::runtime_error("USB exchange cannot cross a speculative runtime window"); return m_runtime.ExchangeUSB(id,requests); }
+    std::vector<HOST_NETWORK_FRAME> ExchangeNetwork(const std::string& id,const std::vector<HOST_NETWORK_FRAME>& frames,const HOST_NETWORK_LINK& link)
+    { if(m_future.valid())throw std::runtime_error("Network exchange cannot cross a speculative runtime window"); return m_runtime.ExchangeNetwork(id,frames,link); }
     std::map<std::string,std::string> Presentation() const { return m_future.valid() ? std::map<std::string,std::string>{} : m_runtime.Presentation(); }
     bool HasPrefetch() const { return m_future.valid(); }
+    std::vector<std::uint8_t> ProgramFirmware(const std::string& id,const std::string& operation,
+                                             const std::vector<std::uint8_t>& image = {})
+    { if(m_future.valid())throw std::runtime_error("Programming cannot cross a speculative runtime window");return m_runtime.ProgramFirmware(id,operation,image); }
+    bool ProgrammingReady(const std::string& id) const { return !m_future.valid()&&m_runtime.ProgrammingReady(id); }
 private:
     struct RESULT
     {

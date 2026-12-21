@@ -72,7 +72,10 @@
       "Device:C_Trim",
       "Device:C_Trim_Small",
       "Device:C_US",
-      "Device:C_Variable"
+      "Device:C_Variable",
+      "laser_driver_schlib:C",
+      "rectifier_schlib:C",
+      "sallen_key_schlib:C"
     ]
   },
   "ignore_legacy_spice_fields": true,

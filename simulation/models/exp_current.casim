@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "exp_current",
+  "name": "Exp current source",
+  "description": "Configurable ideal test source for interactive schematic simulation.",
+  "license": "GPL-3.0-or-later",
+  "category": "Sources",
+  "family": "Voltage and current",
+  "pins": [
+    {
+      "id": "p",
+      "label": "Positive (+)",
+      "role": "passive",
+      "default_pin": "1"
+    },
+    {
+      "id": "n",
+      "label": "Negative (-)",
+      "role": "reference",
+      "default_pin": "2"
+    }
+  ],
+  "ignore_legacy_spice_fields": true,
+  "reference_pin": "n",
+  "measurement_ports": {
+    "positive": "p",
+    "negative": "n"
+  },
+  "sources": [
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "model_notes": [
+    "Ideal configured test source. Mathematical waveform follows the ngspice source specification; this is not a physical signal-generator IC.",
+    "The schematic integration step and waveform breakpoints determine resolution. No output-impedance, compliance, bandwidth or power-limit model."
+  ],
+  "parameters": [
+    {
+      "id": "initial",
+      "label": "Initial level",
+      "default": "0",
+      "unit": "A",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "pulsed",
+      "label": "Pulsed level",
+      "default": "1",
+      "unit": "A",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "rise_delay",
+      "label": "Rise delay",
+      "default": "1m",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "rise_tau",
+      "label": "Rise time constant",
+      "default": "1m",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "fall_delay",
+      "label": "Fall delay",
+      "default": "3m",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "fall_tau",
+      "label": "Fall time constant",
+      "default": "1m",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    }
+  ],
+  "spice": {
+    "instance": [
+      "I${id} ${pin:p} ${pin:n} EXP(${param:initial} ${param:pulsed} ${param:rise_delay} ${param:rise_tau} ${param:fall_delay} ${param:fall_tau})"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "Simulation_SPICE:IEXP",
+      "v_i_sources:IEXP-Simulation_SPICE"
+    ],
+    "symbol_names": [
+      "IEXP"
+    ]
+  },
+  "legacy_parameters": {
+    "map": {
+      "y1": "initial",
+      "y2": "pulsed",
+      "td1": "rise_delay",
+      "tau1": "rise_tau",
+      "td2": "fall_delay",
+      "tau2": "fall_tau"
+    },
+    "ignored": [
+      "ac",
+      "ph"
+    ]
+  }
+}

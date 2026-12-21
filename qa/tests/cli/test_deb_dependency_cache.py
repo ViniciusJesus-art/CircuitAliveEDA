@@ -120,6 +120,9 @@ class NativeDependencyCacheTests(unittest.TestCase):
             dest = recipe_root / 'tools/circuitalive/release' / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes((ROOT / 'tools/circuitalive/release' / name).read_bytes())
+        patch_path=Path('thirdparty/ngspice-xspice/sharedspice-callback-vectors.patch')
+        (recipe_root/patch_path).parent.mkdir(parents=True,exist_ok=True)
+        (recipe_root/patch_path).write_bytes((ROOT/patch_path).read_bytes())
         copied = cache.profile(recipe_root, run=tool_output)
         self.assertNotEqual(original, copied, 'The installed prefix changed')
         recipe = recipe_root / 'tools/circuitalive/release/build-deb.sh'

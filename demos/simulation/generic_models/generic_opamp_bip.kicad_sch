@@ -2172,6 +2172,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_generic_npn" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"2\",\"c\":\"1\",\"e\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Simulation_SPICE:VDC")
@@ -2897,6 +2900,10 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:opamp_generic5" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"aol\":\"100000\",\"gbw\":\"3000000.0\",\"offset\":\"-9.999999999999999e-06\",\"rout\":\"10\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"in1p\":\"1\",\"in1n\":\"2\",\"vp\":\"3\",\"vn\":\"4\",\"out1\":\"5\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -3142,6 +3149,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ac_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"0\",\"amplitude\":\"0.10000000000000001\",\"frequency\":\"1000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")

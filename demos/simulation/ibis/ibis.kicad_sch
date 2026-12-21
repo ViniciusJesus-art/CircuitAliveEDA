@@ -2183,6 +2183,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ibis_virtual_test" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"mode\":\"3\",\"on_time\":\"1.0000000000000001e-07\",\"off_time\":\"1.0000000000000001e-07\",\"delay\":\"0\",\"bits\":\"50\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -2761,6 +2764,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ibis_virtual_test" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"mode\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -3206,6 +3212,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ibis_virtual_test" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"mode\":\"4\",\"frequency\":\"10000000\",\"bits\":\"20\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -3635,6 +3644,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ibis_virtual_test" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"mode\":\"0\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -4150,6 +4162,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:pulse_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"high\":\"5\",\"rise\":\"2e-08\",\"fall\":\"2e-08\",\"width\":\"9.0000000000000012e-08\",\"period\":\"1.8000000000000002e-07\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -4737,6 +4752,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ibis_virtual_test" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"mode\":\"2\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -5050,6 +5068,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ibis_virtual_test" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"mode\":\"1\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")

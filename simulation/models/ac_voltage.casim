@@ -42,7 +42,7 @@
       "default": "50",
       "unit": "Hz",
       "min": 0.001,
-      "max": 1000000.0
+      "max": 1000000000000.0
     },
     {
       "id": "delay",
@@ -86,7 +86,11 @@
   "ignore_legacy_spice_fields": true,
   "matches": {
     "library_ids": [
-      "Simulation_SPICE:VSIN"
+      "SPICE_Basic:VSIN",
+      "Simulation_SPICE:VSIN",
+      "project:VSOURCE",
+      "rectifier_schlib:VSIN",
+      "v_i_sources:VSIN-Simulation_SPICE"
     ],
     "symbol_names": [
       "VSIN"
@@ -118,5 +122,8 @@
       "ac",
       "ph"
     ]
-  }
+  },
+  "aliases": [
+    "sine_voltage"
+  ]
 }

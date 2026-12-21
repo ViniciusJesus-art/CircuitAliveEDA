@@ -135,7 +135,8 @@ private:
     }
     void details()
     {
-        FindWindow( wxID_OK )->Enable( selection().has_value() );
+        const auto selected = selection();
+        FindWindow( wxID_OK )->Enable( selected && m_models.at( *selected ).catalogError.empty() );
         wxString text = wxString::Format( _( "%zu models found" ), m_list->rows.size() );
         if( m_list->rows.empty() && m_pinCount )
             text += "\n" + _( "No matching models. Try another search or load a model file with the same pin count." );
@@ -146,7 +147,11 @@ private:
         }
         m_details->SetLabel( text ); m_details->Wrap( GetClientSize().x - FromDIP( 30 ) );
     }
-    void accept() { if( auto picked = selection() ) { result = picked; EndQuasiModal( wxID_OK ); } }
+    void accept()
+    {
+        if( auto picked = selection(); picked && m_models.at( *picked ).catalogError.empty() )
+        { result = picked; EndQuasiModal( wxID_OK ); }
+    }
     const std::vector<SIMULATION_MODEL>& m_models;
     MODEL_CATALOG_INDEX m_index;
     std::optional<std::size_t> m_pinCount;

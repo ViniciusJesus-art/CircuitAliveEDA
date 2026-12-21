@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "demo_ir_bursts",
+  "name": "Demo infrared burst generator",
+  "description": "38 kHz carrier, 1 ms bursts every 10 ms, explicit 1 ps edges for solver breakpoints.",
+  "pins": [
+    {
+      "id": "p",
+      "label": "Output",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "n",
+      "label": "Return",
+      "role": "reference",
+      "default_pin": "2"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "step",
+      "label": "Maximum solver step",
+      "default": "1u",
+      "min": 1e-08,
+      "max": 1e-05
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Vcarrier_${id} carrier_${id} ${pin:n} PULSE(0 1 0 1p 1p 13.157893736842105u 26.31578947368421u)",
+      "Vgate_${id} gate_${id} ${pin:n} PULSE(0 1 0 1p 1p 0.999999999m 10m)",
+      "B${id} ${pin:p} ${pin:n} V={5*v(carrier_${id},${pin:n})*v(gate_${id},${pin:n})}"
+    ]
+  },
+  "max_step_parameter": "step"
+}

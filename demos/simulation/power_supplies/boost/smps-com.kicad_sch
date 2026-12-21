@@ -3243,6 +3243,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:resistor_step" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time\":\"0.013000000000000001\",\"after\":\"20\",\"before\":\"60\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -3429,6 +3432,10 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:opamp_generic5" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"aol\":\"20000\",\"gbw\":\"400000.0\",\"offset\":\"-0.01\",\"rout\":\"10\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"in1p\":\"1\",\"in1n\":\"2\",\"vp\":\"4\",\"vn\":\"5\",\"out1\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Simulation_SPICE:VDC")
@@ -3640,6 +3647,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:pulse_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"low\":\"0\",\"high\":\"2.5\",\"delay\":\"0\",\"rise\":\"0.0050000000000000001\",\"fall\":\"0.0050000000000000001\",\"width\":\"1\",\"period\":\"2\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -3886,6 +3896,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:resistor_step" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time\":\"0.013000000000000001\",\"after\":\"20\",\"before\":\"60\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
@@ -4322,6 +4335,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:pwm_controller" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"frequency\":\"490000\",\"low\":\"0\",\"high\":\"10\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Simulation_SPICE:VDC")
@@ -4565,6 +4581,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:resistor_step" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time\":\"0.013000000000000001\",\"after\":\"20\",\"before\":\"60\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -4641,6 +4660,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:resistor_step" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time\":\"0.013000000000000001\",\"after\":\"20\",\"before\":\"60\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -4717,6 +4739,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:resistor_step" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time\":\"0.013000000000000001\",\"after\":\"20\",\"before\":\"60\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -4793,6 +4818,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:resistor_step" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time\":\"0.013000000000000001\",\"after\":\"20\",\"before\":\"60\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_name "D_1")
@@ -4959,6 +4987,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:resistor_step" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time\":\"0.013000000000000001\",\"after\":\"20\",\"before\":\"60\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -5034,6 +5065,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:resistor_step" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time\":\"0.013000000000000001\",\"after\":\"20\",\"before\":\"60\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -5213,6 +5247,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_generic_nmos" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"2\",\"d\":\"1\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(sheet_instances
 		(path "/"

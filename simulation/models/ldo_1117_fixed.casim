@@ -1,0 +1,965 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "ldo_1117_fixed",
+  "name": "LDO_1117_FIXED — shared Linear regulators",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "gnd",
+      "label": "GND",
+      "default_pin": "1",
+      "role": "reference"
+    },
+    {
+      "id": "out",
+      "label": "VO",
+      "default_pin": "2",
+      "role": "output"
+    },
+    {
+      "id": "in",
+      "label": "VI",
+      "default_pin": "3",
+      "role": "power"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "vout",
+      "label": "Output voltage magnitude",
+      "default": "1.5",
+      "unit": "V",
+      "min": 0.1,
+      "max": 40
+    },
+    {
+      "id": "dropout",
+      "label": "Nominal dropout",
+      "default": "1.3",
+      "unit": "V",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "imax",
+      "label": "Output current limit",
+      "default": "1",
+      "unit": "A",
+      "min": 1e-06,
+      "max": 10
+    },
+    {
+      "id": "rout",
+      "label": "Pass resistance",
+      "default": ".05",
+      "unit": "Ohm",
+      "min": 0.001,
+      "max": 1000
+    },
+    {
+      "id": "response",
+      "label": "Nominal response time",
+      "default": "5u",
+      "unit": "s",
+      "min": 1e-09,
+      "max": 1
+    },
+    {
+      "id": "iq",
+      "label": "Quiescent current",
+      "default": "8m",
+      "unit": "A",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "vmax",
+      "label": "Maximum input-reference difference",
+      "default": "15",
+      "unit": "V",
+      "min": 0.1,
+      "max": 100
+    }
+  ],
+  "matches": {
+    "library_ids": [
+      "Regulator_Linear:AMS1117-1.5",
+      "Regulator_Linear:AMS1117-1.8",
+      "Regulator_Linear:AMS1117-2.5",
+      "Regulator_Linear:AMS1117-2.85",
+      "Regulator_Linear:AMS1117-3.3",
+      "Regulator_Linear:AMS1117-5.0",
+      "Regulator_Linear:AMS1117CD-1.5",
+      "Regulator_Linear:AMS1117CD-1.8",
+      "Regulator_Linear:AMS1117CD-2.5",
+      "Regulator_Linear:AMS1117CD-2.85",
+      "Regulator_Linear:AMS1117CD-3.3",
+      "Regulator_Linear:AMS1117CD-5.0",
+      "Regulator_Linear:LM1117DT-1.8",
+      "Regulator_Linear:LM1117DT-2.5",
+      "Regulator_Linear:LM1117DT-3.3",
+      "Regulator_Linear:LM1117DT-5.0",
+      "Regulator_Linear:LM1117MP-1.8",
+      "Regulator_Linear:LM1117MP-2.5",
+      "Regulator_Linear:LM1117MP-3.3",
+      "Regulator_Linear:LM1117MP-5.0"
+    ],
+    "symbol_names": [
+      "AMS1117-1.5",
+      "AMS1117-1.8",
+      "AMS1117-2.5",
+      "AMS1117-2.85",
+      "AMS1117-3.3",
+      "AMS1117-5.0",
+      "AMS1117CD-1.5",
+      "AMS1117CD-1.8",
+      "AMS1117CD-2.5",
+      "AMS1117CD-2.85",
+      "AMS1117CD-3.3",
+      "AMS1117CD-5.0",
+      "LM1117DT-1.8",
+      "LM1117DT-2.5",
+      "LM1117DT-3.3",
+      "LM1117DT-5.0",
+      "LM1117MP-1.8",
+      "LM1117MP-2.5",
+      "LM1117MP-3.3",
+      "LM1117MP-5.0"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "spice": {
+    "instance": [
+      "Bpower_${id} power_${id} 0 V={v(${pin:in},${pin:gnd}) > 0 && v(${pin:in},${pin:gnd}) <= ${param:vmax}}",
+      "Btarget_${id} target_${id} 0 V={max(0,min(${param:vout},v(${pin:in},${pin:gnd})-${param:dropout}))}",
+      "Rresponse_${id} target_${id} response_${id} {${param:response}/1n}",
+      "Cresponse_${id} response_${id} 0 1n ic=0",
+      "Vout_${id} ${pin:out} out_${id} 0",
+      "Bpass_${id} ${pin:in} out_${id} I={v(power_${id}) > .5 ? max(0,min(${param:imax},(v(response_${id})-v(out_${id},${pin:gnd}))/${param:rout})) : 0}",
+      "Biq_${id} ${pin:in} ${pin:gnd} I={v(power_${id}) > .5 ? ${param:iq} : 0}"
+    ],
+    "definitions": []
+  },
+  "nominal_temperature_c": 25,
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ],
+  "measurement_ports": {
+    "positive": "in",
+    "negative": "gnd"
+  },
+  "sources": [
+    "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+    "https://www.ti.com/lit/ds/symlink/lm1117.pdf"
+  ],
+  "category": "Power/Linear regulators",
+  "family": "LDO_1117_FIXED",
+  "aliases": [
+    "ams1117_1v5",
+    "ams1117_1v8",
+    "ams1117_2v5",
+    "ams1117_2v85",
+    "ams1117_3v3",
+    "ams1117_5v0",
+    "lm1117_1v8",
+    "lm1117_2v5",
+    "lm1117_3v3",
+    "lm1117_5v0"
+  ],
+  "symbol_variants": {
+    "builtin:ams1117_1v5": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "AMS1117",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Nominal dropout, output/reference voltage, response, quiescent/adjust-pin current and output-current cap; requires normal external decoupling in a physical circuit.",
+        "Stability versus capacitor ESR, thermal shutdown and current-limit foldback are not modeled. A current cap is a nominal approximation, not a promise of safe continuous dissipation.",
+        "Rtie elements join package supply/output pads through 1 milliohm; NC pins stay open."
+      ],
+      "name": "AMS1117-1.5 1.5V regulator",
+      "sources": [
+        "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "gnd": "GND",
+        "out": "VO",
+        "in": "VI"
+      },
+      "parameter_defaults": {
+        "vout": "1.5",
+        "dropout": "1.3",
+        "imax": "1",
+        "rout": ".05",
+        "response": "5u",
+        "iq": "8m",
+        "vmax": "15"
+      },
+      "parameter_labels": {
+        "vout": "Output voltage magnitude",
+        "dropout": "Nominal dropout",
+        "imax": "Output current limit",
+        "rout": "Pass resistance",
+        "response": "Nominal response time",
+        "iq": "Quiescent current",
+        "vmax": "Maximum input-reference difference"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 20
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        }
+      }
+    },
+    "Regulator_Linear:AMS1117-1.5": {
+      "inherits": "builtin:ams1117_1v5"
+    },
+    "Regulator_Linear:AMS1117CD-1.5": {
+      "inherits": "builtin:ams1117_1v5"
+    },
+    "builtin:ams1117_1v8": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "AMS1117",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Nominal dropout, output/reference voltage, response, quiescent/adjust-pin current and output-current cap; requires normal external decoupling in a physical circuit.",
+        "Stability versus capacitor ESR, thermal shutdown and current-limit foldback are not modeled. A current cap is a nominal approximation, not a promise of safe continuous dissipation.",
+        "Rtie elements join package supply/output pads through 1 milliohm; NC pins stay open."
+      ],
+      "name": "AMS1117-1.8 1.8V regulator",
+      "sources": [
+        "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "gnd": "GND",
+        "out": "VO",
+        "in": "VI"
+      },
+      "parameter_defaults": {
+        "vout": "1.8",
+        "dropout": "1.3",
+        "imax": "1",
+        "rout": ".05",
+        "response": "5u",
+        "iq": "8m",
+        "vmax": "15"
+      },
+      "parameter_labels": {
+        "vout": "Output voltage magnitude",
+        "dropout": "Nominal dropout",
+        "imax": "Output current limit",
+        "rout": "Pass resistance",
+        "response": "Nominal response time",
+        "iq": "Quiescent current",
+        "vmax": "Maximum input-reference difference"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 20
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        }
+      }
+    },
+    "Regulator_Linear:AMS1117-1.8": {
+      "inherits": "builtin:ams1117_1v8"
+    },
+    "Regulator_Linear:AMS1117CD-1.8": {
+      "inherits": "builtin:ams1117_1v8"
+    },
+    "builtin:ams1117_2v5": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "AMS1117",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Nominal dropout, output/reference voltage, response, quiescent/adjust-pin current and output-current cap; requires normal external decoupling in a physical circuit.",
+        "Stability versus capacitor ESR, thermal shutdown and current-limit foldback are not modeled. A current cap is a nominal approximation, not a promise of safe continuous dissipation.",
+        "Rtie elements join package supply/output pads through 1 milliohm; NC pins stay open."
+      ],
+      "name": "AMS1117-2.5 2.5V regulator",
+      "sources": [
+        "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "gnd": "GND",
+        "out": "VO",
+        "in": "VI"
+      },
+      "parameter_defaults": {
+        "vout": "2.5",
+        "dropout": "1.3",
+        "imax": "1",
+        "rout": ".05",
+        "response": "5u",
+        "iq": "8m",
+        "vmax": "15"
+      },
+      "parameter_labels": {
+        "vout": "Output voltage magnitude",
+        "dropout": "Nominal dropout",
+        "imax": "Output current limit",
+        "rout": "Pass resistance",
+        "response": "Nominal response time",
+        "iq": "Quiescent current",
+        "vmax": "Maximum input-reference difference"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 20
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        }
+      }
+    },
+    "Regulator_Linear:AMS1117-2.5": {
+      "inherits": "builtin:ams1117_2v5"
+    },
+    "Regulator_Linear:AMS1117CD-2.5": {
+      "inherits": "builtin:ams1117_2v5"
+    },
+    "builtin:ams1117_2v85": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "AMS1117",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Nominal dropout, output/reference voltage, response, quiescent/adjust-pin current and output-current cap; requires normal external decoupling in a physical circuit.",
+        "Stability versus capacitor ESR, thermal shutdown and current-limit foldback are not modeled. A current cap is a nominal approximation, not a promise of safe continuous dissipation.",
+        "Rtie elements join package supply/output pads through 1 milliohm; NC pins stay open."
+      ],
+      "name": "AMS1117-2.85 2.85V regulator",
+      "sources": [
+        "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "gnd": "GND",
+        "out": "VO",
+        "in": "VI"
+      },
+      "parameter_defaults": {
+        "vout": "2.85",
+        "dropout": "1.3",
+        "imax": "1",
+        "rout": ".05",
+        "response": "5u",
+        "iq": "8m",
+        "vmax": "15"
+      },
+      "parameter_labels": {
+        "vout": "Output voltage magnitude",
+        "dropout": "Nominal dropout",
+        "imax": "Output current limit",
+        "rout": "Pass resistance",
+        "response": "Nominal response time",
+        "iq": "Quiescent current",
+        "vmax": "Maximum input-reference difference"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 20
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        }
+      }
+    },
+    "Regulator_Linear:AMS1117-2.85": {
+      "inherits": "builtin:ams1117_2v85"
+    },
+    "Regulator_Linear:AMS1117CD-2.85": {
+      "inherits": "builtin:ams1117_2v85"
+    },
+    "builtin:ams1117_3v3": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "AMS1117",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Nominal dropout, output/reference voltage, response, quiescent/adjust-pin current and output-current cap; requires normal external decoupling in a physical circuit.",
+        "Stability versus capacitor ESR, thermal shutdown and current-limit foldback are not modeled. A current cap is a nominal approximation, not a promise of safe continuous dissipation.",
+        "Rtie elements join package supply/output pads through 1 milliohm; NC pins stay open."
+      ],
+      "name": "AMS1117-3.3 3.3V regulator",
+      "sources": [
+        "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "gnd": "GND",
+        "out": "VO",
+        "in": "VI"
+      },
+      "parameter_defaults": {
+        "vout": "3.3",
+        "dropout": "1.3",
+        "imax": "1",
+        "rout": ".05",
+        "response": "5u",
+        "iq": "8m",
+        "vmax": "15"
+      },
+      "parameter_labels": {
+        "vout": "Output voltage magnitude",
+        "dropout": "Nominal dropout",
+        "imax": "Output current limit",
+        "rout": "Pass resistance",
+        "response": "Nominal response time",
+        "iq": "Quiescent current",
+        "vmax": "Maximum input-reference difference"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 20
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        }
+      }
+    },
+    "Regulator_Linear:AMS1117-3.3": {
+      "inherits": "builtin:ams1117_3v3"
+    },
+    "Regulator_Linear:AMS1117CD-3.3": {
+      "inherits": "builtin:ams1117_3v3"
+    },
+    "builtin:ams1117_5v0": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "AMS1117",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Nominal dropout, output/reference voltage, response, quiescent/adjust-pin current and output-current cap; requires normal external decoupling in a physical circuit.",
+        "Stability versus capacitor ESR, thermal shutdown and current-limit foldback are not modeled. A current cap is a nominal approximation, not a promise of safe continuous dissipation.",
+        "Rtie elements join package supply/output pads through 1 milliohm; NC pins stay open."
+      ],
+      "name": "AMS1117-5.0 5.0V regulator",
+      "sources": [
+        "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "gnd": "GND",
+        "out": "VO",
+        "in": "VI"
+      },
+      "parameter_defaults": {
+        "vout": "5.0",
+        "dropout": "1.3",
+        "imax": "1",
+        "rout": ".05",
+        "response": "5u",
+        "iq": "8m",
+        "vmax": "15"
+      },
+      "parameter_labels": {
+        "vout": "Output voltage magnitude",
+        "dropout": "Nominal dropout",
+        "imax": "Output current limit",
+        "rout": "Pass resistance",
+        "response": "Nominal response time",
+        "iq": "Quiescent current",
+        "vmax": "Maximum input-reference difference"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 20
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        }
+      }
+    },
+    "Regulator_Linear:AMS1117-5.0": {
+      "inherits": "builtin:ams1117_5v0"
+    },
+    "Regulator_Linear:AMS1117CD-5.0": {
+      "inherits": "builtin:ams1117_5v0"
+    },
+    "builtin:lm1117_1v8": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "LM1117",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Nominal dropout, output/reference voltage, response, quiescent/adjust-pin current and output-current cap; requires normal external decoupling in a physical circuit.",
+        "Stability versus capacitor ESR, thermal shutdown and current-limit foldback are not modeled. A current cap is a nominal approximation, not a promise of safe continuous dissipation.",
+        "Rtie elements join package supply/output pads through 1 milliohm; NC pins stay open."
+      ],
+      "name": "LM1117DT-1.8 1.8V regulator",
+      "sources": [
+        "https://www.ti.com/lit/ds/symlink/lm1117.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "gnd": "GND",
+        "out": "VO",
+        "in": "VI"
+      },
+      "parameter_defaults": {
+        "vout": "1.8",
+        "dropout": "1.2",
+        "imax": ".8",
+        "rout": ".05",
+        "response": "5u",
+        "iq": "5m",
+        "vmax": "15"
+      },
+      "parameter_labels": {
+        "vout": "Output voltage magnitude",
+        "dropout": "Nominal dropout",
+        "imax": "Output current limit",
+        "rout": "Pass resistance",
+        "response": "Nominal response time",
+        "iq": "Quiescent current",
+        "vmax": "Maximum input-reference difference"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 20
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        }
+      }
+    },
+    "Regulator_Linear:LM1117DT-1.8": {
+      "inherits": "builtin:lm1117_1v8"
+    },
+    "Regulator_Linear:LM1117MP-1.8": {
+      "inherits": "builtin:lm1117_1v8"
+    },
+    "builtin:lm1117_2v5": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "LM1117",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Nominal dropout, output/reference voltage, response, quiescent/adjust-pin current and output-current cap; requires normal external decoupling in a physical circuit.",
+        "Stability versus capacitor ESR, thermal shutdown and current-limit foldback are not modeled. A current cap is a nominal approximation, not a promise of safe continuous dissipation.",
+        "Rtie elements join package supply/output pads through 1 milliohm; NC pins stay open."
+      ],
+      "name": "LM1117DT-2.5 2.5V regulator",
+      "sources": [
+        "https://www.ti.com/lit/ds/symlink/lm1117.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "gnd": "GND",
+        "out": "VO",
+        "in": "VI"
+      },
+      "parameter_defaults": {
+        "vout": "2.5",
+        "dropout": "1.2",
+        "imax": ".8",
+        "rout": ".05",
+        "response": "5u",
+        "iq": "5m",
+        "vmax": "15"
+      },
+      "parameter_labels": {
+        "vout": "Output voltage magnitude",
+        "dropout": "Nominal dropout",
+        "imax": "Output current limit",
+        "rout": "Pass resistance",
+        "response": "Nominal response time",
+        "iq": "Quiescent current",
+        "vmax": "Maximum input-reference difference"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 20
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        }
+      }
+    },
+    "Regulator_Linear:LM1117DT-2.5": {
+      "inherits": "builtin:lm1117_2v5"
+    },
+    "Regulator_Linear:LM1117MP-2.5": {
+      "inherits": "builtin:lm1117_2v5"
+    },
+    "builtin:lm1117_3v3": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "LM1117",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Nominal dropout, output/reference voltage, response, quiescent/adjust-pin current and output-current cap; requires normal external decoupling in a physical circuit.",
+        "Stability versus capacitor ESR, thermal shutdown and current-limit foldback are not modeled. A current cap is a nominal approximation, not a promise of safe continuous dissipation.",
+        "Rtie elements join package supply/output pads through 1 milliohm; NC pins stay open."
+      ],
+      "name": "LM1117DT-3.3 3.3V regulator",
+      "sources": [
+        "https://www.ti.com/lit/ds/symlink/lm1117.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "gnd": "GND",
+        "out": "VO",
+        "in": "VI"
+      },
+      "parameter_defaults": {
+        "vout": "3.3",
+        "dropout": "1.2",
+        "imax": ".8",
+        "rout": ".05",
+        "response": "5u",
+        "iq": "5m",
+        "vmax": "15"
+      },
+      "parameter_labels": {
+        "vout": "Output voltage magnitude",
+        "dropout": "Nominal dropout",
+        "imax": "Output current limit",
+        "rout": "Pass resistance",
+        "response": "Nominal response time",
+        "iq": "Quiescent current",
+        "vmax": "Maximum input-reference difference"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 20
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        }
+      }
+    },
+    "Regulator_Linear:LM1117DT-3.3": {
+      "inherits": "builtin:lm1117_3v3"
+    },
+    "Regulator_Linear:LM1117MP-3.3": {
+      "inherits": "builtin:lm1117_3v3"
+    },
+    "builtin:lm1117_5v0": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "LM1117",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Nominal dropout, output/reference voltage, response, quiescent/adjust-pin current and output-current cap; requires normal external decoupling in a physical circuit.",
+        "Stability versus capacitor ESR, thermal shutdown and current-limit foldback are not modeled. A current cap is a nominal approximation, not a promise of safe continuous dissipation.",
+        "Rtie elements join package supply/output pads through 1 milliohm; NC pins stay open."
+      ],
+      "name": "LM1117DT-5.0 5.0V regulator",
+      "sources": [
+        "https://www.ti.com/lit/ds/symlink/lm1117.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "gnd": "GND",
+        "out": "VO",
+        "in": "VI"
+      },
+      "parameter_defaults": {
+        "vout": "5.0",
+        "dropout": "1.2",
+        "imax": ".8",
+        "rout": ".05",
+        "response": "5u",
+        "iq": "5m",
+        "vmax": "15"
+      },
+      "parameter_labels": {
+        "vout": "Output voltage magnitude",
+        "dropout": "Nominal dropout",
+        "imax": "Output current limit",
+        "rout": "Pass resistance",
+        "response": "Nominal response time",
+        "iq": "Quiescent current",
+        "vmax": "Maximum input-reference difference"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 20
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        }
+      }
+    },
+    "Regulator_Linear:LM1117DT-5.0": {
+      "inherits": "builtin:lm1117_5v0"
+    },
+    "Regulator_Linear:LM1117MP-5.0": {
+      "inherits": "builtin:lm1117_5v0"
+    }
+  }
+}

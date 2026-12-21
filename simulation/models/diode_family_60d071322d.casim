@@ -1,0 +1,1282 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "diode_family_60d071322d",
+  "name": "DIODE_FAMILY_60D071322D — shared Diodes",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "k",
+      "label": "Cathode (K)",
+      "role": "passive",
+      "default_pin": "1"
+    },
+    {
+      "id": "a",
+      "label": "Anode (A)",
+      "role": "passive",
+      "default_pin": "2"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "saturation_current",
+      "label": "Saturation current",
+      "default": "20n",
+      "unit": "A",
+      "min": 1e-20,
+      "max": 1
+    },
+    {
+      "id": "emission",
+      "label": "Emission coefficient",
+      "default": "1.9",
+      "unit": "",
+      "min": 0.5,
+      "max": 5
+    },
+    {
+      "id": "series_resistance",
+      "label": "Series resistance",
+      "default": ".03",
+      "unit": "Ohm",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "breakdown",
+      "label": "Breakdown voltage (configure for exact part)",
+      "default": "50",
+      "unit": "V",
+      "min": 1,
+      "max": 1000000.0
+    },
+    {
+      "id": "junction_capacitance",
+      "label": "Zero-bias junction capacitance",
+      "default": "50p",
+      "unit": "F",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "transit_time",
+      "label": "Transit time",
+      "default": "5u",
+      "unit": "s",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "current_warning",
+      "label": "Average current rating warning (not a current limiter)",
+      "default": "3",
+      "unit": "A",
+      "min": 0,
+      "max": 1000
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Vanode_${id} ${pin:a} anode_${id} 0",
+      "D${id} anode_${id} ${pin:k} model_${id}"
+    ],
+    "definitions": [
+      ".model model_${id} D(Is=${param:saturation_current} N=${param:emission} Rs=${param:series_resistance} BV=${param:breakdown} Cjo=${param:junction_capacitance} Tt=${param:transit_time})"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "matches": {
+    "library_ids": [
+      "Diode:1N5400",
+      "Diode:1N5401",
+      "Diode:1N5402",
+      "Diode:1N5403",
+      "Diode:1N5404",
+      "Diode:1N5405",
+      "Diode:1N5406",
+      "Diode:1N5407",
+      "Diode:1N5408",
+      "Diode:1N5817",
+      "Diode:1N5818",
+      "Diode:1N5820",
+      "Diode:1N5821",
+      "Diode:1N5822"
+    ],
+    "part_names": [
+      "1N5400",
+      "1N5401",
+      "1N5402",
+      "1N5403",
+      "1N5404",
+      "1N5405",
+      "1N5406",
+      "1N5407",
+      "1N5408",
+      "1N5817",
+      "1N5818",
+      "1N5820",
+      "1N5821",
+      "1N5822",
+      "DI_1N5818"
+    ],
+    "pin_names": {
+      "a": [
+        "A"
+      ],
+      "k": [
+        "K"
+      ]
+    },
+    "symbol_names": [
+      "1N5400",
+      "1N5401",
+      "1N5402",
+      "1N5403",
+      "1N5404",
+      "1N5405",
+      "1N5406",
+      "1N5407",
+      "1N5408",
+      "1N5817",
+      "1N5818",
+      "1N5820",
+      "1N5821",
+      "1N5822"
+    ]
+  },
+  "measurement_ports": {
+    "positive": "a",
+    "negative": "k"
+  },
+  "current_warning": {
+    "signal": "i(Vanode_${id})",
+    "limit_parameter": "current_warning"
+  },
+  "sources": [
+    "https://www.vishay.com/docs/88516/1n5400.pdf",
+    "https://www.vishay.com/docs/88525/1n5817.pdf",
+    "https://www.vishay.com/docs/88526/1n5820.pdf"
+  ],
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ],
+  "category": "Semiconductors/Diodes",
+  "family": "DIODE_FAMILY_60D071322D",
+  "aliases": [
+    "diode_1n5400",
+    "diode_1n5401",
+    "diode_1n5402",
+    "diode_1n5403",
+    "diode_1n5404",
+    "diode_1n5405",
+    "diode_1n5406",
+    "diode_1n5407",
+    "diode_1n5408",
+    "diode_1n5817",
+    "diode_1n5818",
+    "diode_1n5820",
+    "diode_1n5821",
+    "diode_1n5822"
+  ],
+  "symbol_variants": {
+    "builtin:diode_1n5400": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Rectifier and switching",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Transit-time parameter approximates slow rectifier storage; it is not a guaranteed datasheet reverse recovery time."
+      ],
+      "name": "1N5400 3A rectifier diode",
+      "sources": [
+        "https://www.vishay.com/docs/88516/1n5400.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.9",
+        "series_resistance": ".03",
+        "breakdown": "50",
+        "junction_capacitance": "50p",
+        "transit_time": "5u",
+        "current_warning": "3"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5400": {
+      "inherits": "builtin:diode_1n5400"
+    },
+    "part:1N5400": {
+      "inherits": "builtin:diode_1n5400"
+    },
+    "builtin:diode_1n5401": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Rectifier and switching",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Transit-time parameter approximates slow rectifier storage; it is not a guaranteed datasheet reverse recovery time."
+      ],
+      "name": "1N5401 3A rectifier diode",
+      "sources": [
+        "https://www.vishay.com/docs/88516/1n5400.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.9",
+        "series_resistance": ".03",
+        "breakdown": "100",
+        "junction_capacitance": "50p",
+        "transit_time": "5u",
+        "current_warning": "3"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5401": {
+      "inherits": "builtin:diode_1n5401"
+    },
+    "part:1N5401": {
+      "inherits": "builtin:diode_1n5401"
+    },
+    "builtin:diode_1n5402": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Rectifier and switching",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Transit-time parameter approximates slow rectifier storage; it is not a guaranteed datasheet reverse recovery time."
+      ],
+      "name": "1N5402 3A rectifier diode",
+      "sources": [
+        "https://www.vishay.com/docs/88516/1n5400.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.9",
+        "series_resistance": ".03",
+        "breakdown": "200",
+        "junction_capacitance": "50p",
+        "transit_time": "5u",
+        "current_warning": "3"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5402": {
+      "inherits": "builtin:diode_1n5402"
+    },
+    "part:1N5402": {
+      "inherits": "builtin:diode_1n5402"
+    },
+    "builtin:diode_1n5403": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Rectifier and switching",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Transit-time parameter approximates slow rectifier storage; it is not a guaranteed datasheet reverse recovery time."
+      ],
+      "name": "1N5403 3A rectifier diode",
+      "sources": [
+        "https://www.vishay.com/docs/88516/1n5400.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.9",
+        "series_resistance": ".03",
+        "breakdown": "300",
+        "junction_capacitance": "50p",
+        "transit_time": "5u",
+        "current_warning": "3"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5403": {
+      "inherits": "builtin:diode_1n5403"
+    },
+    "part:1N5403": {
+      "inherits": "builtin:diode_1n5403"
+    },
+    "builtin:diode_1n5404": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Rectifier and switching",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Transit-time parameter approximates slow rectifier storage; it is not a guaranteed datasheet reverse recovery time."
+      ],
+      "name": "1N5404 3A rectifier diode",
+      "sources": [
+        "https://www.vishay.com/docs/88516/1n5400.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.9",
+        "series_resistance": ".03",
+        "breakdown": "400",
+        "junction_capacitance": "50p",
+        "transit_time": "5u",
+        "current_warning": "3"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5404": {
+      "inherits": "builtin:diode_1n5404"
+    },
+    "part:1N5404": {
+      "inherits": "builtin:diode_1n5404"
+    },
+    "builtin:diode_1n5405": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Rectifier and switching",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Transit-time parameter approximates slow rectifier storage; it is not a guaranteed datasheet reverse recovery time."
+      ],
+      "name": "1N5405 3A rectifier diode",
+      "sources": [
+        "https://www.vishay.com/docs/88516/1n5400.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.9",
+        "series_resistance": ".03",
+        "breakdown": "500",
+        "junction_capacitance": "50p",
+        "transit_time": "5u",
+        "current_warning": "3"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5405": {
+      "inherits": "builtin:diode_1n5405"
+    },
+    "part:1N5405": {
+      "inherits": "builtin:diode_1n5405"
+    },
+    "builtin:diode_1n5406": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Rectifier and switching",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Transit-time parameter approximates slow rectifier storage; it is not a guaranteed datasheet reverse recovery time."
+      ],
+      "name": "1N5406 3A rectifier diode",
+      "sources": [
+        "https://www.vishay.com/docs/88516/1n5400.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.9",
+        "series_resistance": ".03",
+        "breakdown": "600",
+        "junction_capacitance": "50p",
+        "transit_time": "5u",
+        "current_warning": "3"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5406": {
+      "inherits": "builtin:diode_1n5406"
+    },
+    "part:1N5406": {
+      "inherits": "builtin:diode_1n5406"
+    },
+    "builtin:diode_1n5407": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Rectifier and switching",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Transit-time parameter approximates slow rectifier storage; it is not a guaranteed datasheet reverse recovery time."
+      ],
+      "name": "1N5407 3A rectifier diode",
+      "sources": [
+        "https://www.vishay.com/docs/88516/1n5400.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.9",
+        "series_resistance": ".03",
+        "breakdown": "800",
+        "junction_capacitance": "50p",
+        "transit_time": "5u",
+        "current_warning": "3"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5407": {
+      "inherits": "builtin:diode_1n5407"
+    },
+    "part:1N5407": {
+      "inherits": "builtin:diode_1n5407"
+    },
+    "builtin:diode_1n5408": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Rectifier and switching",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Transit-time parameter approximates slow rectifier storage; it is not a guaranteed datasheet reverse recovery time."
+      ],
+      "name": "1N5408 3A rectifier diode",
+      "sources": [
+        "https://www.vishay.com/docs/88516/1n5400.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "20n",
+        "emission": "1.9",
+        "series_resistance": ".03",
+        "breakdown": "1000",
+        "junction_capacitance": "50p",
+        "transit_time": "5u",
+        "current_warning": "3"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5408": {
+      "inherits": "builtin:diode_1n5408"
+    },
+    "part:1N5408": {
+      "inherits": "builtin:diode_1n5408"
+    },
+    "builtin:diode_1n5817": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Schottky",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Schottky storage time is zero; switching displacement current comes from junction capacitance."
+      ],
+      "name": "1N5817 Schottky diode",
+      "sources": [
+        "https://www.vishay.com/docs/88525/1n5817.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "5u",
+        "emission": "1.1",
+        "series_resistance": ".04",
+        "breakdown": "20",
+        "junction_capacitance": "300p",
+        "transit_time": "0",
+        "current_warning": "1"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5817": {
+      "inherits": "builtin:diode_1n5817"
+    },
+    "part:1N5817": {
+      "inherits": "builtin:diode_1n5817"
+    },
+    "builtin:diode_1n5818": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Schottky",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Schottky storage time is zero; switching displacement current comes from junction capacitance."
+      ],
+      "name": "1N5818 Schottky diode",
+      "sources": [
+        "https://www.vishay.com/docs/88525/1n5817.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "3u",
+        "emission": "1.1",
+        "series_resistance": ".06",
+        "breakdown": "30",
+        "junction_capacitance": "300p",
+        "transit_time": "0",
+        "current_warning": "1"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5818": {
+      "inherits": "builtin:diode_1n5818"
+    },
+    "part:1N5818": {
+      "inherits": "builtin:diode_1n5818"
+    },
+    "part:DI_1N5818": {
+      "inherits": "builtin:diode_1n5818"
+    },
+    "builtin:diode_1n5820": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Schottky",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Schottky storage time is zero; switching displacement current comes from junction capacitance."
+      ],
+      "name": "1N5820 Schottky diode",
+      "sources": [
+        "https://www.vishay.com/docs/88526/1n5820.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "30u",
+        "emission": "1.1",
+        "series_resistance": ".025",
+        "breakdown": "20",
+        "junction_capacitance": "1000p",
+        "transit_time": "0",
+        "current_warning": "3"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5820": {
+      "inherits": "builtin:diode_1n5820"
+    },
+    "part:1N5820": {
+      "inherits": "builtin:diode_1n5820"
+    },
+    "builtin:diode_1n5821": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Schottky",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Schottky storage time is zero; switching displacement current comes from junction capacitance."
+      ],
+      "name": "1N5821 Schottky diode",
+      "sources": [
+        "https://www.vishay.com/docs/88526/1n5820.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "30u",
+        "emission": "1.1",
+        "series_resistance": ".025",
+        "breakdown": "30",
+        "junction_capacitance": "1000p",
+        "transit_time": "0",
+        "current_warning": "3"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5821": {
+      "inherits": "builtin:diode_1n5821"
+    },
+    "part:1N5821": {
+      "inherits": "builtin:diode_1n5821"
+    },
+    "builtin:diode_1n5822": {
+      "description": "Native compact diode fitted to selected room-temperature datasheet points. See docs/circuitalive/MODEL_CATALOG.md.",
+      "family": "Schottky",
+      "measurement_ports": {
+        "positive": "a",
+        "negative": "k"
+      },
+      "model_notes": [
+        "Own native D model, no vendor SPICE source copied.",
+        "Approximation at room temperature; no self-heating, destructive failure, thermal derating or surge-energy model.",
+        "Average-current rating is an instantaneous warning threshold here, not an enforced current limit or a thermal assessment.",
+        "Zero-bias junction capacitance is approximate; it is not the capacitance at every reverse bias.",
+        "Schottky storage time is zero; switching displacement current comes from junction capacitance."
+      ],
+      "name": "1N5822 Schottky diode",
+      "sources": [
+        "https://www.vishay.com/docs/88526/1n5820.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "k": "Cathode (K)",
+        "a": "Anode (A)"
+      },
+      "parameter_defaults": {
+        "saturation_current": "30u",
+        "emission": "1.1",
+        "series_resistance": ".025",
+        "breakdown": "40",
+        "junction_capacitance": "1000p",
+        "transit_time": "0",
+        "current_warning": "3"
+      },
+      "parameter_labels": {
+        "saturation_current": "Saturation current",
+        "emission": "Emission coefficient",
+        "series_resistance": "Series resistance",
+        "breakdown": "Breakdown voltage (configure for exact part)",
+        "junction_capacitance": "Zero-bias junction capacitance",
+        "transit_time": "Transit time",
+        "current_warning": "Average current rating warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 1
+        },
+        "emission": {
+          "min": 0.5,
+          "max": 5
+        },
+        "series_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "breakdown": {
+          "min": 1,
+          "max": 1000000.0
+        },
+        "junction_capacitance": {
+          "min": 0,
+          "max": 1
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 1000
+        }
+      }
+    },
+    "Diode:1N5822": {
+      "inherits": "builtin:diode_1n5822"
+    },
+    "part:1N5822": {
+      "inherits": "builtin:diode_1n5822"
+    }
+  }
+}

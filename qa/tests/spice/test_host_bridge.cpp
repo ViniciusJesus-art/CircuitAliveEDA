@@ -2,6 +2,8 @@
 #include <boost/test/unit_test.hpp>
 #include <sim/host_bridge.h>
 #include <sim/host_bridge_uart.h>
+#include <sim/host_bridge_access.h>
+#include <sim/host_at_modem.h>
 #include <sim/host_bridge_protocols.h>
 #include <sim/interactive_sim_session.h>
 #include <sim/platform_runtime.h>
@@ -14,6 +16,7 @@
 #include <filesystem>
 #include <thread>
 #include <mutex>
+#include <atomic>
 #ifndef _WIN32
 #include <fcntl.h>
 #include <unistd.h>
@@ -53,7 +56,7 @@ sockaddr_in Address(unsigned port)
 BOOST_AUTO_TEST_CASE(HostBridgeCatalogValidatesTextChoicesAndSimulationOnlyModels)
 {
     MODEL_REPOSITORY repository;
-    for(const auto* id:{"host_uart","host_network_uart","host_usb","host_wifi"}){
+    for(const auto* id:{"host_uart","host_ethernet","host_network_uart","host_usb","host_wifi"}){
         const auto c=Host(id);const auto resolved=repository.Resolve(c);BOOST_CHECK(resolved.model.simulationOnly);
         BOOST_CHECK_EQUAL(resolved.model.category,"Host Interfaces");
         const auto config=InitialModelRuntime(c,resolved);BOOST_CHECK_EQUAL(config.engine,"native");
@@ -63,6 +66,87 @@ BOOST_AUTO_TEST_CASE(HostBridgeCatalogValidatesTextChoicesAndSimulationOnlyModel
     BOOST_CHECK_EQUAL(nlohmann::json::parse(InitialModelRuntime(c,repository.Resolve(c)).optionsJson).at("endpoint").get<std::string>(),c.modelParameters["endpoint"]);
     c.modelParameters["transport"]="arbitrary";BOOST_CHECK_THROW(repository.Resolve(c),std::runtime_error);
     c.modelParameters["transport"]="pty";c.modelParameters["endpoint"]="bad\npath";BOOST_CHECK_THROW(repository.Resolve(c),std::runtime_error);
+}
+BOOST_AUTO_TEST_CASE(HostBridgeConsentDeniesByDefaultAndRequiresTheExactWholePlan)
+{
+    std::atomic<unsigned> opens=0;
+    class PROBE final:public HOST_BACKEND
+    {
+        std::atomic<unsigned>& opens;
+    public:
+        explicit PROBE(std::atomic<unsigned>& value):opens(value){}
+        void Open(const HOST_CONNECTION_CONFIG&)override{++opens;}
+        std::optional<std::vector<std::uint8_t>> Read()override{return {};}
+        std::optional<std::size_t> Write(const std::uint8_t*,std::size_t)override{return {};}
+        std::string State()const override{return "connected";}
+        std::string Endpoint()const override{return "test";}
+    };
+    HOST_BRIDGE bridge;bridge.RegisterBackend("consent-probe",[&]{return std::make_unique<PROBE>(opens);});
+    HOST_CONNECTION_CONFIG a;a.id="U1";a.transport="consent-probe";a.endpoint="/dev/ttyExample";a.port=7777;
+    const auto grants=HostAccessGrantsFor({a});
+    bridge.Configure({a});BOOST_CHECK_EQUAL(bridge.Status()[0].state,"blocked");
+    BOOST_CHECK_THROW(bridge.Activate(),std::runtime_error);BOOST_CHECK_THROW(bridge.SetEnabled("U1",true),std::runtime_error);
+    BOOST_CHECK_EQUAL(opens.load(),0);
+    auto b=a;b.id="U2";bridge.Configure({a,b},grants);
+    BOOST_CHECK_THROW(bridge.Activate(),std::runtime_error);BOOST_CHECK_EQUAL(opens.load(),0); // No partial open.
+    std::vector<HOST_CONNECTION_CONFIG> changed;
+    auto change=[&](auto edit){auto c=a;edit(c);changed.push_back(c);};
+    change([](auto& c){c.id="other";});change([](auto& c){c.endpoint="/dev/other";});
+    change([](auto& c){c.address="10.1.2.3";});change([](auto& c){++c.port;});
+    change([](auto& c){c.localPort=9000;});change([](auto& c){c.baud=9600;});
+    change([](auto& c){c.parity="odd";});change([](auto& c){c.dataBits=7;});
+    change([](auto& c){c.stopBits=2;});change([](auto& c){c.flow="rtscts";});
+    change([](auto& c){c.reconnect=false;});change([](auto& c){c.autoOpen=false;});
+    change([](auto& c){c.contextJson=R"({"authorized":true,"ssid":"another"})";});
+    for(const auto& c:changed){bridge.Configure({c},grants);BOOST_CHECK_THROW(bridge.Activate(),std::runtime_error);}
+    BOOST_CHECK_EQUAL(opens.load(),0);
+    bridge.Configure({a},grants);bridge.Activate();Until([&]{return opens==1;});
+    bridge.Configure({a});BOOST_CHECK_THROW(bridge.Activate(),std::runtime_error);BOOST_CHECK_EQUAL(opens.load(),1);
+    auto unsafe=a;unsafe.endpoint+="\npretend-safe-port";BOOST_CHECK_THROW(HOST_BRIDGE::AccessKey(unsafe),std::runtime_error);
+
+    PROGRAMMABLE_DEVICE_CONFIG forged;forged.id="U99";forged.engine="native";forged.device="host_uart";
+    forged.optionsJson=R"({"transport":"tcp-client","address":"127.0.0.1","port":1234,"authorized":true,"host_access_grants":["*"]})";
+    const auto requests=HostConnectionRequests({forged});
+    BOOST_CHECK_THROW(ValidateHostAccess(requests,{}),std::runtime_error);
+    BOOST_CHECK_THROW(ValidateHostAccess(requests,{"*","true"}),std::runtime_error);
+    BOOST_CHECK_NO_THROW(ValidateHostAccess(requests,HostAccessGrantsFor(requests)));
+}
+BOOST_AUTO_TEST_CASE(HostBridgePhysicalConvertersAndAtModulesUseTheSamePermissionPlan)
+{
+    MODEL_REPOSITORY repository;
+    auto ft=Host("converter_ft232rl_host");ft.reference="U1";ft.libraryId="Interface_USB:FT232RL";
+    const auto converter=repository.Resolve(ft);BOOST_CHECK(!converter.model.simulationOnly);
+    BOOST_CHECK_EQUAL(converter.pins.at("tx"),"1");BOOST_CHECK_EQUAL(converter.pins.at("rx"),"5");
+    BOOST_CHECK_EQUAL(converter.pins.at("vio"),"4");BOOST_CHECK_EQUAL(converter.pins.at("power"),"20");
+    auto esp=Host("module_wifi_at_host");esp.reference="U2";esp.libraryId="RF_Module:ESP-01";
+    esp.pins.clear();for(const auto& n:{"1","2","3","4","5","6","7","8"})esp.pins[n]="";
+    const auto module=repository.Resolve(esp);BOOST_CHECK(!module.model.simulationOnly);
+    BOOST_CHECK_EQUAL(module.pins.at("vio"),"8");BOOST_CHECK_EQUAL(module.pins.at("tx"),"5");
+    BOOST_CHECK_EQUAL(module.pins.at("rx"),"4");BOOST_CHECK_EQUAL(module.pins.at("reset"),"7");
+    const auto requests=HostConnectionRequests({InitialModelRuntime(ft,converter),InitialModelRuntime(esp,module)});
+    BOOST_REQUIRE_EQUAL(requests.size(),2);BOOST_CHECK(!requests[1].autoOpen);
+    BOOST_CHECK_THROW(ValidateHostAccess(requests,{}),std::runtime_error);
+    BOOST_CHECK_NO_THROW(ValidateHostAccess(requests,HostAccessGrantsFor(requests)));
+    ft.modelFile.clear();esp.modelFile.clear();
+    BOOST_CHECK_THROW(repository.SelectModel(ft),std::runtime_error);
+    BOOST_CHECK_THROW(repository.SelectModel(esp),std::runtime_error);
+}
+
+BOOST_AUTO_TEST_CASE(HostBridgeIgnoresMcuAndOtherNativePeripheralsWithoutExternalAccess)
+{
+    std::vector<PROGRAMMABLE_DEVICE_CONFIG> devices;
+    for( const auto& [engine,kind] : { std::pair{"javascript","stm32f103"},
+            {"javascript","atmega328p"}, {"native","hd44780"}, {"native","ir_demodulator"} } )
+    {
+        PROGRAMMABLE_DEVICE_CONFIG device;device.id=kind;device.engine=engine;device.device=kind;
+        device.optionsJson="unused options should not be read by Host Bridge";
+        devices.push_back(device);
+    }
+    BOOST_CHECK(HostConnectionRequests(devices).empty());
+    BOOST_CHECK_NO_THROW(ValidateHostAccess(HostConnectionRequests(devices),{}));
+    devices.push_back(InitialModelRuntime(Host(),MODEL_REPOSITORY().Resolve(Host())));
+    BOOST_CHECK_EQUAL(HostConnectionRequests(devices).size(),1);
+    BOOST_CHECK_THROW(ValidateHostAccess(HostConnectionRequests(devices),{}),std::runtime_error);
 }
 BOOST_AUTO_TEST_CASE(HostBridgeQueuesAreBoundedAndUnsupportedTransportsAreExplicit)
 {
@@ -77,11 +161,11 @@ BOOST_AUTO_TEST_CASE(HostBridgeQueuesAreBoundedAndUnsupportedTransportsAreExplic
     };
     HOST_BRIDGE bridge;bridge.RegisterBackend("blocked",[]{return std::make_unique<BLOCKED>();});
     HOST_CONNECTION_CONFIG config;config.id="a";config.transport="blocked";config.queueBytes=256;
-    auto usb=config;usb.id="usb";usb.transport="usb";
-    bridge.Configure({config,usb});bridge.Activate();Until([&]{return bridge.Status()[1].state=="unavailable";});
+    auto usb=config;usb.id="usb";usb.transport="wifi";
+    bridge.Configure({config,usb},HostAccessGrantsFor({config,usb}));bridge.Activate();Until([&]{return bridge.Status()[1].state=="unavailable";});
     BOOST_CHECK(bridge.Send("a",std::vector<std::uint8_t>(256,1)));BOOST_CHECK(!bridge.Send("a",{2}));
     BOOST_CHECK_EQUAL(bridge.Status()[0].queuedTx,256);BOOST_CHECK_EQUAL(bridge.Status()[0].dropped,1);
-    BOOST_CHECK(bridge.Status()[1].error.find("USB")!=std::string::npos);
+    BOOST_CHECK(bridge.Status()[1].error.find("Wi-Fi")!=std::string::npos);
     bridge.Stop();BOOST_CHECK(bridge.Empty());
     config.dataBits=9;BOOST_CHECK_THROW(bridge.Configure({config}),std::runtime_error);
 }
@@ -105,7 +189,7 @@ BOOST_AUTO_TEST_CASE(HostBridgeSlipTransportsBinaryFirmwarePacketsWithoutInterpr
     PROGRAMMABLE_DEVICE_CONFIG config;config.id="u";config.engine="native";config.device="host_uart";
     config.optionsJson=R"({"transport":"packet-test","framing":"slip"})";
     config.bindings={{"VCC","vcc"},{"GND","gnd"},{"RX","rx"},{"CTS","cts"},{"TX","", "","","",0},{"RTS","", "","","",1}};
-    runtime.Configure({config},{"vcc","gnd","rx","cts"});runtime.Observe(0,{3.3,0,3.3,0});
+    runtime.Configure({config},{"vcc","gnd","rx","cts"},HostAccessGrantsFor(HostConnectionRequests({config})));runtime.Observe(0,{3.3,0,3.3,0});
     {std::lock_guard lock(shared->mutex);shared->enabled=true;}
     Until([&]{return nlohmann::json::parse(runtime.Presentation().at("u")).at("queued_rx").get<unsigned>()==3;});
     std::vector<PROGRAMMABLE_PIN_STATE> events;
@@ -151,7 +235,7 @@ BOOST_AUTO_TEST_CASE(HostBridgeUartValidatesParityStopBitsAndCtsAtElectricalBoun
         PROGRAMMABLE_DEVICE_CONFIG config;config.id="u";config.engine="native";config.device="host_uart";
         config.optionsJson=nlohmann::json{{"transport","format-test"},{"dataBits",bits},{"parity",parity?"odd":"none"},{"stopBits",stops},{"flow","rtscts"}}.dump();
         config.bindings={{"VCC","vcc"},{"GND","gnd"},{"RX","rx"},{"CTS","cts"},{"TX","", "","","",0},{"RTS","", "","","",1}};
-        runtime.Configure({config},{"vcc","gnd","rx","cts"});runtime.Observe(0,{3.3,0,3.3,3.3});
+        runtime.Configure({config},{"vcc","gnd","rx","cts"},HostAccessGrantsFor(HostConnectionRequests({config})));runtime.Observe(0,{3.3,0,3.3,3.3});
         {std::lock_guard lock(shared->mutex);shared->enabled=true;}
         Until([&]{return nlohmann::json::parse(runtime.Presentation().at("u")).at("queued_rx").get<unsigned>()==2;});
         const double period=1./115200,step=period/16,frame=1+bits+unsigned(parity)+stops,start=.005;
@@ -180,12 +264,88 @@ BOOST_AUTO_TEST_CASE(HostBridgeUartValidatesParityStopBitsAndCtsAtElectricalBoun
         }
     }
 }
+BOOST_AUTO_TEST_CASE(HostBridgeAtModuleUsesElectricalUartEnableAndResetWithoutOpeningASocket)
+{
+    PROGRAMMABLE_DEVICE_CONFIG config;config.id="U1";config.engine="native";config.device="host_uart";
+    config.optionsJson=R"({"protocol":"esp-at","transport":"udp","port":7777,"reconnect":0})";
+    config.bindings={{"VCC","vcc"},{"GND","gnd"},{"RX","rx"},{"ENABLE","enable"},{"RESET","reset"},{"TX","","","","",0}};
+    HOST_INTERFACE_RUNTIME runtime;
+    runtime.Configure({config},{"vcc","gnd","rx","enable","reset"},HostAccessGrantsFor(HostConnectionRequests({config})));
+    std::vector<PROGRAMMABLE_PIN_STATE> events;
+    const double bit=1./115200,step=bit/16;const std::string command="AT\r\n";
+    for(unsigned i=0;i<=17000;++i){const double time=i*step;bool high=true;const int index=int(std::floor((time-.003)/bit+1e-7));
+        if(index>=0&&index<int(command.size()*10)){const auto phase=index%10;high=phase==0?false:phase==9?true:!!(command[index/10]&(1<<(phase-1)));}
+        const auto next=runtime.Observe(time,{3.3,0,high?3.3:0.,time>=.001?3.3:0.,time>=.006&&time<.007?0.:3.3});
+        events.insert(events.end(),next.begin(),next.end());
+    }
+    const auto first=std::find_if(events.begin(),events.end(),[](const auto& e){return e.pin=="TX"&&e.drive==PROGRAMMABLE_DRIVE::LOW;});
+    BOOST_REQUIRE(first!=events.end());BOOST_CHECK_GE(first->time,.001+bit*.9);
+    auto level=[&](double time){auto drive=PROGRAMMABLE_DRIVE::HIGH;for(const auto& e:events)if(e.pin=="TX"&&e.time<=time)drive=e.drive;return drive;};
+    std::string decoded;double until=-1;auto previous=PROGRAMMABLE_DRIVE::HIGH;
+    for(const auto& event:events){if(event.pin!="TX")continue;
+        if(event.drive==PROGRAMMABLE_DRIVE::LOW&&previous!=PROGRAMMABLE_DRIVE::LOW&&event.time>=until){
+            unsigned value=0;for(unsigned bitIndex=0;bitIndex<8;++bitIndex)if(level(event.time+(bitIndex+1.5)*bit)==PROGRAMMABLE_DRIVE::HIGH)value|=1<<bitIndex;
+            if(level(event.time+9.5*bit)==PROGRAMMABLE_DRIVE::HIGH)decoded+=char(value);
+            until=event.time+9.75*bit;
+        }
+        previous=event.drive;
+    }
+    BOOST_CHECK_MESSAGE(decoded.find("AT\r\n\r\nOK\r\n")!=std::string::npos,decoded);
+    const auto ready=decoded.find("ready\r\n");BOOST_REQUIRE(ready!=std::string::npos);
+    BOOST_CHECK(decoded.find("ready\r\n",ready+1)!=std::string::npos);
+    BOOST_CHECK(level(.0005)==PROGRAMMABLE_DRIVE::HIGH_IMPEDANCE);
+    BOOST_CHECK(level(.0065)==PROGRAMMABLE_DRIVE::HIGH_IMPEDANCE);
+    const auto state=nlohmann::json::parse(runtime.Presentation().at("U1"));
+    BOOST_CHECK_EQUAL(state.at("wifi_state").get<std::string>(),"disconnected");
+    BOOST_CHECK_EQUAL(state.at("tx").get<unsigned>(),0);BOOST_CHECK_EQUAL(state.at("framing_errors").get<unsigned>(),0);
+}
 #ifndef _WIN32
+BOOST_AUTO_TEST_CASE(HostBridgeAtModuleCanOnlyConnectToItsApprovedTcpEndpoint)
+{
+    FD listener{socket(AF_INET,SOCK_STREAM,0)};const auto destination=Address(Port(SOCK_STREAM));
+    BOOST_REQUIRE_EQUAL(bind(listener.value,reinterpret_cast<const sockaddr*>(&destination),sizeof(destination)),0);
+    BOOST_REQUIRE_EQUAL(listen(listener.value,1),0);fcntl(listener.value,F_SETFL,O_NONBLOCK);
+    HOST_CONNECTION_CONFIG c;c.id="U1";c.transport="tcp-client";c.port=ntohs(destination.sin_port);c.autoOpen=false;
+    HOST_BRIDGE bridge;bridge.Configure({c},HostAccessGrantsFor({c}));bridge.Activate();
+    HOST_AT_MODEM modem(c,"Test network","secret","192.0.2.2");modem.Reset(bridge);modem.Read(65536);
+    double time=0;
+    auto command=[&](const std::string& text){for(auto byte:text+"\r\n")modem.Input(std::uint8_t(byte),bridge,time);const auto bytes=modem.Read(65536);return std::string(bytes.begin(),bytes.end());};
+    command("ATE0");BOOST_CHECK(command("AT+CWJAP=\"Test network\",\"wrong\"").find("ERROR")!=std::string::npos);
+    BOOST_CHECK(!modem.Joined());BOOST_CHECK(command("AT+CWJAP=\"Test network\",\"secret\"").find("WIFI GOT IP")!=std::string::npos);
+    BOOST_CHECK(modem.Joined());BOOST_CHECK(command("AT+CIFSR").find("192.0.2.2")!=std::string::npos);
+    Until([&]{return bridge.Status()[0].state=="closed";});
+    BOOST_CHECK(command("AT+CIPSTART=\"TCP\",\"127.0.0.2\","+std::to_string(c.port)).find("ERROR")!=std::string::npos);
+    BOOST_CHECK(command("AT+CIPSTART=\"TCP\",\"127.0.0.1\","+std::to_string(c.port==65535?1:c.port+1)).find("ERROR")!=std::string::npos);
+    FD peer{accept(listener.value,nullptr,nullptr)};BOOST_CHECK_LT(peer.value,0); // Not even a local connection attempt.
+    command("AT+CIPSTART=\"TCP\",\"127.0.0.1\","+std::to_string(c.port));std::string response;
+    Until([&]{time+=.0001;modem.Poll(bridge,time);const auto bytes=modem.Read(65536);response.append(bytes.begin(),bytes.end());return response.find("CONNECT")!=std::string::npos;});
+    peer.value=accept(listener.value,nullptr,nullptr);BOOST_REQUIRE(peer.value>=0);fcntl(peer.value,F_SETFL,O_NONBLOCK);
+    const std::vector<std::uint8_t> payload{'G','E','T',0,0xc0,0xdb,13,10};
+    BOOST_CHECK(command("AT+CIPSEND="+std::to_string(payload.size())).find('>')!=std::string::npos);
+    for(auto byte:payload)modem.Input(byte,bridge,time);
+    std::vector<std::uint8_t> got;response.clear();
+    Until([&]{std::uint8_t bytes[64];const auto n=recv(peer.value,bytes,sizeof(bytes),0);if(n>0)got.insert(got.end(),bytes,bytes+n);
+        time+=.0001;modem.Poll(bridge,time);const auto next=modem.Read(65536);response.append(next.begin(),next.end());
+        return got.size()==payload.size()&&response.find("SEND OK")!=std::string::npos;});
+    BOOST_CHECK(got==payload);
+    BOOST_REQUIRE_EQUAL(send(peer.value,payload.data(),payload.size(),0),int(payload.size()));
+    shutdown(peer.value,SHUT_WR);
+    std::this_thread::sleep_for(std::chrono::milliseconds(10)); // Peer closes before the next simulated input poll.
+    std::string wire;std::vector<std::uint8_t> incoming;
+    Until([&]{time+=.0001;modem.Poll(bridge,time);const auto bytes=modem.Read(65536);wire.append(bytes.begin(),bytes.end());
+        for(;;){const auto begin=wire.find("+IPD,"),colon=wire.find(':',begin);if(begin==std::string::npos||colon==std::string::npos)break;
+            const auto size=std::stoul(wire.substr(begin+5,colon-begin-5));if(wire.size()<colon+1+size)break;
+            incoming.insert(incoming.end(),wire.begin()+colon+1,wire.begin()+colon+1+size);wire.erase(0,colon+1+size);}
+        return incoming.size()==payload.size();});
+    BOOST_CHECK(incoming==payload);BOOST_CHECK(command("AT+CIPCLOSE").find("CLOSED")!=std::string::npos);
+    Until([&]{return bridge.Status()[0].state=="closed";});
+    command("AT+RST");BOOST_CHECK(!modem.Joined());
+}
 BOOST_AUTO_TEST_CASE(HostBridgePtysAreBidirectionalIndependentAndClosedOnStop)
 {
     HOST_BRIDGE bridge;HOST_CONNECTION_CONFIG a;a.id="a";auto b=a;b.id="b";
     b.dataBits=5;b.parity="odd";b.stopBits=1.5;b.baud=12345; // Electrical framing is independent of raw PTY transport.
-    bridge.Configure({a,b});BOOST_CHECK(bridge.Status()[0].endpoint.empty());bridge.Activate();
+    bridge.Configure({a,b},HostAccessGrantsFor({a,b}));BOOST_CHECK(bridge.Status()[0].endpoint.empty());bridge.Activate();
     Until([&]{return !bridge.Status()[0].endpoint.empty()&&!bridge.Status()[1].endpoint.empty();});
     const auto name=bridge.Status()[0].endpoint;BOOST_CHECK(name!=bridge.Status()[1].endpoint);
     FD peer{open(name.c_str(),O_RDWR|O_NOCTTY|O_NONBLOCK)};BOOST_REQUIRE(peer.value>=0);
@@ -199,8 +359,8 @@ BOOST_AUTO_TEST_CASE(HostBridgePtysAreBidirectionalIndependentAndClosedOnStop)
 BOOST_AUTO_TEST_CASE(HostBridgeTcpServerAndClientExchangeOpaqueApplicationData)
 {
     HOST_BRIDGE server,client;HOST_CONNECTION_CONFIG s;s.id="s";s.transport="tcp-server";s.port=Port(SOCK_STREAM);
-    server.Configure({s});server.Activate();Until([&]{return server.Status()[0].state=="listening";});
-    auto c=s;c.id="c";c.transport="tcp-client";client.Configure({c});client.Activate();
+    server.Configure({s},HostAccessGrantsFor({s}));server.Activate();Until([&]{return server.Status()[0].state=="listening";});
+    auto c=s;c.id="c";c.transport="tcp-client";client.Configure({c},HostAccessGrantsFor({c}));client.Activate();
     Until([&]{return client.Status()[0].state=="connected"&&server.Status()[0].state=="connected";});
     const std::string request="GET /firmware HTTP/1.0\r\n\r\n",reply="HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\nOK";
     client.Send("c",{request.begin(),request.end()});std::string got;
@@ -215,7 +375,7 @@ BOOST_AUTO_TEST_CASE(HostBridgeUdpPreservesDatagramBoundaries)
     FD peer{socket(AF_INET,SOCK_DGRAM,0)};auto local=Address(0);BOOST_REQUIRE_EQUAL(bind(peer.value,reinterpret_cast<sockaddr*>(&local),sizeof(local)),0);
     socklen_t length=sizeof(local);getsockname(peer.value,reinterpret_cast<sockaddr*>(&local),&length);fcntl(peer.value,F_SETFL,O_NONBLOCK);
     HOST_CONNECTION_CONFIG c;c.id="udp";c.transport="udp";c.port=ntohs(local.sin_port);c.localPort=Port(SOCK_DGRAM);
-    HOST_BRIDGE bridge;bridge.Configure({c});bridge.Activate();Until([&]{return bridge.Status()[0].state=="connected";});
+    HOST_BRIDGE bridge;bridge.Configure({c},HostAccessGrantsFor({c}));bridge.Activate();Until([&]{return bridge.Status()[0].state=="connected";});
     auto destination=Address(c.localPort);
     BOOST_REQUIRE_EQUAL(sendto(peer.value,"one",3,0,reinterpret_cast<sockaddr*>(&destination),sizeof(destination)),3);
     BOOST_REQUIRE_EQUAL(sendto(peer.value,"second",6,0,reinterpret_cast<sockaddr*>(&destination),sizeof(destination)),6);
@@ -242,6 +402,7 @@ BOOST_AUTO_TEST_CASE(HostBridgeRealStm32HalUartCommunicatesWithAnExternalPtyPeer
     auto host=Host();host.pins={{"1","supply"},{"2","0"},{"3","to_mcu"},{"4","from_mcu"},{"5",""},{"6",""}};
     auto circuit=BuildCircuitSnapshot({{"V1","Simulation_SPICE:VDC","3.3",{{"1","supply"},{"2","0"}}},mcu,host});
     circuit.config.step=circuit.config.maxStep=.5e-6;circuit.config.horizon=.05;
+    circuit.config.hostAccessGrants=HostAccessGrantsFor(HostConnectionRequests(circuit.config.programmableDevices));
     INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);session.Configure(circuit.netlist,circuit.config);session.AdvanceTo(.00001);
     std::string path;
     Until([&]{const auto snapshot=session.Snapshot();const auto state=nlohmann::json::parse(snapshot.presentation.at("HST1"));path=state.value("endpoint","");return !path.empty();});
@@ -257,6 +418,8 @@ BOOST_AUTO_TEST_CASE(HostBridgeRealStm32HalUartCommunicatesWithAnExternalPtyPeer
     session.SetHostPaused(true);const auto before=session.Snapshot().latest.time;BOOST_REQUIRE_EQUAL(write(peer.value,&response,1),1);
     Until([&]{return nlohmann::json::parse(session.Snapshot().presentation.at("HST1")).at("queued_rx").get<unsigned>()==1;});
     BOOST_CHECK_EQUAL(session.Snapshot().latest.time,before);session.Stop();BOOST_CHECK(!std::filesystem::exists(path));
+    BOOST_CHECK_THROW(session.AdvanceTo(.00001),std::runtime_error); // Stop revokes permission even in the respawned worker.
+    BOOST_CHECK(!std::filesystem::exists(path));
 }
 BOOST_AUTO_TEST_CASE(HostBridgeHttpResponseIsProducedByStm32FirmwareAndReadByARealTcpClient)
 {
@@ -272,6 +435,7 @@ BOOST_AUTO_TEST_CASE(HostBridgeHttpResponseIsProducedByStm32FirmwareAndReadByARe
     host.pins={{"1","supply"},{"2","0"},{"3","to_mcu"},{"4","from_mcu"},{"5",""},{"6",""}};
     auto circuit=BuildCircuitSnapshot({{"V1","Simulation_SPICE:VDC","3.3",{{"1","supply"},{"2","0"}}},mcu,host});
     circuit.config.step=circuit.config.maxStep=.5e-6;circuit.config.horizon=.1;circuit.config.historyCapacity=256;
+    circuit.config.hostAccessGrants=HostAccessGrantsFor(HostConnectionRequests(circuit.config.programmableDevices));
     INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);session.Configure(circuit.netlist,circuit.config);session.AdvanceTo(.00001);
     Until([&]{return nlohmann::json::parse(session.Snapshot().presentation.at("HST1")).value("state","")=="listening";});
     FD peer{socket(AF_INET,SOCK_STREAM,0)};const auto destination=Address(port);

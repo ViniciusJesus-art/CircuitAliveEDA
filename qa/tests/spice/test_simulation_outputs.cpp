@@ -220,14 +220,18 @@ BOOST_AUTO_TEST_CASE(NativeReceiversDoNotThrottleEditorBatchesAsFirmware)
     c.netlist.replace(pulse,c.netlist.find('\n',pulse)-pulse," DC 0");
     SESSION_RUNNER runner(CIRCUITALIVE_TEST_WORKER);runner.Start(c);
     const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+    double previous = 0;
     for(;;)
     {
         const auto view=runner.View();
         BOOST_REQUIRE_MESSAGE(view.state!=EDITOR_SESSION_STATE::FAILED,view.error);
-        if(view.state==EDITOR_SESSION_STATE::RUNNING&&view.sample.latest.time>c.config.step+1e-9)
+        // Startup measures a small first solve and then grows the request.
+        // Native receivers must not impose a permanent firmware-quantum cap.
+        if( view.state == EDITOR_SESSION_STATE::RUNNING && view.sample.latest.time > previous )
         {
-            BOOST_CHECK_GE(view.sample.latest.time,.004); // One normal editor frame, not 64 us of firmware.
-            break;
+            const double advance = view.sample.latest.time - previous;
+            previous = view.sample.latest.time;
+            if( advance >= .004 ) break;
         }
         BOOST_REQUIRE(std::chrono::steady_clock::now()<deadline);
         std::this_thread::sleep_for(std::chrono::milliseconds(1));

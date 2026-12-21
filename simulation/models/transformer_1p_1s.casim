@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "transformer_1p_1s",
+  "name": "Linear transformer — one primary, one secondary",
+  "description": "Configurable coupled windings with winding losses and galvanic isolation.",
+  "license": "GPL-3.0-or-later",
+  "category": "Analog/Passive components",
+  "family": "Coupled inductors",
+  "ignore_legacy_spice_fields": true,
+  "pins": [
+    {
+      "id": "p1",
+      "label": "Primary dot / AA",
+      "default_pin": "1",
+      "role": "passive"
+    },
+    {
+      "id": "p2",
+      "label": "Primary return / AB",
+      "default_pin": "2",
+      "role": "passive"
+    },
+    {
+      "id": "s1",
+      "label": "Secondary dot / SA",
+      "default_pin": "3",
+      "role": "passive"
+    },
+    {
+      "id": "s2",
+      "label": "Secondary return / SB",
+      "default_pin": "4",
+      "role": "passive"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "primary_inductance",
+      "label": "Primary inductance",
+      "default": "50",
+      "unit": "H",
+      "min": 1e-09,
+      "max": 1000000.0
+    },
+    {
+      "id": "turns_ratio",
+      "label": "Primary / secondary turns ratio",
+      "default": "10",
+      "unit": "",
+      "min": 0.0001,
+      "max": 10000.0
+    },
+    {
+      "id": "coupling",
+      "label": "Magnetic coupling coefficient",
+      "default": "1",
+      "unit": "",
+      "min": 1e-06,
+      "max": 1
+    },
+    {
+      "id": "primary_resistance",
+      "label": "Primary winding resistance",
+      "default": ".1",
+      "unit": "Ohm",
+      "min": 1e-06,
+      "max": 1000000000.0
+    },
+    {
+      "id": "secondary_resistance",
+      "label": "Secondary winding resistance",
+      "default": "1",
+      "unit": "Ohm",
+      "min": 1e-06,
+      "max": 1000000000.0
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Rp_${id} ${pin:p1} primary_${id} ${param:primary_resistance}",
+      "Rs_${id} ${pin:s1} secondary_${id} ${param:secondary_resistance}",
+      "Lp_${id} primary_${id} ${pin:p2} ${param:primary_inductance} IC=0",
+      "Ls_${id} secondary_${id} ${pin:s2} {${param:primary_inductance}/(${param:turns_ratio}*${param:turns_ratio})} IC=0",
+      "K_${id} Lp_${id} Ls_${id} ${param:coupling}"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "Device:Transformer_1P_1S"
+    ],
+    "symbol_names": [
+      "Transformer_1P_1S"
+    ]
+  },
+  "electrical_groups": [
+    [
+      "p1",
+      "p2"
+    ],
+    [
+      "s1",
+      "s2"
+    ]
+  ],
+  "measurement_ports": {
+    "positive": "p1",
+    "negative": "p2"
+  },
+  "sources": [
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "equations": [
+    "Ls = Lp / (Np/Ns)^2; M = k × sqrt(Lp × Ls).",
+    "Pins 1 and 3 are the like-polarity winding terminals."
+  ],
+  "model_notes": [
+    "Generic configurable linear transformer, not a manufacturer-specific transformer. Defaults reproduce xformer.lib from the LM317 demo: 50 H / 0.5 H, 0.1 / 1 ohm, k=1.",
+    "Both windings have finite series resistance. Magnetic coupling transfers energy without a galvanic path; each isolated circuit receives its own simulation reference if needed.",
+    "The primary/secondary voltage ratio approaches turns_ratio at light load with k=1; leakage and winding losses affect loaded response.",
+    "No saturation, hysteresis, core loss, parasitic capacitance, RF behavior, thermal effects, insulation breakdown or safety rating. Use explicit parameters appropriate to the intended transformer.",
+    "Device:Transformer_1P_1S uses dot terminals 1 and 3; its secondary pin 3 is drawn below pin 4. Invert by swapping secondary connections. Other package pinouts are not automatically associated."
+  ]
+}

@@ -1,0 +1,555 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "bjt_family_eae6e63386",
+  "name": "BJT_FAMILY_EAE6E63386 — shared Transistors",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "c",
+      "label": "Collector",
+      "default_pin": "3",
+      "role": "passive"
+    },
+    {
+      "id": "b",
+      "label": "Base",
+      "default_pin": "2",
+      "role": "input"
+    },
+    {
+      "id": "e",
+      "label": "Emitter",
+      "default_pin": "1",
+      "role": "reference"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "beta",
+      "label": "Low-current forward gain",
+      "default": "220",
+      "unit": "",
+      "min": 1,
+      "max": 2000
+    },
+    {
+      "id": "saturation_current",
+      "label": "Transport saturation current",
+      "default": "6.7f",
+      "unit": "A",
+      "min": 1e-20,
+      "max": 0.001
+    },
+    {
+      "id": "knee_current",
+      "label": "High-current gain roll-off",
+      "default": "0.1",
+      "unit": "A",
+      "min": 1e-06,
+      "max": 100
+    },
+    {
+      "id": "early_voltage",
+      "label": "Early voltage",
+      "default": "75",
+      "unit": "V",
+      "min": 1,
+      "max": 10000.0
+    },
+    {
+      "id": "base_resistance",
+      "label": "Base spreading resistance",
+      "default": "10",
+      "unit": "Ohm",
+      "min": 0,
+      "max": 10000.0
+    },
+    {
+      "id": "collector_resistance",
+      "label": "Collector lead resistance",
+      "default": "0.5",
+      "unit": "Ohm",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "emitter_resistance",
+      "label": "Emitter lead resistance",
+      "default": "0.1",
+      "unit": "Ohm",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "base_capacitance",
+      "label": "Zero-bias base-emitter capacitance",
+      "default": "4.5p",
+      "unit": "F",
+      "min": 0,
+      "max": 0.001
+    },
+    {
+      "id": "collector_capacitance",
+      "label": "Zero-bias collector-base capacitance",
+      "default": "3.5p",
+      "unit": "F",
+      "min": 0,
+      "max": 0.001
+    },
+    {
+      "id": "transit_time",
+      "label": "Forward transit time",
+      "default": "0.35n",
+      "unit": "s",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "storage_time",
+      "label": "Reverse transit / saturation storage parameter",
+      "default": "100n",
+      "unit": "s",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "current_warning",
+      "label": "Collector current warning (not a current limiter)",
+      "default": "0.2",
+      "unit": "A",
+      "min": 0,
+      "max": 100
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Vcollector_${id} ${pin:c} collector_${id} 0",
+      "Q${id} collector_${id} ${pin:b} ${pin:e} transistor_${id}"
+    ],
+    "definitions": [
+      ".model transistor_${id} NPN(Is=${param:saturation_current} Bf=${param:beta} Ikf=${param:knee_current} Vaf=${param:early_voltage} Rb=${param:base_resistance} Rc=${param:collector_resistance} Re=${param:emitter_resistance} Br=4 Cje=${param:base_capacitance} Cjc=${param:collector_capacitance} Vje=0.75 Vjc=0.75 Mje=0.33 Mjc=0.33 Tf=${param:transit_time} Tr=${param:storage_time})",
+      ".options method=gear maxord=2"
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "Transistor_BJT:2N3904",
+      "Transistor_BJT:PN2222A"
+    ],
+    "part_names": [
+      "2N2222",
+      "2N2222A",
+      "2N3904",
+      "MMBT2222A",
+      "PMBT2222A",
+      "PN2222",
+      "PN2222A",
+      "PZT2222A",
+      "Q2N2222",
+      "Q2N2222A",
+      "Q2N3904",
+      "QPN2222A",
+      "FZT1049A"
+    ],
+    "pin_names": {
+      "b": [
+        "B"
+      ],
+      "c": [
+        "C"
+      ],
+      "e": [
+        "E"
+      ]
+    },
+    "symbol_names": [
+      "2N3904",
+      "PN2222A"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "measurement_ports": {
+    "positive": "c",
+    "negative": "e"
+  },
+  "sources": [
+    "https://www.onsemi.com/download/data-sheet/pdf/2n3904-d.pdf",
+    "https://www.onsemi.com/download/data-sheet/pdf/p2n2222a-d.pdf",
+    "https://www.diodes.com/part/view/FZT1049A"
+  ],
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ],
+  "current_warning": {
+    "signal": "i(Vcollector_${id})",
+    "limit_parameter": "current_warning"
+  },
+  "category": "Semiconductors/Transistors",
+  "family": "BJT_FAMILY_EAE6E63386",
+  "aliases": [
+    "bjt_2n3904",
+    "bjt_pn2222a",
+    "bjt_fzt1049a"
+  ],
+  "symbol_variants": {
+    "builtin:bjt_2n3904": {
+      "description": "Room-temperature compact approximation calibrated against datasheet operating points. See docs/circuitalive/DISCRETE_MODELS.md.",
+      "family": "Bipolar",
+      "measurement_ports": {
+        "positive": "c",
+        "negative": "e"
+      },
+      "model_notes": [
+        "Fitted electrical approximation, not copied vendor SPICE code.",
+        "No destructive breakdown, SOA or thermal self-heating. Current rating reports an overload, without clamping it.",
+        "Physical pins follow the installed KiCad symbol, including E-B-C for PN2222A.",
+        "Requests circuit-wide Gear order 2 integration to damp numerical charge-storage ringing, without imposing a small maximum timestep."
+      ],
+      "name": "2N3904 NPN transistor",
+      "sources": [
+        "https://www.onsemi.com/download/data-sheet/pdf/2n3904-d.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "c": "Collector",
+        "b": "Base",
+        "e": "Emitter"
+      },
+      "parameter_defaults": {
+        "beta": "220",
+        "saturation_current": "6.7f",
+        "knee_current": "0.1",
+        "early_voltage": "75",
+        "base_resistance": "10",
+        "collector_resistance": "0.5",
+        "emitter_resistance": "0.1",
+        "base_capacitance": "4.5p",
+        "collector_capacitance": "3.5p",
+        "transit_time": "0.35n",
+        "storage_time": "100n",
+        "current_warning": "0.2"
+      },
+      "parameter_labels": {
+        "beta": "Low-current forward gain",
+        "saturation_current": "Transport saturation current",
+        "knee_current": "High-current gain roll-off",
+        "early_voltage": "Early voltage",
+        "base_resistance": "Base spreading resistance",
+        "collector_resistance": "Collector lead resistance",
+        "emitter_resistance": "Emitter lead resistance",
+        "base_capacitance": "Zero-bias base-emitter capacitance",
+        "collector_capacitance": "Zero-bias collector-base capacitance",
+        "transit_time": "Forward transit time",
+        "storage_time": "Reverse transit / saturation storage parameter",
+        "current_warning": "Collector current warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "beta": {
+          "min": 1,
+          "max": 2000
+        },
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 0.001
+        },
+        "knee_current": {
+          "min": 1e-06,
+          "max": 100
+        },
+        "early_voltage": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "base_resistance": {
+          "min": 0,
+          "max": 10000.0
+        },
+        "collector_resistance": {
+          "min": 0,
+          "max": 100
+        },
+        "emitter_resistance": {
+          "min": 0,
+          "max": 100
+        },
+        "base_capacitance": {
+          "min": 0,
+          "max": 0.001
+        },
+        "collector_capacitance": {
+          "min": 0,
+          "max": 0.001
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "storage_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    "Transistor_BJT:2N3904": {
+      "inherits": "builtin:bjt_2n3904"
+    },
+    "part:2N3904": {
+      "inherits": "builtin:bjt_2n3904"
+    },
+    "part:Q2N3904": {
+      "inherits": "builtin:bjt_2n3904"
+    },
+    "builtin:bjt_pn2222a": {
+      "description": "Room-temperature compact approximation calibrated against datasheet operating points. See docs/circuitalive/DISCRETE_MODELS.md.",
+      "family": "Bipolar",
+      "measurement_ports": {
+        "positive": "c",
+        "negative": "e"
+      },
+      "model_notes": [
+        "Fitted electrical approximation, not copied vendor SPICE code.",
+        "No destructive breakdown, SOA or thermal self-heating. Current rating reports an overload, without clamping it.",
+        "Physical pins follow the installed KiCad symbol, including E-B-C for PN2222A.",
+        "Requests circuit-wide Gear order 2 integration to damp numerical charge-storage ringing, without imposing a small maximum timestep.",
+        "2N2222/2N2222A and SMD aliases reuse this compact nominal family approximation; pin order is resolved from C/B/E names. Package-specific breakdown, ratings and exact gain differences are not reproduced. The 0.6 A warning remains conservative."
+      ],
+      "name": "PN2222A / 2N2222 family NPN transistor",
+      "sources": [
+        "https://www.onsemi.com/download/data-sheet/pdf/p2n2222a-d.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "c": "Collector",
+        "b": "Base",
+        "e": "Emitter"
+      },
+      "parameter_defaults": {
+        "beta": "220",
+        "saturation_current": "6.7f",
+        "knee_current": "0.35",
+        "early_voltage": "80",
+        "base_resistance": "10",
+        "collector_resistance": "0.15",
+        "emitter_resistance": "0.05",
+        "base_capacitance": "25p",
+        "collector_capacitance": "8p",
+        "transit_time": "0.35n",
+        "storage_time": "50n",
+        "current_warning": "0.6"
+      },
+      "parameter_labels": {
+        "beta": "Low-current forward gain",
+        "saturation_current": "Transport saturation current",
+        "knee_current": "High-current gain roll-off",
+        "early_voltage": "Early voltage",
+        "base_resistance": "Base spreading resistance",
+        "collector_resistance": "Collector lead resistance",
+        "emitter_resistance": "Emitter lead resistance",
+        "base_capacitance": "Zero-bias base-emitter capacitance",
+        "collector_capacitance": "Zero-bias collector-base capacitance",
+        "transit_time": "Forward transit time",
+        "storage_time": "Reverse transit / saturation storage parameter",
+        "current_warning": "Collector current warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "beta": {
+          "min": 1,
+          "max": 2000
+        },
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 0.001
+        },
+        "knee_current": {
+          "min": 1e-06,
+          "max": 100
+        },
+        "early_voltage": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "base_resistance": {
+          "min": 0,
+          "max": 10000.0
+        },
+        "collector_resistance": {
+          "min": 0,
+          "max": 100
+        },
+        "emitter_resistance": {
+          "min": 0,
+          "max": 100
+        },
+        "base_capacitance": {
+          "min": 0,
+          "max": 0.001
+        },
+        "collector_capacitance": {
+          "min": 0,
+          "max": 0.001
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "storage_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    "Transistor_BJT:PN2222A": {
+      "inherits": "builtin:bjt_pn2222a"
+    },
+    "part:2N2222": {
+      "inherits": "builtin:bjt_pn2222a"
+    },
+    "part:2N2222A": {
+      "inherits": "builtin:bjt_pn2222a"
+    },
+    "part:MMBT2222A": {
+      "inherits": "builtin:bjt_pn2222a"
+    },
+    "part:PMBT2222A": {
+      "inherits": "builtin:bjt_pn2222a"
+    },
+    "part:PN2222": {
+      "inherits": "builtin:bjt_pn2222a"
+    },
+    "part:PN2222A": {
+      "inherits": "builtin:bjt_pn2222a"
+    },
+    "part:PZT2222A": {
+      "inherits": "builtin:bjt_pn2222a"
+    },
+    "part:Q2N2222": {
+      "inherits": "builtin:bjt_pn2222a"
+    },
+    "part:Q2N2222A": {
+      "inherits": "builtin:bjt_pn2222a"
+    },
+    "part:QPN2222A": {
+      "inherits": "builtin:bjt_pn2222a"
+    },
+    "builtin:bjt_fzt1049a": {
+      "description": "Room-temperature compact approximation calibrated against datasheet operating points. See docs/circuitalive/DISCRETE_MODELS.md.",
+      "family": "Bipolar",
+      "measurement_ports": {
+        "positive": "c",
+        "negative": "e"
+      },
+      "model_notes": [
+        "Own compact 25 C profile using the existing functional core. Datasheet operating points set nominal parameters; exact device spread, noise, thermal drift and damage are not modeled.",
+        "Intermediate transport, series resistance and capacitance values are compact-model fits, not independently guaranteed manufacturer parameters."
+      ],
+      "name": "FZT1049A high-current NPN",
+      "sources": [
+        "https://www.diodes.com/part/view/FZT1049A"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "c": "Collector",
+        "b": "Base",
+        "e": "Emitter"
+      },
+      "parameter_defaults": {
+        "beta": "540",
+        "saturation_current": "500f",
+        "knee_current": "3",
+        "early_voltage": "100",
+        "base_resistance": ".1",
+        "collector_resistance": ".006",
+        "emitter_resistance": ".018",
+        "base_capacitance": "380p",
+        "collector_capacitance": "110p",
+        "transit_time": ".8n",
+        "storage_time": "120n",
+        "current_warning": "5"
+      },
+      "parameter_labels": {
+        "beta": "Low-current forward gain",
+        "saturation_current": "Transport saturation current",
+        "knee_current": "High-current gain roll-off",
+        "early_voltage": "Early voltage",
+        "base_resistance": "Base spreading resistance",
+        "collector_resistance": "Collector lead resistance",
+        "emitter_resistance": "Emitter lead resistance",
+        "base_capacitance": "Zero-bias base-emitter capacitance",
+        "collector_capacitance": "Zero-bias collector-base capacitance",
+        "transit_time": "Forward transit time",
+        "storage_time": "Reverse transit / saturation storage parameter",
+        "current_warning": "Collector current warning (not a current limiter)"
+      },
+      "parameter_limits": {
+        "beta": {
+          "min": 1,
+          "max": 2000
+        },
+        "saturation_current": {
+          "min": 1e-20,
+          "max": 0.001
+        },
+        "knee_current": {
+          "min": 1e-06,
+          "max": 100
+        },
+        "early_voltage": {
+          "min": 1,
+          "max": 10000.0
+        },
+        "base_resistance": {
+          "min": 0,
+          "max": 10000.0
+        },
+        "collector_resistance": {
+          "min": 0,
+          "max": 100
+        },
+        "emitter_resistance": {
+          "min": 0,
+          "max": 100
+        },
+        "base_capacitance": {
+          "min": 0,
+          "max": 0.001
+        },
+        "collector_capacitance": {
+          "min": 0,
+          "max": 0.001
+        },
+        "transit_time": {
+          "min": 0,
+          "max": 1
+        },
+        "storage_time": {
+          "min": 0,
+          "max": 1
+        },
+        "current_warning": {
+          "min": 0,
+          "max": 100
+        }
+      },
+      "pin_map": {
+        "c": "2",
+        "b": "1",
+        "e": "3"
+      }
+    },
+    "part:FZT1049A": {
+      "inherits": "builtin:bjt_fzt1049a"
+    }
+  }
+}

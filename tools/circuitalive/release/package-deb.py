@@ -21,7 +21,7 @@ def debian_version(version):
 def copy_native_dependency_licenses(prefix, app):
     # A restored installation must be sufficient: the source trees may not exist.
     files = [Path('share/licenses') / folder / name
-             for folder, names in (('ngspice47', ('COPYING', 'AUTHORS')),
+             for folder, names in (('ngspice47', ('COPYING', 'AUTHORS', 'sharedspice-callback-vectors.patch')),
                                    ('nng190', ('LICENSE.txt',)))
              for name in names]
     for name in files:

@@ -25,6 +25,7 @@
  */
 
 #include <circuitalive/branding.h>
+#include <circuitalive/examples.h>
 #include <settings/common_settings.h>
 #include <advanced_config.h>
 #include <bitmaps.h>
@@ -89,6 +90,11 @@ void KICAD_MANAGER_FRAME::doReCreateMenuBar()
         fileMenu->Add( KICAD_MANAGER_ACTIONS::openDemoProject );
 
     fileMenu->Add( KICAD_MANAGER_ACTIONS::openProject );
+    fileMenu->AppendSubMenu( CIRCUITALIVE::CreateExamplesMenu( this,
+        [this]( const CIRCUITALIVE::EXAMPLE_PROJECT& example )
+        { LoadProject( wxFileName( wxString::FromUTF8(
+            reinterpret_cast<const char*>( example.project.u8string().c_str() ) ) ) ); } ),
+        _( "Examples New Feature" ) );
 
     wxMenuItem* item = fileMenu->Add( openRecentMenu->Clone() );
 

@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 
 from symbol_library import library_symbols, symbol_pins
+from model_files import for_symbol
 
 ROOT = Path(__file__).resolve().parents[2]
 EXCLUDED_LIBRARIES = {'Auxiliary_Items', 'Graphic', 'Mechanical', 'Jumper',
@@ -34,6 +35,8 @@ def load_models(paths):
     seen = set()
     for path in paths:
         model = json.loads(path.read_text(encoding='utf-8'))
+        if 'alias_of' in model:
+            continue  # Redirect files share the canonical model's catalog entry.
         # Keep the same version/backend pairs as MODEL_REPOSITORY::LoadText.
         expected = (2, 'ngspice+runtime') if 'runtime' in model else (1, 'ngspice')
         if (model['schema_version'], model['backend']) != expected:
@@ -78,7 +81,8 @@ def inventory(symbol_directory, model_paths):
             elif selected:
                 pin_names = symbol_pins(symbols, name)
                 physical = set(pin_names)
-                model_pins = selected[0][2]
+                profile = for_symbol(selected[0][1], identity)
+                model_pins = {p['default_pin'] for p in profile['pins']}
                 if selected[0] in aliases:
                     ports = selected[0][1]['matches']['pin_names']
                     mapped = []

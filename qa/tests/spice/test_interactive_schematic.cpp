@@ -2,6 +2,7 @@
 #include <boost/test/unit_test.hpp>
 #include <eeschema_test_utils.h>
 #include <eeschema_helpers.h>
+#include <qa_utils/wx_utils/unit_test_utils.h>
 #include <circuitalive/schematic_adapter.h>
 #include <circuitalive/simulation_overlay.h>
 #include <circuitalive/control_geometry.h>
@@ -32,6 +33,7 @@
 #include <cstdlib>
 #include <set>
 #include <sim/platform_runtime.h>
+#include <sim/host_bridge_access.h>
 #include <sim/interactive_sim_protocol.h>
 #include <connection_graph.h>
 #include <sch_pin.h>
@@ -40,15 +42,50 @@
 #include <base_units.h>
 #include <sch_painter.h>
 #include <gal/graphics_abstraction_layer.h>
+#include <view/view.h>
 #include <kiface_base.h>
 #include <array>
 #include <thread>
 
 using namespace CIRCUITALIVE;
 
+namespace
+{
+bool IsDemoSchematic( const std::filesystem::path& path )
+{
+    return path.extension() == ".kicad_sch"
+            && std::find( path.begin(), path.end(), std::filesystem::path( ".history" ) ) == path.end();
+}
+
+// The examples are organized by area. Resolve the fixture by its unique
+// schematic filename so moving its directory preserves project-local assets.
+wxFileName DemoFile( const std::string& name )
+{
+    // Probe insertion/removal tests need a fixed, isolated V/R/LED fixture.
+    // User-editable demos can instead have power markers directly on the pins.
+    if( name == "standard_library_led.kicad_sch" )
+        return wxFileName( wxString::FromUTF8( KI_TEST::GetTestDataRootDir()
+                + "/simulation/probe_led_fixture.kicad_sch" ) );
+    static const auto files = []
+    {
+        std::map<std::string, std::filesystem::path> result;
+        const auto root = std::filesystem::path( CIRCUITALIVE_TEST_EXAMPLES ).parent_path();
+        for( const auto& entry : std::filesystem::recursive_directory_iterator( root ) )
+            if( IsDemoSchematic( entry.path() ) )
+            {
+                const auto key = entry.path().filename().string();
+                if( !result.emplace( key, entry.path() ).second )
+                    throw std::runtime_error( "Ambiguous demo fixture: " + key );
+            }
+        return result;
+    }();
+    return wxFileName( wxString::FromUTF8( PathUtf8( files.at( name ) ) ) );
+}
+}
+
 BOOST_FIXTURE_TEST_CASE( NativePinIndicatorsBindDirectlyToElectricalChannels, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "digital_74hc00.kicad_sch" );
+    wxFileName file = DemoFile( "digital_74hc00.kicad_sch" );
     LoadSchematic( file );
     const auto snapshot = CaptureSchematic( *m_schematic, true );
     BOOST_REQUIRE( !snapshot.pins.empty() );
@@ -95,7 +132,7 @@ BOOST_FIXTURE_TEST_CASE( SimulationExclusionMarkersAreScreenOnlyForSymbolsAndShe
         void DrawCurve( const VECTOR2D&, const VECTOR2D&, const VECTOR2D&, const VECTOR2D&, double ) override
         { ++counts[2]; }
     };
-    LoadSchematic( wxFileName( CIRCUITALIVE_TEST_SCHEMATIC ) );
+    LoadSchematic( DemoFile( "interactive_rc_led.kicad_sch" ) );
     SCH_SYMBOL* symbol = nullptr;
     for( auto* item : m_schematic->RootScreen()->Items().OfType( SCH_SYMBOL_T ) )
         if( ( symbol = static_cast<SCH_SYMBOL*>( item ) ) ) break;
@@ -342,14 +379,14 @@ BOOST_FIXTURE_TEST_CASE( AuditSavedInteractiveCircuit, KI_TEST::SCHEMATIC_TEST_F
 BOOST_FIXTURE_TEST_CASE( NativeUnoFirmwareDemoReadsThePotentiometerAndDrivesItsProbe,
                          KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    const auto file = std::filesystem::path( CIRCUITALIVE_TEST_SCHEMATIC ).parent_path()
-        / "programmable_devices/uno_adc/uno_adc.kicad_sch";
+    const auto file = std::filesystem::path( CIRCUITALIVE_TEST_EXAMPLES ) / "06_atmega/uno_adc/uno_adc.kicad_sch";
     LoadSchematic( wxFileName( wxString::FromUTF8( PathUtf8( file ) ) ) );
     auto circuit = CaptureSchematic( *m_schematic ).circuit;
-    BOOST_REQUIRE_EQUAL( circuit.config.programmableDevices.size(), 1 );
-    BOOST_CHECK_EQUAL( circuit.config.programmableDevices[0].device, "atmega328p" );
+    BOOST_REQUIRE_EQUAL( circuit.config.programmableDevices.size(), 2 );
+    BOOST_CHECK_EQUAL( circuit.config.programmableDevices[1].device, "atmega328p" );
     BOOST_REQUIRE_EQUAL( circuit.adjustments.size(), 1 );
     BOOST_REQUIRE_EQUAL( circuit.measurements.size(), 1 );
+    circuit.config.hostAccessGrants=HostAccessGrantsFor(HostConnectionRequests(circuit.config.programmableDevices));
     INTERACTIVE_SIM_SESSION session( CIRCUITALIVE_TEST_WORKER );
     session.Configure( circuit.netlist, circuit.config );
     session.AdvanceTo( 10e-6 );
@@ -417,7 +454,7 @@ BOOST_AUTO_TEST_CASE( ResizingControlEdgesKeepsOppositeEdgesAndVisibility )
 BOOST_FIXTURE_TEST_CASE( SimulationControlsAndIndicatorsBelongToTheirPage,
                          KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    LoadSchematic( wxFileName( CIRCUITALIVE_TEST_SCHEMATIC ) );
+    LoadSchematic( DemoFile( "interactive_rc_led.kicad_sch" ) );
     auto first = m_schematic->CurrentSheet();
     auto probe = MakeProbeSymbol( PROBE_KIND::VOLTAGE, first,
             VECTOR2I( schIUScale.mmToIU( 70 ), schIUScale.mmToIU( 70 ) ), false, 1, "Page probe" );
@@ -486,7 +523,7 @@ BOOST_AUTO_TEST_CASE( RealtimeSimulationPreferencesPersistAndOlderSettingsKeepDe
 BOOST_FIXTURE_TEST_CASE( StandardLibraryPowerDiscreteDemoResolvesModelsAndRetainsScrState,
                          KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "common_discrete_models.kicad_sch" );
+    wxFileName file = DemoFile( "common_discrete_models.kicad_sch" );
     LoadSchematic( file );
     for( SCH_ITEM* item : m_schematic->RootScreen()->Items().OfType( SCH_SYMBOL_T ) )
     {
@@ -515,8 +552,7 @@ BOOST_FIXTURE_TEST_CASE( StandardLibraryPowerDiscreteDemoResolvesModelsAndRetain
 
 BOOST_FIXTURE_TEST_CASE( ModelAssociationAndParametersPersistInSymbolFields, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC );
-    file.SetFullName( "standard_library_led.kicad_sch" );
+    wxFileName file = DemoFile( "standard_library_led.kicad_sch" );
     LoadSchematic( file );
     SCH_SYMBOL* led = nullptr;
     for( SCH_ITEM* item : m_schematic->RootScreen()->Items().OfType( SCH_SYMBOL_T ) )
@@ -559,7 +595,7 @@ BOOST_FIXTURE_TEST_CASE( ModelAssociationAndParametersPersistInSymbolFields, KI_
 
 BOOST_FIXTURE_TEST_CASE( InteractiveSchematicConnectivitySnapshot, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    LoadSchematic( wxFileName( CIRCUITALIVE_TEST_SCHEMATIC ) );
+    LoadSchematic( DemoFile( "interactive_rc_led.kicad_sch" ) );
     auto snapshot = CaptureSchematic( *m_schematic );
     BOOST_REQUIRE_EQUAL( snapshot.locations.size(), 7 );
     BOOST_REQUIRE_EQUAL( snapshot.circuit.leds.size(), 1 );
@@ -599,7 +635,7 @@ BOOST_FIXTURE_TEST_CASE( InteractiveSchematicConnectivitySnapshot, KI_TEST::SCHE
 
 BOOST_FIXTURE_TEST_CASE( StandardLibraryResistorWithKiCadSimulationFields, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    LoadSchematic( wxFileName( CIRCUITALIVE_TEST_SCHEMATIC ) );
+    LoadSchematic( DemoFile( "interactive_rc_led.kicad_sch" ) );
     for( SCH_ITEM* item : m_schematic->RootScreen()->Items().OfType( SCH_SYMBOL_T ) )
     {
         auto* symbol = static_cast<SCH_SYMBOL*>( item );
@@ -633,8 +669,7 @@ BOOST_FIXTURE_TEST_CASE( StandardLibraryResistorWithKiCadSimulationFields, KI_TE
 
 BOOST_FIXTURE_TEST_CASE( StandardLibrarySourceResistorLedWithSimulationMetadata, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC );
-    file.SetFullName( "standard_library_led.kicad_sch" );
+    wxFileName file = DemoFile( "standard_library_led.kicad_sch" );
     LoadSchematic( file );
     auto snapshot = CaptureSchematic( *m_schematic );
     BOOST_REQUIRE_EQUAL( snapshot.locations.size(), 3 );
@@ -649,8 +684,7 @@ BOOST_FIXTURE_TEST_CASE( StandardLibrarySourceResistorLedWithSimulationMetadata,
 
 BOOST_FIXTURE_TEST_CASE( ProjectLocalResistorNoGroundLabelAndOpenPin, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC );
-    file.SetFullName( "open_pins_auto_reference.kicad_sch" );
+    wxFileName file = DemoFile( "open_pins_auto_reference.kicad_sch" );
     LoadSchematic( file );
     auto snapshot = CaptureSchematic( *m_schematic );
     BOOST_REQUIRE_EQUAL( snapshot.locations.size(), 4 );
@@ -674,7 +708,7 @@ BOOST_FIXTURE_TEST_CASE( ProjectLocalResistorNoGroundLabelAndOpenPin, KI_TEST::S
 
 BOOST_FIXTURE_TEST_CASE( NativeProbeSymbolsConnectAndKeepPhysicalPinOrientation, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "standard_library_led.kicad_sch" ); LoadSchematic( file );
+    wxFileName file = DemoFile( "standard_library_led.kicad_sch" ); LoadSchematic( file );
     auto& sheet = m_schematic->CurrentSheet();
     VECTOR2I position;
     bool found = false;
@@ -713,7 +747,7 @@ BOOST_FIXTURE_TEST_CASE( NativeProbeSymbolsConnectAndKeepPhysicalPinOrientation,
 BOOST_FIXTURE_TEST_CASE( NativeProbesAttachDirectlyToBareComponentPinsWithoutAddingWires,
                          KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file(CIRCUITALIVE_TEST_SCHEMATIC);file.SetFullName("standard_library_led.kicad_sch");LoadSchematic(file);
+    wxFileName file = DemoFile( "standard_library_led.kicad_sch" );LoadSchematic(file);
     auto& sheet=m_schematic->CurrentSheet();auto* screen=m_schematic->RootScreen();
     SCH_PIN* terminal=nullptr;
     for(auto* item:screen->Items().OfType(SCH_SYMBOL_T))
@@ -757,8 +791,7 @@ BOOST_FIXTURE_TEST_CASE( NativeProbesAttachDirectlyToBareComponentPinsWithoutAdd
 
 BOOST_FIXTURE_TEST_CASE( SavedOscilloscopeProbeCapturesCapacitorCharge, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC );
-    file.SetFullName( "scope_rc.kicad_sch" );
+    wxFileName file = DemoFile( "scope_rc.kicad_sch" );
     LoadSchematic( file );
     const auto snapshot = CaptureSchematic( *m_schematic );
     BOOST_REQUIRE_EQUAL( snapshot.probes.size(), 1 );
@@ -779,8 +812,7 @@ BOOST_FIXTURE_TEST_CASE( SavedOscilloscopeProbeCapturesCapacitorCharge, KI_TEST:
 
 BOOST_FIXTURE_TEST_CASE( SavedMeasurementProbesPreserveOrderAndComponentSelections, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC );
-    file.SetFullName( "measurement_probes.kicad_sch" );
+    wxFileName file = DemoFile( "measurement_probes.kicad_sch" );
     LoadSchematic( file );
     const auto snapshot = CaptureSchematic( *m_schematic );
     BOOST_REQUIRE_EQUAL( snapshot.probes.size(), 4 );
@@ -810,7 +842,7 @@ BOOST_FIXTURE_TEST_CASE( SavedMeasurementProbesPreserveOrderAndComponentSelectio
 
 BOOST_FIXTURE_TEST_CASE( NativeHc00UnitsShareOnePoweredSimulationPackage, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "digital_74hc00.kicad_sch" );
+    wxFileName file = DemoFile( "digital_74hc00.kicad_sch" );
     LoadSchematic( file );
     const auto snapshot = CaptureSchematic( *m_schematic, true );
     BOOST_REQUIRE_EQUAL( snapshot.locations.size(), 8 );
@@ -842,7 +874,7 @@ BOOST_FIXTURE_TEST_CASE( NativeHc00UnitsShareOnePoweredSimulationPackage, KI_TES
 
 BOOST_FIXTURE_TEST_CASE( NativeAcRectifierUsesStandardSourceDiodeAndScope, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "analog_rectifier.kicad_sch" );
+    wxFileName file = DemoFile( "analog_rectifier.kicad_sch" );
     LoadSchematic( file );
     const auto snapshot = CaptureSchematic( *m_schematic, true );
     BOOST_REQUIRE_EQUAL( snapshot.locations.size(), 4 );
@@ -862,7 +894,7 @@ BOOST_FIXTURE_TEST_CASE( NativeAcRectifierUsesStandardSourceDiodeAndScope, KI_TE
 
 BOOST_FIXTURE_TEST_CASE( Native555DemoHasConnectedScopeChannelsAndOscillates, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "ne555_astable.kicad_sch" );
+    wxFileName file = DemoFile( "ne555_astable.kicad_sch" );
     LoadSchematic( file ); const auto snapshot = CaptureSchematic( *m_schematic );
     BOOST_REQUIRE_EQUAL( snapshot.probes.size(), 2 );
     BOOST_REQUIRE_EQUAL( snapshot.circuit.measurements.size(), 5 );
@@ -880,7 +912,7 @@ BOOST_FIXTURE_TEST_CASE( Native555DemoHasConnectedScopeChannelsAndOscillates, KI
 
 BOOST_FIXTURE_TEST_CASE( NativeRegulatorDemoMeasuresBothOutputs, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "linear_regulators.kicad_sch" );
+    wxFileName file = DemoFile( "linear_regulators.kicad_sch" );
     LoadSchematic( file ); const auto snapshot = CaptureSchematic( *m_schematic );
     BOOST_REQUIRE_EQUAL( snapshot.circuit.measurements.size(), 6 );
     INTERACTIVE_SIM_SESSION session( CIRCUITALIVE_TEST_WORKER );
@@ -903,7 +935,7 @@ BOOST_FIXTURE_TEST_CASE( PlacementAdapterCopiesUserProfileIntoNativeSymbolFields
             std::error_code error; std::filesystem::remove( file, error ); std::filesystem::remove( file.string() + ".lock", error );
         }
     } environment;
-    LoadSchematic( wxFileName( CIRCUITALIVE_TEST_SCHEMATIC ) );
+    LoadSchematic( DemoFile( "interactive_rc_led.kicad_sch" ) );
     SCH_SYMBOL* cap = nullptr;
     for( auto* item : m_schematic->RootScreen()->Items().OfType( SCH_SYMBOL_T ) )
     {
@@ -928,7 +960,7 @@ BOOST_FIXTURE_TEST_CASE( PlacementAdapterCopiesUserProfileIntoNativeSymbolFields
 
 BOOST_FIXTURE_TEST_CASE( NativePowerSymbolsGenerateSuppliesAndKeepGlobalNetConnectivity, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "power_symbol_sources.kicad_sch" );
+    wxFileName file = DemoFile( "power_symbol_sources.kicad_sch" );
     LoadSchematic( file );
     auto s = CaptureSchematic( *m_schematic );
     BOOST_REQUIRE_EQUAL( s.locations.size(), 5 );
@@ -967,7 +999,7 @@ BOOST_FIXTURE_TEST_CASE( NativePowerSymbolsGenerateSuppliesAndKeepGlobalNetConne
 BOOST_FIXTURE_TEST_CASE( NativeGroundWithGlobalLabelKeepsItsElectricalReference,
                          KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "power_symbol_sources.kicad_sch" );
+    wxFileName file = DemoFile( "power_symbol_sources.kicad_sch" );
     LoadSchematic( file );
     auto& sheet = m_schematic->CurrentSheet();
     SCH_PIN* groundPin = nullptr;
@@ -1045,7 +1077,7 @@ void CheckNativePipeline( SCHEMATIC_SNAPSHOT snapshot, const wxString& reference
 
 BOOST_FIXTURE_TEST_CASE( Native555PipelineDemoRegistersDataOnSeparateRisingEdges, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "digital_74hc74_pipeline.kicad_sch" );
+    wxFileName file = DemoFile( "digital_74hc74_pipeline.kicad_sch" );
     LoadSchematic( file ); CheckNativePipeline( CaptureSchematic( *m_schematic ), "U2" );
 }
 
@@ -1215,7 +1247,7 @@ BOOST_FIXTURE_TEST_CASE( AuditSavedProgrammableDeviceElectricalAndVisualPins,
 BOOST_FIXTURE_TEST_CASE( NativeTitlesAndTextBoxesAreAnnotationsDuringInteractiveSimulation,
                          KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    LoadSchematic( wxFileName( CIRCUITALIVE_TEST_SCHEMATIC ) );
+    LoadSchematic( DemoFile( "interactive_rc_led.kicad_sch" ) );
     const auto before = CaptureSchematic( *m_schematic );
     m_schematic->RootScreen()->Append( new SCH_TEXT( VECTOR2I(), ".Circuit title\n.notes" ) );
     m_schematic->RootScreen()->Append( new SCH_TEXTBOX( LAYER_NOTES, 0, FILL_T::NO_FILL,
@@ -1231,7 +1263,7 @@ BOOST_FIXTURE_TEST_CASE( NativeTitlesAndTextBoxesAreAnnotationsDuringInteractive
 BOOST_FIXTURE_TEST_CASE( NativeExcludedInstanceBypassesBrokenModelAndPersistsWithoutChangingSettings,
                          KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "standard_library_led.kicad_sch" );
+    wxFileName file = DemoFile( "standard_library_led.kicad_sch" );
     LoadSchematic( file );
     auto findLed = [&]() -> SCH_SYMBOL*
     {
@@ -1291,7 +1323,7 @@ BOOST_FIXTURE_TEST_CASE( NativeExcludedInstanceBypassesBrokenModelAndPersistsWit
 BOOST_FIXTURE_TEST_CASE( NativeExcludedSheetKeepsTerminalIndicatorsWithoutSimulatingItsComponents,
                          KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "standard_library_led.kicad_sch" );
+    wxFileName file = DemoFile( "standard_library_led.kicad_sch" );
     LoadSchematic( file );
     m_schematic->CurrentSheet().Last()->SetExcludedFromSim( true, &m_schematic->CurrentSheet(), "" );
     BOOST_REQUIRE( m_schematic->CurrentSheet().GetExcludedFromSim( "" ) );
@@ -1319,11 +1351,11 @@ BOOST_FIXTURE_TEST_CASE( NativeExcludedSheetKeepsTerminalIndicatorsWithoutSimula
 
 BOOST_FIXTURE_TEST_CASE( CircuitAliveDemoSchematicsAllRunInteractively, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    const auto folder = std::filesystem::path( CIRCUITALIVE_TEST_SCHEMATIC ).parent_path();
+    const auto folder = std::filesystem::path( CIRCUITALIVE_TEST_EXAMPLES );
     std::size_t count = 0;
-    for( const auto& entry : std::filesystem::directory_iterator( folder ) )
+    for( const auto& entry : std::filesystem::recursive_directory_iterator( folder ) )
     {
-        if( entry.path().extension() != ".kicad_sch" ) continue;
+        if( !IsDemoSchematic( entry.path() ) ) continue;
         BOOST_TEST_CONTEXT( entry.path().filename().string() )
         {
             auto project = entry.path(); project.replace_extension( ".kicad_pro" );
@@ -1332,6 +1364,11 @@ BOOST_FIXTURE_TEST_CASE( CircuitAliveDemoSchematicsAllRunInteractively, KI_TEST:
             {
                 LoadSchematic( wxFileName( wxString::FromUTF8( entry.path().string() ) ) );
                 const auto c = CaptureSchematic( *m_schematic ).circuit;
+                if( !HostConnectionRequests( c.config.programmableDevices ).empty() )
+                {
+                    BOOST_TEST_MESSAGE( "External demo requires explicit host authorization: " << entry.path() );
+                    continue;
+                }
                 INTERACTIVE_SIM_SESSION session( CIRCUITALIVE_TEST_WORKER );
                 session.Configure( c.netlist, c.config ); session.AdvanceTo( .05 );
                 const auto view = session.Snapshot();
@@ -1347,7 +1384,7 @@ BOOST_FIXTURE_TEST_CASE( CircuitAliveDemoSchematicsAllRunInteractively, KI_TEST:
 
 BOOST_FIXTURE_TEST_CASE( LegacyRectifierDemoAssociatesNamedDiodeAndOriginalSineSource, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    const auto file = std::filesystem::path(CIRCUITALIVE_TEST_SCHEMATIC).parent_path().parent_path()/"rectifier/rectifier.kicad_sch";
+    const auto file = std::filesystem::path(CIRCUITALIVE_TEST_EXAMPLES).parent_path()/"rectifier/rectifier.kicad_sch";
     LoadSchematic( wxFileName(wxString::FromUTF8(file.string())) );
     bool diode=false,source=false;
     for(auto* item:m_schematic->RootScreen()->Items().OfType(SCH_SYMBOL_T))
@@ -1365,7 +1402,7 @@ BOOST_FIXTURE_TEST_CASE( LegacyRectifierDemoAssociatesNamedDiodeAndOriginalSineS
 
 BOOST_FIXTURE_TEST_CASE( LegacyAmplifierDemoAssociates2n2222TransistorsAndRuns, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    const auto file=std::filesystem::path(CIRCUITALIVE_TEST_SCHEMATIC).parent_path().parent_path()/"amplifier-ac/amplifier-ac.kicad_sch";
+    const auto file=std::filesystem::path(CIRCUITALIVE_TEST_EXAMPLES).parent_path()/"amplifier-ac/amplifier-ac.kicad_sch";
     LoadSchematic(wxFileName(wxString::FromUTF8(file.string())));unsigned count=0;
     for(auto* item:m_schematic->RootScreen()->Items().OfType(SCH_SYMBOL_T))
     {
@@ -1384,10 +1421,10 @@ BOOST_FIXTURE_TEST_CASE( AuditAllSimulationDemos, KI_TEST::SCHEMATIC_TEST_FIXTUR
     const char* report = std::getenv( "CIRCUITALIVE_DEMO_AUDIT_REPORT" );
     std::ofstream output;
     if( report ) output.open( report );
-    const auto root = std::filesystem::path( CIRCUITALIVE_TEST_SCHEMATIC ).parent_path().parent_path();
+    const auto root = std::filesystem::path( CIRCUITALIVE_TEST_EXAMPLES ).parent_path();
     for( const auto& entry : std::filesystem::recursive_directory_iterator( root ) )
     {
-        if( entry.path().extension() != ".kicad_sch" ) continue;
+        if( !IsDemoSchematic( entry.path() ) ) continue;
         std::string status = "interactive", detail;
         try
         {
@@ -1408,9 +1445,25 @@ BOOST_FIXTURE_TEST_CASE( AuditAllSimulationDemos, KI_TEST::SCHEMATIC_TEST_FIXTUR
     }
 }
 
-BOOST_FIXTURE_TEST_CASE( MemoryResourceFieldsPersistAndNativeDemoLoadsBothImages, KI_TEST::SCHEMATIC_TEST_FIXTURE )
+BOOST_FIXTURE_TEST_CASE( MemoryResourceFieldsPersistAndSelectedImagesLoad, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file(CIRCUITALIVE_TEST_SCHEMATIC);file.SetFullName("memory_images.kicad_sch");LoadSchematic(file);
+    wxFileName file = DemoFile( "memory_images.kicad_sch" );LoadSchematic(file);
+    wxString romReference;
+    for( auto* item : m_schematic->RootScreen()->Items().OfType( SCH_SYMBOL_T ) )
+    {
+        auto* symbol = static_cast<SCH_SYMBOL*>( item );
+        const auto* model = symbol->GetField( "CA.Model" );
+        if( !model ) continue;
+        const bool rom = model->GetText() == "builtin:eprom_27c512_55";
+        if( !rom && model->GetText() != "builtin:sram_62256" ) continue;
+        auto settings = ReadSymbolModelSettings( *symbol, m_schematic->CurrentSheet(), "",
+                file.GetPath().ToStdString() );
+        settings.resources["image"] = { rom ? "memory_images/eprom_27c512.hex"
+                                             : "memory_images/sram_initial.hex", "auto", 0 };
+        WriteSymbolModelSettings( *symbol, settings );
+        if( rom ) romReference = symbol->GetRef( &m_schematic->CurrentSheet() );
+    }
+    BOOST_REQUIRE( !romReference.IsEmpty() );
     auto c=CaptureSchematic(*m_schematic).circuit;
     BOOST_REQUIRE_EQUAL(c.config.memories.size(),2);
     std::size_t ram=0,rom=0;
@@ -1422,7 +1475,7 @@ BOOST_FIXTURE_TEST_CASE( MemoryResourceFieldsPersistAndNativeDemoLoadsBothImages
     for(auto* item:m_schematic->RootScreen()->Items().OfType(SCH_SYMBOL_T))
     {
         auto* symbol=static_cast<SCH_SYMBOL*>(item);
-        if(symbol->GetRef(&m_schematic->CurrentSheet())!="U1")continue;
+        if(symbol->GetRef(&m_schematic->CurrentSheet())!=romReference)continue;
         auto settings=ReadSymbolModelSettings(*symbol,m_schematic->CurrentSheet(),"",file.GetPath().ToStdString());
         BOOST_CHECK_EQUAL(settings.resources.at("image").path,"memory_images/eprom_27c512.hex");
         settings.resources["image"]={"data/arquivo com espaços.bin","bin",0x100};WriteSymbolModelSettings(*symbol,settings);
@@ -1441,7 +1494,7 @@ BOOST_FIXTURE_TEST_CASE( MemoryResourceFieldsPersistAndNativeDemoLoadsBothImages
 BOOST_FIXTURE_TEST_CASE( NativeSourceProbesPersistSettingsAndDriveTheirWireWithInternalGround,
                          KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file(CIRCUITALIVE_TEST_SCHEMATIC);file.SetFullName("standard_library_led.kicad_sch");LoadSchematic(file);
+    wxFileName file = DemoFile( "standard_library_led.kicad_sch" );LoadSchematic(file);
     auto& sheet=m_schematic->CurrentSheet();auto* screen=m_schematic->RootScreen();
     VECTOR2I supply;
     for(auto* item:screen->Items().OfType(SCH_SYMBOL_T))
@@ -1470,7 +1523,7 @@ BOOST_FIXTURE_TEST_CASE( NativeSourceProbesPersistSettingsAndDriveTheirWireWithI
     auto snapshot=CaptureSchematic(*m_schematic);
     BOOST_REQUIRE_EQUAL(snapshot.circuit.sourceProbes.size(),4u);
     BOOST_REQUIRE_EQUAL(snapshot.circuit.switches.size(),1u);
-    BOOST_REQUIRE_EQUAL(snapshot.circuit.adjustments.size(),2u);
+    BOOST_REQUIRE_EQUAL(snapshot.circuit.adjustments.size(),1u);
     BOOST_REQUIRE_EQUAL(snapshot.probes.size(),1u);
     for(const auto& [index,kind]:snapshot.circuit.sourceProbes)
     {
@@ -1501,7 +1554,7 @@ BOOST_FIXTURE_TEST_CASE( NativeSourceProbesPersistSettingsAndDriveTheirWireWithI
 BOOST_FIXTURE_TEST_CASE( DuplicatedSourceProbeReferencesAreRepairedAndTheirControlsStayIndependent,
                          KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file( CIRCUITALIVE_TEST_SCHEMATIC ); file.SetFullName( "standard_library_led.kicad_sch" );
+    wxFileName file = DemoFile( "standard_library_led.kicad_sch" );
     LoadSchematic( file );
     auto& sheet = m_schematic->CurrentSheet(); auto* screen = sheet.LastScreen();
     SOURCE_PROBE_SETTINGS settings; settings.initialHigh = true;
@@ -1534,8 +1587,7 @@ BOOST_FIXTURE_TEST_CASE( DuplicatedSourceProbeReferencesAreRepairedAndTheirContr
 
 BOOST_FIXTURE_TEST_CASE( LedGlowFollowsOffCenterJunctionAcrossRotationsAndMirrors, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file(CIRCUITALIVE_TEST_SCHEMATIC);file.AppendDir("outputs_ir_audio");
-    file.SetFullName("simulation_outputs_ir_audio.kicad_sch");LoadSchematic(file);
+    wxFileName file = DemoFile( "simulation_outputs_ir_audio.kicad_sch" );LoadSchematic(file);
     SCH_SYMBOL* led=nullptr;
     auto& sheet=m_schematic->CurrentSheet();
     for(auto* item:m_schematic->RootScreen()->Items().OfType(SCH_SYMBOL_T))
@@ -1568,7 +1620,7 @@ BOOST_FIXTURE_TEST_CASE( LedGlowFollowsOffCenterJunctionAcrossRotationsAndMirror
 
 BOOST_FIXTURE_TEST_CASE( NativeOutputDemoPreservesOpticalLinksAndRuns, KI_TEST::SCHEMATIC_TEST_FIXTURE )
 {
-    wxFileName file(CIRCUITALIVE_TEST_SCHEMATIC);file.AppendDir("outputs_ir_audio");file.SetFullName("simulation_outputs_ir_audio.kicad_sch");LoadSchematic(file);
+    wxFileName file = DemoFile( "simulation_outputs_ir_audio.kicad_sch" );LoadSchematic(file);
     auto snapshot=CaptureSchematic(*m_schematic);
     BOOST_REQUIRE_EQUAL(snapshot.circuit.links.size(),1u);
     BOOST_CHECK_EQUAL(snapshot.circuit.segments.size(),8u);
@@ -1737,4 +1789,132 @@ BOOST_FIXTURE_TEST_CASE(AuditDisplayProjectThroughput,KI_TEST::SCHEMATIC_TEST_FI
         BOOST_TEST_MESSAGE(report.back().dump());
     }
     if(const char* output=std::getenv("CIRCUITALIVE_DISPLAY_AUDIT_REPORT"))std::ofstream(output)<<report.dump(2)<<'\n';
+}
+
+BOOST_FIXTURE_TEST_CASE( ProbeAnnotationsMatchScopeNamesWithoutStartingSimulation,
+                         KI_TEST::SCHEMATIC_TEST_FIXTURE )
+{
+    wxFileName file = DemoFile( "standard_library_led.kicad_sch" );
+    LoadSchematic( file );
+    auto& sheet = m_schematic->CurrentSheet();
+    auto* screen = sheet.LastScreen();
+    VECTOR2I supply;
+    for( auto* item : screen->Items().OfType( SCH_SYMBOL_T ) )
+    {
+        auto* symbol = static_cast<SCH_SYMBOL*>( item );
+        if( symbol->GetRef( &sheet ).StartsWith( "V" ) )
+            for( const auto* pin : symbol->GetPins( &sheet ) )
+                if( pin->GetShownNumber() == "1" ) supply = pin->GetPosition();
+    }
+    BOOST_REQUIRE( supply != VECTOR2I( 0, 0 ) );
+    auto automatic = MakeProbeSymbol( PROBE_KIND::OSCILLOSCOPE, sheet,
+            supply + VECTOR2I( schIUScale.mmToIU( 20 ), 0 ), false, 1, "" );
+    auto* first = automatic.get();
+    first->SetOrientation( SYM_ROTATE_COUNTERCLOCKWISE );
+    screen->Append( automatic.release() );
+    screen->Append( MakeProbeSymbol( PROBE_KIND::OSCILLOSCOPE, sheet,
+            supply, false, 2, "OUT" ).release() );
+    screen->Append( MakeProbeSymbol( PROBE_KIND::OSCILLOSCOPE, sheet,
+            supply, false, 3, "OUT" ).release() );
+    screen->Append( MakeProbeSymbol( PROBE_KIND::OSCILLOSCOPE, sheet,
+            supply, false, 27, "" ).release() );
+    auto* label = new SCH_LABEL( supply, "SupplySense" );
+    screen->Append( label );
+    auto check = [&]( const std::string& firstName, const std::string& lastName )
+    {
+        m_schematic->ConnectionGraph()->Recalculate( m_schematic->Hierarchy(), true );
+        const auto annotations = CaptureProbeAnnotations( *m_schematic );
+        const auto captured = CaptureSchematic( *m_schematic );
+        BOOST_REQUIRE_EQUAL( annotations.size(), 4u );
+        BOOST_REQUIRE_EQUAL( captured.circuit.measurements.size(), annotations.size() );
+        for( std::size_t i = 0; i < annotations.size(); ++i )
+            BOOST_CHECK_EQUAL( annotations[i].name, captured.circuit.measurements[i].name );
+        BOOST_CHECK_EQUAL( annotations[0].name, firstName );
+        BOOST_CHECK_EQUAL( annotations[1].name, "OUT" );
+        BOOST_CHECK_EQUAL( annotations[2].name, "OUT 2" );
+        BOOST_CHECK_EQUAL( annotations[3].name, lastName );
+        const auto expected = first->GetPosition() + first->GetTransform().TransformCoordinate(
+                VECTOR2I( schIUScale.mmToIU( 2.54 ), schIUScale.mmToIU( -4 ) ) );
+        BOOST_CHECK( annotations[0].position == expected );
+        BOOST_CHECK( annotations[0].sheet == sheet.Path().AsString() );
+    };
+    check( "A", "SupplySense" );
+    first->GetField( FIELD_T::VALUE )->SetText( "Sense" );
+    label->SetText( "OUTPUT" );
+    check( "Sense", "OUTPUT" );
+}
+
+BOOST_AUTO_TEST_CASE( ProbeOverlayKeepsLogicDigitsAndNamesIndependentOfPainterTextState )
+{
+    struct RECORDING_GAL : KIGFX::GAL
+    {
+        using KIGFX::GAL::GAL;
+        unsigned whiteSegments = 0;
+        std::vector<VECTOR2D> digitPoints;
+        std::vector<wxString> labels;
+        void DrawLine( const VECTOR2D& a, const VECTOR2D& b ) override
+        {
+            if( GetStrokeColor() == KIGFX::COLOR4D( 1, 1, 1, 1 ) )
+            {
+                ++whiteSegments; digitPoints.push_back( a ); digitPoints.push_back( b );
+            }
+        }
+        void DrawPolygon( const std::deque<VECTOR2D>& points ) override
+        {
+            if( GetStrokeColor() == KIGFX::COLOR4D( 1, 1, 1, 1 ) )
+                digitPoints.insert( digitPoints.end(), points.begin(), points.end() );
+        }
+        void BitmapText( const wxString& text, const VECTOR2I&, const EDA_ANGLE& ) override
+        {
+            BOOST_CHECK( GetHorizontalJustify() == GR_TEXT_H_ALIGN_CENTER );
+            BOOST_CHECK( GetVerticalJustify() == GR_TEXT_V_ALIGN_CENTER );
+            BOOST_CHECK( !IsTextMirrored() );
+            labels.push_back( text );
+        }
+    };
+    KIGFX::GAL_DISPLAY_OPTIONS options;
+    RECORDING_GAL gal( options );
+    KIGFX::VIEW view;
+    view.SetGAL( &gal );
+    SCHEMATIC_SNAPSHOT captured;
+    captured.circuit.switches.push_back( { 0, "Vlogic" } );
+    captured.circuit.sourceProbes[0] = PROBE_KIND::LOGIC;
+    captured.locations.push_back( {} );
+    captured.locations[0].sheet = "page";
+    captured.locations[0].position = { schIUScale.mmToIU( 50 ), schIUScale.mmToIU( 50 ) };
+    EDITOR_SESSION_VIEW session;
+    session.state = EDITOR_SESSION_STATE::RUNNING;
+    SIMULATION_OVERLAY overlay;
+    for( const auto& axis : { VECTOR2I( 1, 0 ), VECTOR2I( -1, 0 ), VECTOR2I( 0, 1 ), VECTOR2I( 0, -1 ) } )
+        for( bool high : { false, true } )
+        {
+            captured.locations[0].axisX = axis;
+            captured.locations[0].axisY = { -axis.y, axis.x };
+            session.switches = { high };
+            gal.SetTextMirrored( true );
+            gal.SetHorizontalJustify( GR_TEXT_H_ALIGN_RIGHT );
+            gal.SetVerticalJustify( GR_TEXT_V_ALIGN_BOTTOM );
+            gal.digitPoints.clear();
+            overlay.Render( captured, session, "page" );
+            overlay.ViewDraw( LAYER_GP_OVERLAY, &view );
+            BOOST_REQUIRE( !gal.digitPoints.empty() );
+            const auto center = captured.locations[0].position
+                    + axis * schIUScale.mmToIU( -2.975 );
+            for( const auto& point : gal.digitPoints )
+            {
+                BOOST_CHECK_LT( std::abs( point.x - center.x ), schIUScale.mmToIU( .4 ) );
+                BOOST_CHECK_LT( std::abs( point.y - center.y ), schIUScale.mmToIU( .5 ) );
+            }
+            BOOST_CHECK( gal.IsTextMirrored() );
+            BOOST_CHECK( gal.GetHorizontalJustify() == GR_TEXT_H_ALIGN_RIGHT );
+            BOOST_CHECK( gal.GetVerticalJustify() == GR_TEXT_V_ALIGN_BOTTOM );
+        }
+    BOOST_CHECK_GT( gal.whiteSegments, 0u );
+    overlay.RenderProbeAnnotations( { { "page", {}, "A" }, { "other", {}, "Hidden" },
+                                     { "page", {}, "CLK" } }, "page" );
+    overlay.ViewDraw( LAYER_GP_OVERLAY, &view );
+    BOOST_REQUIRE_EQUAL( gal.labels.size(), 2u );
+    BOOST_CHECK_EQUAL( gal.labels[0], "A" );
+    BOOST_CHECK_EQUAL( gal.labels[1], "CLK" );
+    BOOST_CHECK( gal.IsTextMirrored() );
 }

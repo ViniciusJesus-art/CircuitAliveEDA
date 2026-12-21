@@ -35,6 +35,12 @@ observe a corrente total de uma fonte mantém os blocos dependentes juntos.
 Fontes flutuantes também permanecem no domínio conectado. Não se corta um ramo
 para trocar tensões aproximadas por mensagens entre solvers.
 
+Monitores de atividade da corrente de uma fonte ideal mantêm a fonte e suas
+cargas em uma única ilha, conservando a forma de onda usada para os indicadores.
+Isso também se aplica aos sensores de 0 V dos segmentos de um display ligados
+ao terra. A presença de um desses monitores não desativa as partições de áudio
+ou infravermelho independentes; cada ilha conserva seu próprio passo elétrico.
+
 A análise só é habilitada para decks certificados pelo compilador. Sintaxe fora
 do subconjunto reconhecido, subcircuitos e modelos com parâmetros alteráveis em
 tempo real conservam o solver único. Dependências não comprovadas nunca autorizam

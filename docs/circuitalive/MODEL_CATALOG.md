@@ -1,15 +1,23 @@
 # Catálogo de modelos e expansão da biblioteca
 
-Os modelos executáveis ficam em `simulation/models/*.casim`. Cada arquivo
-contém comportamento, parâmetros, pinagem e suas associações em `matches`.
+Os modelos executáveis ficam em `simulation/models/*.casim`. Arquivos canônicos
+contêm comportamento, parâmetros, pinagem e associações em `matches`; arquivos
+de compatibilidade redirecionam nomes antigos para um núcleo e seu perfil.
 O catálogo e o relatório abaixo são derivados desses arquivos: não há uma
 lista paralela de componentes autorizados na simulação.
 
-O catálogo atual tem **533 arquivos `.casim`** e **767 associações automáticas
+O catálogo atual tem **373 núcleos**, **272 arquivos de compatibilidade** e
+**802 associações automáticas
 com pinagem compatível** nas 21.029 entradas eletrônicas da biblioteca local.
-Restam **20.262 entradas sem associação explícita** (cobertura de **3,647%**).
+Restam **20.227 entradas sem associação explícita** (cobertura de **3,814%**).
 Conectores e outros itens não eletrônicos são excluídos. As etapas abaixo registram
-os lotes; os números incluem variantes de desenho e encapsulamento.
+os lotes históricos; os números incluem variantes de desenho e encapsulamento.
+
+O compartilhamento não fica restrito ao 74XX00: a última consolidação reuniu
+268 variantes de 80 grupos digitais e analógicos, removendo 188 cópias do núcleo
+sem remover associações. Perfis preservam os parâmetros elétricos, limites,
+referências e limitações anteriores. Consulte [Famílias compartilhadas](MODEL_FILES.md#famílias-com-comportamento-compartilhado)
+para os critérios e as ferramentas de manutenção.
 
 As associações por Value/Sim.Name e cópias de bibliotecas locais são adicionais
 a essa contagem. Veja [Associações automáticas](MODEL_ASSOCIATIONS.md).

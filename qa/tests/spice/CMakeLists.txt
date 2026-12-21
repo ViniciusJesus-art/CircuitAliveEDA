@@ -138,12 +138,13 @@ if( TARGET circuitalive_sim_session )
         test_analog_model_catalog.cpp test_routing_protection_models.cpp test_register_counter_models.cpp
         test_passive_bridge_relay_models.cpp
         test_jfet_diode_driver_models.cpp test_schmitt_electrical_models.cpp
+        test_demo_catalog_models.cpp
         test_standard_symbol_associations.cpp
         test_combinational_logic_models.cpp
         test_small_logic_models.cpp
         test_diode_reverse_bias.cpp
         test_live_controls.cpp test_source_probes.cpp test_digital_pipeline.cpp test_digital_bus.cpp test_memory_resources.cpp test_memory_viewer.cpp test_visual_signals.cpp
-        test_programmable_devices.cpp test_stm32.cpp test_host_bridge.cpp test_simulation_outputs.cpp test_compiled_expressions.cpp test_analog_partition.cpp )
+        test_programmable_devices.cpp test_stm32.cpp test_stm32_usb.cpp test_stm32_ethernet.cpp test_host_bridge.cpp test_arduino_programming.cpp test_simulation_outputs.cpp test_compiled_expressions.cpp test_analog_partition.cpp )
     target_link_libraries( qa_interactive_sim PRIVATE
         circuitalive_interactive circuitalive_sim_session circuitalive_programmable_runtime
         kimath Boost::unit_test_framework )
@@ -155,12 +156,19 @@ if( TARGET circuitalive_sim_session )
         CIRCUITALIVE_TEST_AVR_RUNTIME="${PROJECT_SOURCE_DIR}/simulation/runtime/avr8js.js"
         CIRCUITALIVE_TEST_PIC_RUNTIME="${PROJECT_SOURCE_DIR}/simulation/runtime/pic16.js"
         CIRCUITALIVE_TEST_STM32_DATA="${PROJECT_SOURCE_DIR}/qa/data/simulation/stm32"
-        CIRCUITALIVE_TEST_DEMO="${PROJECT_SOURCE_DIR}/demos/simulation/circuitalive/rc_switch_led.cir" )
+        CIRCUITALIVE_TEST_DEMO="${PROJECT_SOURCE_DIR}/qa/data/simulation/rc_switch_led.cir" )
     add_dependencies( qa_interactive_sim circuitalive-sim-worker )
+    if( PYTHON_EXECUTABLE )
+        add_test( NAME qa_host_bridge_access COMMAND ${PYTHON_EXECUTABLE}
+            ${PROJECT_SOURCE_DIR}/qa/tests/cli/test_host_bridge_access.py
+            --worker "$<TARGET_FILE:circuitalive-sim-worker>" )
+        set_tests_properties( qa_host_bridge_access PROPERTIES TIMEOUT 120 )
+        setup_qa_env( qa_host_bridge_access )
+    endif()
     # Optional developer checks; Node is never an installed runtime dependency.
     find_program( CIRCUITALIVE_TEST_NODE NAMES node nodejs )
     if( CIRCUITALIVE_TEST_NODE )
-        foreach( check IN ITEMS simulation_devices mcu_serial avr_serial avr_peripherals avr_decoder avr_timing stm32 stm32_peripherals stm32_io cortex_m_fpu )
+        foreach( check IN ITEMS simulation_devices mcu_serial avr_serial avr_peripherals avr_decoder avr_timing stm32 stm32_peripherals stm32_io stm32_usb stm32_ethernet stm32_scheduler cortex_m_fpu )
             add_test( NAME qa_${check} COMMAND ${CIRCUITALIVE_TEST_NODE}
                 ${PROJECT_SOURCE_DIR}/qa/tests/cli/test_${check}.cjs )
             set_tests_properties( qa_${check} PROPERTIES TIMEOUT 120 )
@@ -176,6 +184,24 @@ if( TARGET circuitalive_sim_session )
     add_dependencies( qa_memory_viewer circuitalive-sim-worker )
     kicad_add_boost_test( qa_memory_viewer qa_memory_viewer )
     setup_qa_env( qa_memory_viewer )
+    add_executable( qa_host_access_gui test_host_access_gui.cpp
+        test_examples_gui.cpp test_arduino_setup_gui.cpp
+        ${PROJECT_SOURCE_DIR}/eeschema/circuitalive/arduino_setup_dialog.cpp
+        ${PROJECT_SOURCE_DIR}/eeschema/circuitalive/host_access_dialog.cpp
+        ${PROJECT_SOURCE_DIR}/qa/mocks/kicad/common_mocks.cpp )
+    target_include_directories( qa_host_access_gui SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/thirdparty/nlohmann_json )
+    if( MSVC )
+        target_link_libraries( qa_host_access_gui PRIVATE circuitalive_interactive_gui )
+    else()
+        target_link_libraries( qa_host_access_gui PRIVATE circuitalive_interactive )
+    endif()
+    target_link_libraries( qa_host_access_gui PRIVATE
+        kicommon qa_utils Boost::unit_test_framework ${wxWidgets_LIBRARIES} )
+    target_compile_definitions( qa_host_access_gui PRIVATE BOOST_TEST_DYN_LINK BOOST_TEST_ALTERNATIVE_INIT_API
+        CIRCUITALIVE_TEST_EXAMPLES="${PROJECT_SOURCE_DIR}/demos/simulation/New-Feature" )
+    kicad_add_boost_test( qa_host_access_gui qa_host_access_gui )
+    add_dependencies( qa_host_access_gui circuitalive-arduino-discovery )
+    setup_qa_env( qa_host_access_gui )
     add_test( NAME qa_interactive_sim COMMAND qa_interactive_sim --log_level=test_suite )
     # Full catalog sweeps launch thousands of isolated workers. Windows runners
     # exceed ten minutes even while every case continues to make progress.
@@ -194,9 +220,9 @@ if( TARGET circuitalive_sim_session )
     add_dependencies( qa_circuitalive_json_link circuitalive-sim-worker )
     add_test( NAME qa_circuitalive_json_link COMMAND qa_circuitalive_json_link )
     set_tests_properties( qa_circuitalive_json_link PROPERTIES TIMEOUT 30 )
-    target_sources( qa_spice PRIVATE test_interactive_schematic.cpp )
+    target_sources( qa_spice PRIVATE test_interactive_schematic.cpp test_example_projects.cpp )
     target_compile_definitions( qa_spice PRIVATE
         CIRCUITALIVE_TEST_WORKER="$<TARGET_FILE:circuitalive-sim-worker>"
-        CIRCUITALIVE_TEST_SCHEMATIC="${PROJECT_SOURCE_DIR}/demos/simulation/circuitalive/interactive_rc_led.kicad_sch" )
+        CIRCUITALIVE_TEST_EXAMPLES="${PROJECT_SOURCE_DIR}/demos/simulation/New-Feature" )
     add_dependencies( qa_spice circuitalive-sim-worker )
 endif()

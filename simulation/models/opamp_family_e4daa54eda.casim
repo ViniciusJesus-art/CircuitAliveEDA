@@ -1,0 +1,941 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "opamp_family_e4daa54eda",
+  "name": "OPAMP_FAMILY_E4DAA54EDA — shared Operational amplifiers",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "vp",
+      "label": "Positive supply",
+      "default_pin": "4",
+      "role": "power"
+    },
+    {
+      "id": "vn",
+      "label": "Negative supply / reference",
+      "default_pin": "11",
+      "role": "reference"
+    },
+    {
+      "id": "in1p",
+      "label": "Input 1 +",
+      "default_pin": "3",
+      "role": "input"
+    },
+    {
+      "id": "in1n",
+      "label": "Input 1 -",
+      "default_pin": "2",
+      "role": "input"
+    },
+    {
+      "id": "out1",
+      "label": "Output 1",
+      "default_pin": "1",
+      "role": "output"
+    },
+    {
+      "id": "in2p",
+      "label": "Input 2 +",
+      "default_pin": "5",
+      "role": "input"
+    },
+    {
+      "id": "in2n",
+      "label": "Input 2 -",
+      "default_pin": "6",
+      "role": "input"
+    },
+    {
+      "id": "out2",
+      "label": "Output 2",
+      "default_pin": "7",
+      "role": "output"
+    },
+    {
+      "id": "in3p",
+      "label": "Input 3 +",
+      "default_pin": "10",
+      "role": "input"
+    },
+    {
+      "id": "in3n",
+      "label": "Input 3 -",
+      "default_pin": "9",
+      "role": "input"
+    },
+    {
+      "id": "out3",
+      "label": "Output 3",
+      "default_pin": "8",
+      "role": "output"
+    },
+    {
+      "id": "in4p",
+      "label": "Input 4 +",
+      "default_pin": "12",
+      "role": "input"
+    },
+    {
+      "id": "in4n",
+      "label": "Input 4 -",
+      "default_pin": "13",
+      "role": "input"
+    },
+    {
+      "id": "out4",
+      "label": "Output 4",
+      "default_pin": "14",
+      "role": "output"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "aol",
+      "label": "Open-loop gain",
+      "default": "100k",
+      "unit": "",
+      "min": 1,
+      "max": 100000000.0
+    },
+    {
+      "id": "gbw",
+      "label": "Gain bandwidth product",
+      "default": "700k",
+      "unit": "Hz",
+      "min": 1,
+      "max": 10000000000.0
+    },
+    {
+      "id": "slew",
+      "label": "Slew rate",
+      "default": "300k",
+      "unit": "V/s",
+      "min": 1,
+      "max": 10000000000.0
+    },
+    {
+      "id": "source_limit",
+      "label": "Output source current limit per channel",
+      "default": "30m",
+      "unit": "A",
+      "min": 1e-06,
+      "max": 10
+    },
+    {
+      "id": "sink_limit",
+      "label": "Output sink current limit per channel",
+      "default": "20m",
+      "unit": "A",
+      "min": 1e-06,
+      "max": 10
+    },
+    {
+      "id": "rout",
+      "label": "Output stage resistance",
+      "default": "50",
+      "unit": "Ohm",
+      "min": 0.01,
+      "max": 1000000.0
+    },
+    {
+      "id": "high_drop",
+      "label": "Upper output headroom",
+      "default": "1.5",
+      "unit": "V",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "low_drop",
+      "label": "Lower output headroom",
+      "default": ".02",
+      "unit": "V",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "vmin",
+      "label": "Minimum supply difference",
+      "default": "3",
+      "unit": "V",
+      "min": 0.1,
+      "max": 100
+    },
+    {
+      "id": "vmax",
+      "label": "Maximum supply difference",
+      "default": "26",
+      "unit": "V",
+      "min": 0.1,
+      "max": 100
+    },
+    {
+      "id": "offset",
+      "label": "Input offset voltage",
+      "default": "2m",
+      "unit": "V",
+      "min": -0.1,
+      "max": 0.1
+    },
+    {
+      "id": "bias",
+      "label": "Input bias current; negative flows out",
+      "default": "-20n",
+      "unit": "A",
+      "min": -0.001,
+      "max": 0.001
+    },
+    {
+      "id": "rin",
+      "label": "Differential input resistance",
+      "default": "1G",
+      "unit": "Ohm",
+      "min": 1,
+      "max": 1000000000000000.0
+    },
+    {
+      "id": "cin",
+      "label": "Input capacitance",
+      "default": "3p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 1e-06
+    },
+    {
+      "id": "cout",
+      "label": "Output capacitance",
+      "default": "20p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 1e-06
+    },
+    {
+      "id": "iq",
+      "label": "Package quiescent current",
+      "default": "700u",
+      "unit": "A",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "warning_current",
+      "label": "Output current warning per channel",
+      "default": "20m",
+      "unit": "A",
+      "min": 0,
+      "max": 10
+    }
+  ],
+  "matches": {
+    "library_ids": [
+      "Amplifier_Operational:LM2902",
+      "Amplifier_Operational:LM324",
+      "Amplifier_Operational:LM324A",
+      "Amplifier_Operational:TL074",
+      "Amplifier_Operational:OPA1644"
+    ],
+    "symbol_names": [
+      "LM2902",
+      "LM324",
+      "LM324A",
+      "TL074",
+      "OPA1644"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "spice": {
+    "instance": [
+      "Bpower_${id} power_${id} 0 V={v(${pin:vp},${pin:vn}) >= ${param:vmin} && v(${pin:vp},${pin:vn}) <= ${param:vmax}}",
+      "Biq_${id} ${pin:vp} ${pin:vn} I={v(power_${id}) > .5 ? ${param:iq} : 0}",
+      "Rin1_${id} ${pin:in1p} ${pin:in1n} ${param:rin}",
+      "Cin1p_${id} ${pin:in1p} ${pin:vn} ${param:cin}",
+      "Cin1n_${id} ${pin:in1n} ${pin:vn} ${param:cin}",
+      "Bib1p_${id} ${pin:in1p} ${pin:vn} I={v(power_${id}) > .5 ? ${param:bias} : 0}",
+      "Bib1n_${id} ${pin:in1n} ${pin:vn} I={v(power_${id}) > .5 ? ${param:bias} : 0}",
+      "Cdom1_${id} state1_${id} 0 1n ic=0",
+      "Rdom1_${id} state1_${id} 0 {${param:aol}/(6.28318530718*${param:gbw}*1n)}",
+      "Berror1_${id} 0 state1_${id} I={v(power_${id}) > .5 ? 1n*${param:slew}*tanh(6.28318530718*${param:gbw}*(v(${pin:in1p},${pin:in1n})+${param:offset})/${param:slew}) : 0}",
+      "Bclamp1_${id} state1_${id} 0 I={max(0,v(state1_${id})-(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop})))-max(0,${param:low_drop}-v(state1_${id}))}",
+      "Vout1_${id} ${pin:out1} out1_${id} 0",
+      "Bsource1_${id} out1_${id} ${pin:vp} I={v(power_${id}) > .5 ? -max(0,${param:source_limit}*tanh(((min(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop}),max(${param:low_drop},v(state1_${id}))))-v(out1_${id},${pin:vn}))/(${param:rout}*${param:source_limit}))) : 0}",
+      "Bsink1_${id} out1_${id} ${pin:vn} I={v(power_${id}) > .5 ? max(0,${param:sink_limit}*tanh((v(out1_${id},${pin:vn})-(min(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop}),max(${param:low_drop},v(state1_${id})))))/(${param:rout}*${param:sink_limit}))) : 0}",
+      "Cout1_${id} out1_${id} ${pin:vn} ${param:cout}",
+      "Roff1_${id} out1_${id} ${pin:vn} 1G",
+      "Rin2_${id} ${pin:in2p} ${pin:in2n} ${param:rin}",
+      "Cin2p_${id} ${pin:in2p} ${pin:vn} ${param:cin}",
+      "Cin2n_${id} ${pin:in2n} ${pin:vn} ${param:cin}",
+      "Bib2p_${id} ${pin:in2p} ${pin:vn} I={v(power_${id}) > .5 ? ${param:bias} : 0}",
+      "Bib2n_${id} ${pin:in2n} ${pin:vn} I={v(power_${id}) > .5 ? ${param:bias} : 0}",
+      "Cdom2_${id} state2_${id} 0 1n ic=0",
+      "Rdom2_${id} state2_${id} 0 {${param:aol}/(6.28318530718*${param:gbw}*1n)}",
+      "Berror2_${id} 0 state2_${id} I={v(power_${id}) > .5 ? 1n*${param:slew}*tanh(6.28318530718*${param:gbw}*(v(${pin:in2p},${pin:in2n})+${param:offset})/${param:slew}) : 0}",
+      "Bclamp2_${id} state2_${id} 0 I={max(0,v(state2_${id})-(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop})))-max(0,${param:low_drop}-v(state2_${id}))}",
+      "Vout2_${id} ${pin:out2} out2_${id} 0",
+      "Bsource2_${id} out2_${id} ${pin:vp} I={v(power_${id}) > .5 ? -max(0,${param:source_limit}*tanh(((min(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop}),max(${param:low_drop},v(state2_${id}))))-v(out2_${id},${pin:vn}))/(${param:rout}*${param:source_limit}))) : 0}",
+      "Bsink2_${id} out2_${id} ${pin:vn} I={v(power_${id}) > .5 ? max(0,${param:sink_limit}*tanh((v(out2_${id},${pin:vn})-(min(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop}),max(${param:low_drop},v(state2_${id})))))/(${param:rout}*${param:sink_limit}))) : 0}",
+      "Cout2_${id} out2_${id} ${pin:vn} ${param:cout}",
+      "Roff2_${id} out2_${id} ${pin:vn} 1G",
+      "Rin3_${id} ${pin:in3p} ${pin:in3n} ${param:rin}",
+      "Cin3p_${id} ${pin:in3p} ${pin:vn} ${param:cin}",
+      "Cin3n_${id} ${pin:in3n} ${pin:vn} ${param:cin}",
+      "Bib3p_${id} ${pin:in3p} ${pin:vn} I={v(power_${id}) > .5 ? ${param:bias} : 0}",
+      "Bib3n_${id} ${pin:in3n} ${pin:vn} I={v(power_${id}) > .5 ? ${param:bias} : 0}",
+      "Cdom3_${id} state3_${id} 0 1n ic=0",
+      "Rdom3_${id} state3_${id} 0 {${param:aol}/(6.28318530718*${param:gbw}*1n)}",
+      "Berror3_${id} 0 state3_${id} I={v(power_${id}) > .5 ? 1n*${param:slew}*tanh(6.28318530718*${param:gbw}*(v(${pin:in3p},${pin:in3n})+${param:offset})/${param:slew}) : 0}",
+      "Bclamp3_${id} state3_${id} 0 I={max(0,v(state3_${id})-(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop})))-max(0,${param:low_drop}-v(state3_${id}))}",
+      "Vout3_${id} ${pin:out3} out3_${id} 0",
+      "Bsource3_${id} out3_${id} ${pin:vp} I={v(power_${id}) > .5 ? -max(0,${param:source_limit}*tanh(((min(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop}),max(${param:low_drop},v(state3_${id}))))-v(out3_${id},${pin:vn}))/(${param:rout}*${param:source_limit}))) : 0}",
+      "Bsink3_${id} out3_${id} ${pin:vn} I={v(power_${id}) > .5 ? max(0,${param:sink_limit}*tanh((v(out3_${id},${pin:vn})-(min(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop}),max(${param:low_drop},v(state3_${id})))))/(${param:rout}*${param:sink_limit}))) : 0}",
+      "Cout3_${id} out3_${id} ${pin:vn} ${param:cout}",
+      "Roff3_${id} out3_${id} ${pin:vn} 1G",
+      "Rin4_${id} ${pin:in4p} ${pin:in4n} ${param:rin}",
+      "Cin4p_${id} ${pin:in4p} ${pin:vn} ${param:cin}",
+      "Cin4n_${id} ${pin:in4n} ${pin:vn} ${param:cin}",
+      "Bib4p_${id} ${pin:in4p} ${pin:vn} I={v(power_${id}) > .5 ? ${param:bias} : 0}",
+      "Bib4n_${id} ${pin:in4n} ${pin:vn} I={v(power_${id}) > .5 ? ${param:bias} : 0}",
+      "Cdom4_${id} state4_${id} 0 1n ic=0",
+      "Rdom4_${id} state4_${id} 0 {${param:aol}/(6.28318530718*${param:gbw}*1n)}",
+      "Berror4_${id} 0 state4_${id} I={v(power_${id}) > .5 ? 1n*${param:slew}*tanh(6.28318530718*${param:gbw}*(v(${pin:in4p},${pin:in4n})+${param:offset})/${param:slew}) : 0}",
+      "Bclamp4_${id} state4_${id} 0 I={max(0,v(state4_${id})-(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop})))-max(0,${param:low_drop}-v(state4_${id}))}",
+      "Vout4_${id} ${pin:out4} out4_${id} 0",
+      "Bsource4_${id} out4_${id} ${pin:vp} I={v(power_${id}) > .5 ? -max(0,${param:source_limit}*tanh(((min(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop}),max(${param:low_drop},v(state4_${id}))))-v(out4_${id},${pin:vn}))/(${param:rout}*${param:source_limit}))) : 0}",
+      "Bsink4_${id} out4_${id} ${pin:vn} I={v(power_${id}) > .5 ? max(0,${param:sink_limit}*tanh((v(out4_${id},${pin:vn})-(min(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop}),max(${param:low_drop},v(state4_${id})))))/(${param:rout}*${param:sink_limit}))) : 0}",
+      "Cout4_${id} out4_${id} ${pin:vn} ${param:cout}",
+      "Roff4_${id} out4_${id} ${pin:vn} 1G"
+    ],
+    "definitions": [
+      ".options method=gear maxord=2"
+    ]
+  },
+  "nominal_temperature_c": 25,
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ],
+  "measurement_ports": {
+    "positive": "vp",
+    "negative": "vn"
+  },
+  "current_warning": {
+    "signal": "max(max(max(abs(i(Vout1_${id})),abs(i(Vout2_${id}))),abs(i(Vout3_${id}))),abs(i(Vout4_${id})))",
+    "limit_parameter": "warning_current"
+  },
+  "sources": [
+    "https://www.ti.com/lit/ds/symlink/lm324.pdf",
+    "https://www.ti.com/lit/ds/symlink/tl072.pdf",
+    "https://www.ti.com/lit/ds/symlink/opa1641.pdf"
+  ],
+  "category": "Analog/Operational amplifiers",
+  "family": "OPAMP_FAMILY_E4DAA54EDA",
+  "aliases": [
+    "opamp_lm2902",
+    "opamp_lm324",
+    "opamp_tl074",
+    "opamp_opa1644"
+  ],
+  "symbol_variants": {
+    "builtin:opamp_lm2902": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "LMx58 and LMx24",
+      "measurement_ports": {
+        "positive": "vp",
+        "negative": "vn"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Finite open-loop gain, one dominant pole/GBW, slew limit, output rail headroom and independent source/sink current limits per output.",
+        "Compensation state is clamped to avoid unrealistically long saturation recovery; secondary poles, exact capacitive-load stability and input common-mode phase inversion are not reproduced.",
+        "Use inputs inside the datasheet common-mode range; NULL pins have no physical trimming effect (use the offset parameter).",
+        "Zero supply or a supply outside vmin/vmax leaves the output high impedance through a 1G leakage resistor.",
+        "Requests circuit-wide Gear order 2 integration; no fixed small global maximum timestep."
+      ],
+      "name": "LM2902 operational amplifier",
+      "sources": [
+        "https://www.ti.com/lit/ds/symlink/lm324.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "vp": "Positive supply",
+        "vn": "Negative supply / reference",
+        "in1p": "Input 1 +",
+        "in1n": "Input 1 -",
+        "out1": "Output 1",
+        "in2p": "Input 2 +",
+        "in2n": "Input 2 -",
+        "out2": "Output 2",
+        "in3p": "Input 3 +",
+        "in3n": "Input 3 -",
+        "out3": "Output 3",
+        "in4p": "Input 4 +",
+        "in4n": "Input 4 -",
+        "out4": "Output 4"
+      },
+      "parameter_defaults": {
+        "aol": "100k",
+        "gbw": "700k",
+        "slew": "300k",
+        "source_limit": "30m",
+        "sink_limit": "20m",
+        "rout": "50",
+        "high_drop": "1.5",
+        "low_drop": ".02",
+        "vmin": "3",
+        "vmax": "26",
+        "offset": "2m",
+        "bias": "-20n",
+        "rin": "1G",
+        "cin": "3p",
+        "cout": "20p",
+        "iq": "700u",
+        "warning_current": "20m"
+      },
+      "parameter_labels": {
+        "aol": "Open-loop gain",
+        "gbw": "Gain bandwidth product",
+        "slew": "Slew rate",
+        "source_limit": "Output source current limit per channel",
+        "sink_limit": "Output sink current limit per channel",
+        "rout": "Output stage resistance",
+        "high_drop": "Upper output headroom",
+        "low_drop": "Lower output headroom",
+        "vmin": "Minimum supply difference",
+        "vmax": "Maximum supply difference",
+        "offset": "Input offset voltage",
+        "bias": "Input bias current; negative flows out",
+        "rin": "Differential input resistance",
+        "cin": "Input capacitance",
+        "cout": "Output capacitance",
+        "iq": "Package quiescent current",
+        "warning_current": "Output current warning per channel"
+      },
+      "parameter_limits": {
+        "aol": {
+          "min": 1,
+          "max": 100000000.0
+        },
+        "gbw": {
+          "min": 1,
+          "max": 10000000000.0
+        },
+        "slew": {
+          "min": 1,
+          "max": 10000000000.0
+        },
+        "source_limit": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "sink_limit": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.01,
+          "max": 1000000.0
+        },
+        "high_drop": {
+          "min": 0,
+          "max": 20
+        },
+        "low_drop": {
+          "min": 0,
+          "max": 20
+        },
+        "vmin": {
+          "min": 0.1,
+          "max": 100
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        },
+        "offset": {
+          "min": -0.1,
+          "max": 0.1
+        },
+        "bias": {
+          "min": -0.001,
+          "max": 0.001
+        },
+        "rin": {
+          "min": 1,
+          "max": 1000000000000000.0
+        },
+        "cin": {
+          "min": 1e-15,
+          "max": 1e-06
+        },
+        "cout": {
+          "min": 1e-15,
+          "max": 1e-06
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "warning_current": {
+          "min": 0,
+          "max": 10
+        }
+      }
+    },
+    "Amplifier_Operational:LM2902": {
+      "inherits": "builtin:opamp_lm2902"
+    },
+    "builtin:opamp_lm324": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "LMx58 and LMx24",
+      "measurement_ports": {
+        "positive": "vp",
+        "negative": "vn"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Finite open-loop gain, one dominant pole/GBW, slew limit, output rail headroom and independent source/sink current limits per output.",
+        "Compensation state is clamped to avoid unrealistically long saturation recovery; secondary poles, exact capacitive-load stability and input common-mode phase inversion are not reproduced.",
+        "Use inputs inside the datasheet common-mode range; NULL pins have no physical trimming effect (use the offset parameter).",
+        "Zero supply or a supply outside vmin/vmax leaves the output high impedance through a 1G leakage resistor.",
+        "Requests circuit-wide Gear order 2 integration; no fixed small global maximum timestep."
+      ],
+      "name": "LM324 operational amplifier",
+      "sources": [
+        "https://www.ti.com/lit/ds/symlink/lm324.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "vp": "Positive supply",
+        "vn": "Negative supply / reference",
+        "in1p": "Input 1 +",
+        "in1n": "Input 1 -",
+        "out1": "Output 1",
+        "in2p": "Input 2 +",
+        "in2n": "Input 2 -",
+        "out2": "Output 2",
+        "in3p": "Input 3 +",
+        "in3n": "Input 3 -",
+        "out3": "Output 3",
+        "in4p": "Input 4 +",
+        "in4n": "Input 4 -",
+        "out4": "Output 4"
+      },
+      "parameter_defaults": {
+        "aol": "100k",
+        "gbw": "700k",
+        "slew": "300k",
+        "source_limit": "30m",
+        "sink_limit": "20m",
+        "rout": "50",
+        "high_drop": "1.5",
+        "low_drop": ".02",
+        "vmin": "3",
+        "vmax": "30",
+        "offset": "2m",
+        "bias": "-20n",
+        "rin": "1G",
+        "cin": "3p",
+        "cout": "20p",
+        "iq": "700u",
+        "warning_current": "20m"
+      },
+      "parameter_labels": {
+        "aol": "Open-loop gain",
+        "gbw": "Gain bandwidth product",
+        "slew": "Slew rate",
+        "source_limit": "Output source current limit per channel",
+        "sink_limit": "Output sink current limit per channel",
+        "rout": "Output stage resistance",
+        "high_drop": "Upper output headroom",
+        "low_drop": "Lower output headroom",
+        "vmin": "Minimum supply difference",
+        "vmax": "Maximum supply difference",
+        "offset": "Input offset voltage",
+        "bias": "Input bias current; negative flows out",
+        "rin": "Differential input resistance",
+        "cin": "Input capacitance",
+        "cout": "Output capacitance",
+        "iq": "Package quiescent current",
+        "warning_current": "Output current warning per channel"
+      },
+      "parameter_limits": {
+        "aol": {
+          "min": 1,
+          "max": 100000000.0
+        },
+        "gbw": {
+          "min": 1,
+          "max": 10000000000.0
+        },
+        "slew": {
+          "min": 1,
+          "max": 10000000000.0
+        },
+        "source_limit": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "sink_limit": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.01,
+          "max": 1000000.0
+        },
+        "high_drop": {
+          "min": 0,
+          "max": 20
+        },
+        "low_drop": {
+          "min": 0,
+          "max": 20
+        },
+        "vmin": {
+          "min": 0.1,
+          "max": 100
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        },
+        "offset": {
+          "min": -0.1,
+          "max": 0.1
+        },
+        "bias": {
+          "min": -0.001,
+          "max": 0.001
+        },
+        "rin": {
+          "min": 1,
+          "max": 1000000000000000.0
+        },
+        "cin": {
+          "min": 1e-15,
+          "max": 1e-06
+        },
+        "cout": {
+          "min": 1e-15,
+          "max": 1e-06
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "warning_current": {
+          "min": 0,
+          "max": 10
+        }
+      }
+    },
+    "Amplifier_Operational:LM324": {
+      "inherits": "builtin:opamp_lm324"
+    },
+    "Amplifier_Operational:LM324A": {
+      "inherits": "builtin:opamp_lm324"
+    },
+    "builtin:opamp_tl074": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "TL07x",
+      "measurement_ports": {
+        "positive": "vp",
+        "negative": "vn"
+      },
+      "model_notes": [
+        "Own compact model; manufacturer data supplies nominal parameters, not copied vendor SPICE code.",
+        "No thermal drift, damage, production spread or exact noise/EMI/PSRR reproduction.",
+        "Finite open-loop gain, one dominant pole/GBW, slew limit, output rail headroom and independent source/sink current limits per output.",
+        "Compensation state is clamped to avoid unrealistically long saturation recovery; secondary poles, exact capacitive-load stability and input common-mode phase inversion are not reproduced.",
+        "Use inputs inside the datasheet common-mode range; NULL pins have no physical trimming effect (use the offset parameter).",
+        "Zero supply or a supply outside vmin/vmax leaves the output high impedance through a 1G leakage resistor.",
+        "Requests circuit-wide Gear order 2 integration; no fixed small global maximum timestep."
+      ],
+      "name": "TL074 operational amplifier",
+      "sources": [
+        "https://www.ti.com/lit/ds/symlink/tl072.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "vp": "Positive supply",
+        "vn": "Negative supply / reference",
+        "in1p": "Input 1 +",
+        "in1n": "Input 1 -",
+        "out1": "Output 1",
+        "in2p": "Input 2 +",
+        "in2n": "Input 2 -",
+        "out2": "Output 2",
+        "in3p": "Input 3 +",
+        "in3n": "Input 3 -",
+        "out3": "Output 3",
+        "in4p": "Input 4 +",
+        "in4n": "Input 4 -",
+        "out4": "Output 4"
+      },
+      "parameter_defaults": {
+        "aol": "100k",
+        "gbw": "3Meg",
+        "slew": "13Meg",
+        "source_limit": "25m",
+        "sink_limit": "25m",
+        "rout": "50",
+        "high_drop": "1.5",
+        "low_drop": "1.5",
+        "vmin": "10",
+        "vmax": "36",
+        "offset": "3m",
+        "bias": "65p",
+        "rin": "1e12",
+        "cin": "3p",
+        "cout": "20p",
+        "iq": "0.0056",
+        "warning_current": "20m"
+      },
+      "parameter_labels": {
+        "aol": "Open-loop gain",
+        "gbw": "Gain bandwidth product",
+        "slew": "Slew rate",
+        "source_limit": "Output source current limit per channel",
+        "sink_limit": "Output sink current limit per channel",
+        "rout": "Output stage resistance",
+        "high_drop": "Upper output headroom",
+        "low_drop": "Lower output headroom",
+        "vmin": "Minimum supply difference",
+        "vmax": "Maximum supply difference",
+        "offset": "Input offset voltage",
+        "bias": "Input bias current; negative flows out",
+        "rin": "Differential input resistance",
+        "cin": "Input capacitance",
+        "cout": "Output capacitance",
+        "iq": "Package quiescent current",
+        "warning_current": "Output current warning per channel"
+      },
+      "parameter_limits": {
+        "aol": {
+          "min": 1,
+          "max": 100000000.0
+        },
+        "gbw": {
+          "min": 1,
+          "max": 10000000000.0
+        },
+        "slew": {
+          "min": 1,
+          "max": 10000000000.0
+        },
+        "source_limit": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "sink_limit": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.01,
+          "max": 1000000.0
+        },
+        "high_drop": {
+          "min": 0,
+          "max": 20
+        },
+        "low_drop": {
+          "min": 0,
+          "max": 20
+        },
+        "vmin": {
+          "min": 0.1,
+          "max": 100
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        },
+        "offset": {
+          "min": -0.1,
+          "max": 0.1
+        },
+        "bias": {
+          "min": -0.001,
+          "max": 0.001
+        },
+        "rin": {
+          "min": 1,
+          "max": 1000000000000000.0
+        },
+        "cin": {
+          "min": 1e-15,
+          "max": 1e-06
+        },
+        "cout": {
+          "min": 1e-15,
+          "max": 1e-06
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "warning_current": {
+          "min": 0,
+          "max": 10
+        }
+      }
+    },
+    "Amplifier_Operational:TL074": {
+      "inherits": "builtin:opamp_tl074"
+    },
+    "builtin:opamp_opa1644": {
+      "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+      "family": "OPA164x",
+      "measurement_ports": {
+        "positive": "vp",
+        "negative": "vn"
+      },
+      "model_notes": [
+        "Own compact 25 C model using the shared voltage-feedback amplifier core. Nominal values from TI SBOS484D, sections 5 and 6; no vendor SPICE implementation copied.",
+        "Finite gain (134 dB at light load), 11 MHz GBW, 20 V/us slew, 36 mA source / 30 mA sink limits, and 1.8 mA quiescent current per channel. These are typical values, not guaranteed worst cases.",
+        "Output headroom is 0.2 V before load-dependent drop. Constant 10 ohm output resistance and 20 pF output capacitance are compact-model approximations, not specified manufacturer constants.",
+        "Use inputs between V- - 0.1 V and V+ - 3.5 V. Common-mode violation and phase inversion are not modeled. Differential resistance is 1e13 ohm; each input has 6 pF to V-. The separate 8 pF differential capacitance and common-mode resistance are not reproduced.",
+        "NC pins are unconnected. Channels share supplies but have independent state; no crosstalk, noise, THD+N, PSRR, secondary poles, exact capacitive-load stability, thermal variation or damage model.",
+        "Invalid supply (below 4.5 V or above 36 V) leaves outputs high impedance with 1G leakage. Compensation clamp approximates saturation recovery. Requests circuit-wide Gear order 2 integration."
+      ],
+      "name": "OPA1644 operational amplifier",
+      "sources": [
+        "https://www.ti.com/lit/ds/symlink/opa1641.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "vp": "Positive supply",
+        "vn": "Negative supply / reference",
+        "in1p": "Input 1 +",
+        "in1n": "Input 1 -",
+        "out1": "Output 1",
+        "in2p": "Input 2 +",
+        "in2n": "Input 2 -",
+        "out2": "Output 2",
+        "in3p": "Input 3 +",
+        "in3n": "Input 3 -",
+        "out3": "Output 3",
+        "in4p": "Input 4 +",
+        "in4n": "Input 4 -",
+        "out4": "Output 4"
+      },
+      "parameter_defaults": {
+        "aol": "5Meg",
+        "gbw": "11Meg",
+        "slew": "20Meg",
+        "source_limit": "36m",
+        "sink_limit": "30m",
+        "rout": "10",
+        "high_drop": ".2",
+        "low_drop": ".2",
+        "vmin": "4.5",
+        "vmax": "36",
+        "offset": "1m",
+        "bias": "2p",
+        "rin": "1e13",
+        "cin": "6p",
+        "cout": "20p",
+        "iq": "0.0072",
+        "warning_current": "25m"
+      },
+      "parameter_labels": {
+        "aol": "Open-loop gain",
+        "gbw": "Gain bandwidth product",
+        "slew": "Slew rate",
+        "source_limit": "Output source current limit per channel",
+        "sink_limit": "Output sink current limit per channel",
+        "rout": "Output stage resistance",
+        "high_drop": "Upper output headroom",
+        "low_drop": "Lower output headroom",
+        "vmin": "Minimum supply difference",
+        "vmax": "Maximum supply difference",
+        "offset": "Input offset voltage",
+        "bias": "Input bias current; negative flows out",
+        "rin": "Differential input resistance",
+        "cin": "Input capacitance",
+        "cout": "Output capacitance",
+        "iq": "Package quiescent current",
+        "warning_current": "Output current warning per channel"
+      },
+      "parameter_limits": {
+        "aol": {
+          "min": 1,
+          "max": 100000000.0
+        },
+        "gbw": {
+          "min": 1,
+          "max": 10000000000.0
+        },
+        "slew": {
+          "min": 1,
+          "max": 10000000000.0
+        },
+        "source_limit": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "sink_limit": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.01,
+          "max": 1000000.0
+        },
+        "high_drop": {
+          "min": 0,
+          "max": 20
+        },
+        "low_drop": {
+          "min": 0,
+          "max": 20
+        },
+        "vmin": {
+          "min": 0.1,
+          "max": 100
+        },
+        "vmax": {
+          "min": 0.1,
+          "max": 100
+        },
+        "offset": {
+          "min": -0.1,
+          "max": 0.1
+        },
+        "bias": {
+          "min": -0.001,
+          "max": 0.001
+        },
+        "rin": {
+          "min": 1,
+          "max": 1000000000000000.0
+        },
+        "cin": {
+          "min": 1e-15,
+          "max": 1e-06
+        },
+        "cout": {
+          "min": 1e-15,
+          "max": 1e-06
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        },
+        "warning_current": {
+          "min": 0,
+          "max": 10
+        }
+      }
+    },
+    "Amplifier_Operational:OPA1644": {
+      "inherits": "builtin:opamp_opa1644"
+    }
+  }
+}

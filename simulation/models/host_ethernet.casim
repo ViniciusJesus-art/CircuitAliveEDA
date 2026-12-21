@@ -1,0 +1,251 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "host_ethernet",
+  "name": "Host Ethernet RMII / virtual PHY",
+  "description": "Transaction-level RMII Ethernet link to a firmware-owned MAC/DMA. Virtual LAN8742A PHY, MDIO and 100 Mbit/s full-duplex link abstraction; no 50 MHz waveforms. NAT uses optional libslirp >= 4.9; default restricts traffic to one approved localhost forwarding port. Outbound TCP/UDP/DNS requires explicit permission. TAP uses a separately prepared Linux interface. All nine RMII signals must connect directly to a compatible controller; MII, RF and ESP Wi-Fi peripherals are not emulated.",
+  "license": "GPL-3.0-or-later",
+  "category": "Host Interfaces",
+  "family": "Host Bridge",
+  "simulation_only": true,
+  "pins": [
+    {
+      "id": "vcc",
+      "label": "VCC",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "2"
+    },
+    {
+      "id": "ref_clk",
+      "label": "REF_CLK",
+      "role": "bidirectional",
+      "default_pin": "3"
+    },
+    {
+      "id": "mdio",
+      "label": "MDIO",
+      "role": "bidirectional",
+      "default_pin": "4"
+    },
+    {
+      "id": "mdc",
+      "label": "MDC",
+      "role": "bidirectional",
+      "default_pin": "5"
+    },
+    {
+      "id": "crs_dv",
+      "label": "CRS_DV",
+      "role": "bidirectional",
+      "default_pin": "6"
+    },
+    {
+      "id": "rxd0",
+      "label": "RXD0",
+      "role": "bidirectional",
+      "default_pin": "7"
+    },
+    {
+      "id": "rxd1",
+      "label": "RXD1",
+      "role": "bidirectional",
+      "default_pin": "8"
+    },
+    {
+      "id": "tx_en",
+      "label": "TX_EN",
+      "role": "bidirectional",
+      "default_pin": "9"
+    },
+    {
+      "id": "txd0",
+      "label": "TXD0",
+      "role": "bidirectional",
+      "default_pin": "10"
+    },
+    {
+      "id": "txd1",
+      "label": "TXD1",
+      "role": "bidirectional",
+      "default_pin": "11"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "transport",
+      "label": "Host transport",
+      "default": "nat",
+      "type": "choice",
+      "choices": [
+        "nat",
+        "tap"
+      ]
+    },
+    {
+      "id": "endpoint",
+      "label": "Existing TAP interface",
+      "default": "",
+      "type": "text"
+    },
+    {
+      "id": "address",
+      "label": "Local listener address",
+      "default": "127.0.0.1",
+      "type": "text"
+    },
+    {
+      "id": "port",
+      "label": "Local forwarding port",
+      "default": "8080",
+      "min": 1,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "guest_port",
+      "label": "Firmware TCP / UDP port",
+      "default": "80",
+      "min": 1,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "guest_ip",
+      "label": "Firmware IPv4 address (10.0.2.0/24)",
+      "default": "10.0.2.15",
+      "type": "text"
+    },
+    {
+      "id": "forward_protocol",
+      "label": "Forwarded protocol",
+      "default": "tcp",
+      "type": "choice",
+      "choices": [
+        "tcp",
+        "udp"
+      ]
+    },
+    {
+      "id": "outbound",
+      "label": "Allow outbound network / Internet (0 or 1)",
+      "default": "0",
+      "min": 0,
+      "max": 1,
+      "unit": ""
+    },
+    {
+      "id": "phy_address",
+      "label": "Virtual PHY MDIO address",
+      "default": "0",
+      "min": 0,
+      "max": 31,
+      "unit": ""
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Rvcc_${id} ${pin:vcc} ${pin:gnd} 1e12",
+      "Rref_clk_${id} ${pin:ref_clk} ${pin:gnd} 1e12",
+      "Rmdio_${id} ${pin:mdio} ${pin:gnd} 1e12",
+      "Rmdc_${id} ${pin:mdc} ${pin:gnd} 1e12",
+      "Rcrs_dv_${id} ${pin:crs_dv} ${pin:gnd} 1e12",
+      "Rrxd0_${id} ${pin:rxd0} ${pin:gnd} 1e12",
+      "Rrxd1_${id} ${pin:rxd1} ${pin:gnd} 1e12",
+      "Rtx_en_${id} ${pin:tx_en} ${pin:gnd} 1e12",
+      "Rtxd0_${id} ${pin:txd0} ${pin:gnd} 1e12",
+      "Rtxd1_${id} ${pin:txd1} ${pin:gnd} 1e12"
+    ],
+    "definitions": []
+  },
+  "runtime": {
+    "api_version": 1,
+    "engine": "native",
+    "device": "host_ethernet",
+    "vcc": "vcc",
+    "gnd": "gnd",
+    "min_supply": 2,
+    "max_supply": 3.6,
+    "options": {
+      "reconnect": 1
+    },
+    "option_parameters": {
+      "transport": "transport",
+      "endpoint": "endpoint",
+      "address": "address",
+      "port": "port",
+      "localPort": "guest_port",
+      "guestIp": "guest_ip",
+      "forwardProtocol": "forward_protocol",
+      "outbound": "outbound",
+      "phyAddress": "phy_address"
+    },
+    "pins": [
+      {
+        "id": "VCC",
+        "port": "vcc",
+        "drive": false
+      },
+      {
+        "id": "GND",
+        "port": "gnd",
+        "drive": false
+      },
+      {
+        "id": "REF_CLK",
+        "port": "ref_clk",
+        "drive": false
+      },
+      {
+        "id": "MDIO",
+        "port": "mdio",
+        "drive": false
+      },
+      {
+        "id": "MDC",
+        "port": "mdc",
+        "drive": false
+      },
+      {
+        "id": "CRS_DV",
+        "port": "crs_dv",
+        "drive": false
+      },
+      {
+        "id": "RXD0",
+        "port": "rxd0",
+        "drive": false
+      },
+      {
+        "id": "RXD1",
+        "port": "rxd1",
+        "drive": false
+      },
+      {
+        "id": "TX_EN",
+        "port": "tx_en",
+        "drive": false
+      },
+      {
+        "id": "TXD0",
+        "port": "txd0",
+        "drive": false
+      },
+      {
+        "id": "TXD1",
+        "port": "txd1",
+        "drive": false
+      }
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "CircuitAlive_Host:Ethernet_RMII"
+    ]
+  }
+}

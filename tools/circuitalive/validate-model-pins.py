@@ -5,6 +5,7 @@ import os
 import json
 from pathlib import Path
 from symbol_library import library_symbols, symbol_pins
+from model_files import load_model, for_symbol
 
 
 def main():
@@ -17,21 +18,22 @@ def main():
     cache = {}
     checked = 0
     for path in args.models:
-        model = json.loads(path.read_text())
+        model = load_model(path)
         associations = model.get('matches', {}).get('library_ids', [])
         if not associations:
             raise ValueError(f'{path}: no automatic library association to validate')
         for association in associations:
+            selected = for_symbol(model, association)
             library, name = association.split(':', 1)
             if library not in cache:
                 cache[library] = library_symbols(args.symbols / (library + '.kicad_sym'))
             pins = symbol_pins(cache[library], name)
-            mapped = {port['default_pin'] for port in model['pins']}
+            mapped = {port['default_pin'] for port in selected['pins']}
             if mapped != set(pins):
                 raise ValueError(f'{association}: physical pins differ; '
                                  f'unmodeled={sorted(set(pins) - mapped)}, '
                                  f'missing={sorted(mapped - set(pins))}')
-            for port in model['pins']:
+            for port in selected['pins']:
                 physical = port['default_pin']
                 if physical not in pins:
                     raise ValueError(f'{association}: missing physical pin {physical} for {port["id"]}')

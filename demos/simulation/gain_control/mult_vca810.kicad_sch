@@ -1950,6 +1950,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ac_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"0\",\"amplitude\":\"0.01\",\"frequency\":\"1000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -2189,6 +2192,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:pwl_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"time0\":\"0\",\"level0\":\"-1.2\",\"time1\":\"0.01\",\"level1\":\"-1.2\",\"time2\":\"0.01001\",\"level2\":\"-1.6000000000000001\",\"time3\":\"0.02\",\"level3\":\"-1.6000000000000001\",\"time4\":\"0.020100000000000003\",\"level4\":\"-2\",\"time5\":\"0.10000000000000001\",\"level5\":\"-2\",\"time6\":\"1.1000000000000001\",\"level6\":\"-2\",\"time7\":\"2.1000000000000001\",\"level7\":\"-2\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -2377,6 +2383,8 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:vca810" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:+5V")

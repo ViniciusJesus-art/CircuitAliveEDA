@@ -31,7 +31,7 @@ if [[ $phase == all || $phase == tools ]]; then
         libocct-ocaf-dev libocct-visualization-dev libprotobuf-dev protobuf-compiler \
         unixodbc-dev python3-dev python3-wxgtk4.0 swig zlib1g-dev libzstd-dev \
         libpoppler-dev libpoppler-glib-dev libwayland-dev dpkg-dev \
-        autoconf automake libtool bison flex libfftw3-dev libsuitesparse-dev
+        autoconf automake libtool bison flex patch libfftw3-dev libsuitesparse-dev
 fi
 if [[ $phase == tools ]]; then exit 0; fi
 
@@ -72,6 +72,7 @@ PY
     cmake --install .circuitalive/nng-build
     (
         cd .circuitalive/ngspice-ngspice-47
+        patch --batch -p1 < "$PWD/../../thirdparty/ngspice-xspice/sharedspice-callback-vectors.patch"
         ./autogen.sh
         # Match Fedora's predictor solver. Without it, ngspice 47 produces an
         # invalid avalanche voltage after a live DC source change (1N4148/generic D).
@@ -84,6 +85,7 @@ PY
     # Source/build directories are intentionally not restored on a cache hit.
     install -Dm644 .circuitalive/ngspice-ngspice-47/COPYING "$ngroot/share/licenses/ngspice47/COPYING"
     install -Dm644 .circuitalive/ngspice-ngspice-47/AUTHORS "$ngroot/share/licenses/ngspice47/AUTHORS"
+    install -Dm644 thirdparty/ngspice-xspice/sharedspice-callback-vectors.patch "$ngroot/share/licenses/ngspice47/sharedspice-callback-vectors.patch"
     install -Dm644 .circuitalive/nng-1.9.0/LICENSE.txt "$ngroot/share/licenses/nng190/LICENSE.txt"
     python3 "$cache_helper" record "$ngroot" "$dependency_profile"
 }

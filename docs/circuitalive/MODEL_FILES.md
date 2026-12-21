@@ -124,12 +124,111 @@ prioridade produzem erro e pedem uma escolha explícita. Um arquivo sem `matches
 pode ser associado manualmente a qualquer desenho cuja pinagem seja compatível.
 Uma associação inexistente ou arquivo inválido é identificado antes da simulação.
 
+Um arquivo inválido ou incompatível no catálogo fica indisponível e mostra seu
+diagnóstico no navegador de modelos. Ele não bloqueia componentes sem relação
+com esse arquivo. Selecioná-lo por ID, caminho ou associação automática mantém
+o erro original; não há substituição silenciosa por outro modelo do mesmo ID.
+
+Modelos novos que acrescentam um backend exigem aplicativo e worker compatíveis.
+Após compilar uma mudança de código, reinstale a versão local e reabra todas as
+janelas do CircuitAliveEDA, incluindo o gerenciador. O launcher comum usa
+`.circuitalive/install`; `./circuitalive --build eeschema` usa a compilação.
+
 Os primeiros arquivos distribuídos são `resistor.casim`, `capacitor.casim`,
 `dc_voltage.casim`, `led.casim` e `switch.casim`. São os arquivos que declaram
 as associações dos componentes padrão e das cópias locais de R/C. O catálogo
 atual inclui também [componentes básicos e digitais](BASIC_AND_DIGITAL_MODELS.md). Para manter a
-compatibilidade anterior, os modelos ideais R/C desconsideram campos SPICE antigos;
-nos demais, campos SPICE personalizados pedem uma associação explícita.
+compatibilidade anterior, os modelos ideais R/C desconsideram campos SPICE antigos.
+O adaptador do esquemático também importa modelos SPICE/IBIS legados por meio do
+carregador do KiCad, quando não há seleção explícita de `.casim` ou perfil salvo.
+Arquivos de biblioteca são incorporados à sessão; comandos `.control`, `.include`,
+`.osdi` e módulos que executam processos externos são recusados. Bibliotecas
+importadas usam a compatibilidade LTspice/PSpice do ngspice e ponto de operação
+DC. Dicas numéricas `.tran` de textos comuns definem a escala desses circuitos;
+o texto não é executado como comando. O caminho nativo de modelos CircuitAlive
+mantém suas condições iniciais.
+
+## Famílias com comportamento compartilhado
+
+O compartilhamento vale para qualquer classe de componente, incluindo modelos
+analógicos SPICE e digitais comportamentais. Um núcleo descreve a função e o
+contrato dos terminais; os perfis descrevem as diferenças elétricas de cada
+peça. Ter o mesmo número de pinos ou um nome parecido não estabelece essa
+equivalência. As equações, os blocos funcionais, a função de cada terminal e os
+números físicos precisam coincidir. Recursos, firmware, protocolos e backends
+distintos também não são diferenças exclusivamente elétricas.
+
+`74xx00.casim` contém um único núcleo NAND de quatro portas. Os vínculos para
+`74HC00`, `74HCT00`, `74AC00` e `74LS00` selecionam perfis de tensão, limiares,
+atrasos, carga e acionamento pela seção `symbol_variants`. Escolher um símbolo
+AC não aplica os valores de um HC. Consulte as referências e os limites do
+modelo no próprio arquivo; parâmetros típicos não representam todos os cantos
+de processo e temperatura do datasheet.
+
+IDs antigos continuam em `aliases`. Os arquivos antigos contêm somente
+`alias_of` e `symbol_variant`, apontando para o arquivo canônico na mesma pasta.
+Redirecionamentos aninhados e caminhos para fora dessa pasta são recusados.
+`port_aliases` migra nomes antigos de terminais para os portos atuais em qualquer
+modelo, inclusive SPICE sem blocos comportamentais. Ligações salvas conflitantes
+são recusadas. O editor visual conserva esses aliases ao expor o núcleo.
+Ao salvar um núcleo comportamental como bloco editável, a seleção de perfil
+recompila sua interface elétrica e atualiza limiares, drivers e observações de
+corrente pelas ligações do bloco. Os perfis continuam pertencendo ao componente
+externo, inclusive quando o editor decompõe um diodo em junção e resistência.
+O navegador mostra somente a entrada canônica. `behavioral_electrical` troca
+a interface elétrica do perfil mantendo os mesmos blocos funcionais;
+`parameter_defaults` define os valores do símbolo. Um perfil `inherits` pode
+referenciar um único perfil concreto do mesmo arquivo, sem cadeias ou ciclos.
+As propriedades locais desse perfil sobrescrevem as herdadas; salvar um padrão
+de símbolo não descarta o perfil elétrico herdado. `parameter_limits` define
+`min`/`max` por parâmetro, e `parameter_labels`, `pin_labels`, `measurement_ports`,
+`name`, `description`, `family` e `default_footprint` preservam a apresentação de
+cada variante. Os valores e os limites são verificados pelo mesmo carregador
+utilizado nos modelos individuais. Parâmetros definidos na instância continuam
+tendo precedência sobre os padrões do perfil.
+
+`omit_unconnected_pins` adapta desenhos que omitem pads NC/NULL do mesmo núcleo
+elétrico. Só pode remover terminais passivos sem uso nas equações, referência,
+medições ou drivers. Não se aplica a runtimes nem a blocos comportamentais.
+O carregador recusa terminais ativos, desconhecidos, repetidos ou conectados.
+O mapa `pin_map` deve conter somente os terminais restantes. A troca de perfil
+restaura o contrato e os parâmetros canônicos antes de aplicar o novo perfil;
+assim, alternar entre desenhos de cinco e oito pinos não perde pads nem valores.
+
+A identidade pode vir do símbolo, de `Value`/`Sim.Name` para peças associadas
+por nomes de terminais, ou de uma escolha explícita. `builtin:<id antigo>` e
+um arquivo de redirecionamento selecionam o perfil solicitado mesmo quando o
+desenho do símbolo tem outro nome. Identidades conflitantes em `Value` e
+`Sim.Name` são recusadas. As associações `part:<NOME>` e os aliases `builtin:`
+apontam para os mesmos perfis concretos que os símbolos.
+
+Nesta migração, 268 variantes de 80 grupos passaram a compartilhar núcleos,
+retirando 188 cópias da lógica. Há famílias 74XX02/04/74/138/244/595 e portas
+1G/2G, reguladores L78XX/L79XX/1117, amplificadores, comparadores, diodos,
+pontes, BJTs, MOSFETs, JFETs, optoacopladores e arrays. Perfis mantêm os valores,
+as referências de datasheet e as limitações dos arquivos anteriores; a
+consolidação não acrescenta precisão física a esses modelos nem altera o
+footprint escolhido no esquemático. Estruturas diferentes permanecem separadas.
+
+`python3 tools/circuitalive/model-families.py` analisa novas duplicações por
+contrato estrutural e grava um relatório em `.circuitalive/reports`. A opção
+`--write` consolida os candidatos, criando arquivos de compatibilidade diretos.
+O comando não modifica famílias já existentes nem combina runtimes/protocolos.
+Revise os candidatos antes de aplicá-los a modelos novos; o reconhecimento é
+estrutural, não uma prova de equivalência de componentes físicos. Ferramentas
+Python que precisam materializar um perfil podem usar `model_files.load_model`.
+O catálogo lê somente os núcleos, evitando recompilar uma família para cada
+arquivo de compatibilidade. Metadados dos perfis ficam fora do documento usado
+para recompilar a interface elétrica; o parser numérico reutiliza sua tabela de
+sufixos e valida os valores finais após aplicar os overrides.
+
+A validação Linux desta consolidação passou em 95 testes nativos, com 115.741
+verificações, incluindo 29.720 comparações dos modelos anteriores e a edição
+dos núcleos compartilhados. O catálogo conserva 802 associações compatíveis.
+A auditoria dos 42 projetos de `demos/simulation` executou 34 e identificou os
+8 que precisam de autorização de acesso externo. Essa auditoria verifica
+execução funcional em janelas curtas; alguns exemplos, especialmente com MCU,
+ainda ficam abaixo de 1× e precisam de otimização para tempo real sustentado.
 
 ## Exemplo de arquivo analógico
 

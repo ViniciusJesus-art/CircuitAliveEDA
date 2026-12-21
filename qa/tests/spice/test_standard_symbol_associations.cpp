@@ -89,7 +89,7 @@ BOOST_AUTO_TEST_CASE(StandardBindingsSpiceDiodeRetainsLiteralLibraryParametersAn
     u.modelParameters["series_resistance"]=".2";
     BOOST_CHECK_SMALL(repository.Resolve(u).parameters.at("series_resistance")-.2,1e-12);
     u.modelParameters.clear();u.value="1N4148";
-    BOOST_CHECK_EQUAL(repository.Resolve(u).model.id,"diode_1n4148");
+    BOOST_CHECK_EQUAL(repository.Resolve(u).model.selectedVariant,"part:1N4148");
 }
 
 BOOST_AUTO_TEST_CASE(StandardBindingsAllTwoTerminalSwitchesStartCorrectlyAndToggle)

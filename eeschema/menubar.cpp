@@ -25,6 +25,9 @@
  */
 
 #include <bitmaps.h>
+#include <circuitalive/examples.h>
+#include <gestfich.h>
+#include <executable_names.h>
 #include <file_history.h>
 #include <kiface_base.h>
 #include <schematic.h>
@@ -369,6 +372,12 @@ void SCH_EDIT_FRAME::doReCreateMenuBar()
         fileMenu->AppendSeparator();
     }
 
+    fileMenu->AppendSubMenu( CIRCUITALIVE::CreateExamplesMenu( this,
+        []( const CIRCUITALIVE::EXAMPLE_PROJECT& example )
+        { ExecuteFile( EESCHEMA_EXE, wxString::FromUTF8(
+            reinterpret_cast<const char*>( example.schematic.u8string().c_str() ) ) ); } ),
+        _( "Examples New Feature" ) );
+    fileMenu->AppendSeparator();
     fileMenu->Add( ACTIONS::save );
 
     if( Kiface().IsSingle() )

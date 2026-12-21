@@ -9,7 +9,7 @@ namespace CIRCUITALIVE::PROTOCOL
 {
 using JSON = nlohmann::json;
 constexpr std::size_t MAX_MESSAGE = 8 * 1024 * 1024;
-constexpr int VERSION = 6;
+constexpr int VERSION = 9;
 
 inline std::string SerializeImage( const std::vector<std::uint8_t>& bytes )
 {

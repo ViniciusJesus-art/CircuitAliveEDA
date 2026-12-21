@@ -5,6 +5,7 @@
  */
 #include "programmable_runtime.h"
 #include "avr_accelerator.h"
+#include "cortex_accelerator.h"
 
 #include <quickjs.h>
 #include <nlohmann/json.hpp>
@@ -140,7 +141,11 @@ struct DEVICE
     std::map<std::string, PROGRAMMABLE_PIN_STATE> states;
     bool needsInputs = true;
     bool cooperative = false;
-    double frontier = 0, cost = 1e-4;
+    bool idleCapable = false;
+    bool heldCapable = false;
+    bool immutableInputSnapshots = false;
+    double idleUntil = 0;
+    double frontier = 0, actualTime = 0, cost = 1e-4;
     std::vector<PROGRAMMABLE_PIN_STATE> pending;
     std::size_t consumed = 0;
     std::exception_ptr failure;
@@ -218,24 +223,40 @@ struct DEVICE
         // Inputs are immutable electrical snapshots. Reuse equal snapshots and
         // construct changed ones directly, avoiding JSON encode/parse per us.
         VALUE array( context, JS_NewArray( context ) ); Check( array.value );
-        cachedInputs.clear();
+        std::size_t index=0;
         for( const auto& input : inputs )
         {
             if( input.device != config.id ) continue;
-            VALUE item( context, JS_NewObject( context ) ); Check( item.value );
-            if( JS_SetPropertyStr( context, item.value, "pin",
+            const bool reuse=index<cachedInputs.size()&&!JS_IsUndefined(inputCache)
+                &&input.pin==cachedInputs[index].pin&&input.voltage==cachedInputs[index].voltage;
+            VALUE item( context, reuse?JS_GetPropertyUint32(context,inputCache,index):JS_NewObject(context) );Check(item.value);
+            if( (!reuse&&(JS_SetPropertyStr( context, item.value, "pin",
                     JS_NewStringLen( context, input.pin.data(), input.pin.size() ) ) < 0
                 || JS_SetPropertyStr( context, item.value, "voltage", JS_NewFloat64( context, input.voltage ) ) < 0
-                || JS_FreezeObject( context, item.value ) < 0
-                || JS_SetPropertyUint32( context, array.value, static_cast<std::uint32_t>(cachedInputs.size()),
+                || JS_FreezeObject( context, item.value ) < 0))
+                || JS_SetPropertyUint32( context, array.value, static_cast<std::uint32_t>(index),
                     JS_DupValue( context, item.value ) ) < 0 )
                 Check( JS_EXCEPTION );
-            cachedInputs.push_back( input );
+            if(index<cachedInputs.size())cachedInputs[index]=input;else cachedInputs.push_back(input);
+            ++index;
         }
+        cachedInputs.resize(index);
         if( JS_FreezeObject( context, array.value ) < 0 ) Check( JS_EXCEPTION );
         JS_FreeValue( context, inputCache );
         inputCache = JS_DupValue( context, array.value );
         return JS_DupValue( context, array.value );
+    }
+
+    bool SameInputs(const std::vector<PROGRAMMABLE_PIN_INPUT>& inputs) const
+    {
+        if(JS_IsUndefined(inputCache))return false;
+        std::size_t count=0;
+        for(const auto& input:inputs)if(input.device==config.id)
+        {
+            if(count>=cachedInputs.size()||input.pin!=cachedInputs[count].pin||input.voltage!=cachedInputs[count].voltage)return false;
+            ++count;
+        }
+        return count==cachedInputs.size();
     }
 
     void Initialize()
@@ -284,6 +305,7 @@ struct DEVICE
         if( !context )
             Error( "cannot allocate JavaScript context" );
         InstallAvrAccelerator( context, &interrupts );
+        InstallCortexAccelerator( context );
         // No libc, std/os modules, importer or event loop is installed. The
         // bounded native AVR helper only operates on validated memory buffers.
         // Remove wall-clock/random/blocking globals to keep execution deterministic.
@@ -323,6 +345,13 @@ struct DEVICE
             Error( "factory must return a synchronous runtime object" );
         VALUE prepare( context, JS_GetPropertyStr( context, object, "prepareWindow" ) );
         cooperative = config.autonomousWindowSeconds > 0 && JS_IsFunction( context, prepare.value );
+        VALUE idle(context,JS_GetPropertyStr(context,object,"prepareIdleWindow"));
+        VALUE horizon(context,JS_GetPropertyStr(context,object,"idleUntil"));
+        idleCapable=cooperative&&JS_IsFunction(context,idle.value)&&JS_IsFunction(context,horizon.value);
+        VALUE held(context,JS_GetPropertyStr(context,object,"prepareHeldWindow"));
+        heldCapable=cooperative&&JS_IsFunction(context,held.value);
+        VALUE immutable(context,JS_GetPropertyStr(context,object,"immutableInputSnapshots"));
+        immutableInputSnapshots=JS_IsBool(immutable.value)&&JS_ToBool(context,immutable.value);
         UpdateNext( 0.0 );
     }
 
@@ -334,10 +363,18 @@ struct DEVICE
             Error( "nextEventTime must be after the confirmed simulated time" );
         // Even a quiet backend must sample electrical inputs on its configured quantum.
         next = std::min( next, time + config.quantumSeconds );
+        idleUntil=time;
+        if(idleCapable)
+        {
+            VALUE horizon(context,Call("idleUntil"));double value=0;
+            if(!JS_IsNumber(horizon.value)||JS_ToFloat64(context,&value,horizon.value)<0||std::isnan(value)||value<time)
+                Error("idleUntil must be at or after the confirmed simulated time");
+            idleUntil=std::min(value,time+config.autonomousWindowSeconds);
+        }
     }
 
     std::vector<PROGRAMMABLE_PIN_STATE> Advance(
-            double from, double& to, const std::vector<PROGRAMMABLE_PIN_INPUT>& inputs )
+            double from, double& to, const std::vector<PROGRAMMABLE_PIN_INPUT>& inputs,bool idle=false,bool held=false )
     {
         JS_UpdateStackTop( runtime );
         VALUE prepareMethod( context, JS_GetPropertyStr( context, object, "prepareWindow" ) );
@@ -348,8 +385,8 @@ struct DEVICE
         if( config.autonomousWindowSeconds > 0 && !adaptive ) to = std::min( to, from + config.quantumSeconds );
         VALUE time( context, JS_NewFloat64( context, to ) );
         VALUE arg( context, Inputs( inputs ) );
-        JSValueConst args[] = { time.value, arg.value };
-        VALUE result( context, Call( adaptive ? "prepareWindow" : "advanceTo", 2, args ) );
+        JSValueConst args[] = { time.value, arg.value, JS_TRUE };
+        VALUE result( context, Call( held ? "prepareHeldWindow" : idle ? "prepareIdleWindow" : adaptive ? "prepareWindow" : "advanceTo", immutableInputSnapshots?3:2, args ) );
         if( adaptive )
         {
             VALUE barrier( context, JS_GetPropertyStr( context, result.value, "needsInputs" ) );
@@ -358,7 +395,8 @@ struct DEVICE
             double at = 0;
             if( !JS_IsNumber( reached.value ) || JS_ToFloat64( context, &at, reached.value ) < 0
                 || !std::isfinite( at ) || at <= from || at > to )
-                Error( "invalid cooperative input boundary" );
+                Error( "invalid cooperative input boundary [from, reached, requested]: "
+                       + JSON::array( { from, at, to } ).dump() );
             to = at;
         }
         VALUE transitions( context, adaptive ? JS_GetPropertyStr( context, result.value, "events" )
@@ -397,8 +435,16 @@ struct DEVICE
             }
             events.push_back( std::move( state ) );
         }
-        UpdateNext( to );
+        UpdateNext( to );actualTime=to;
         return events;
+    }
+
+    void FlushDeferred()
+    {
+        if(actualTime>=frontier)return;
+        double to=frontier;
+        const auto events=Advance(actualTime,to,cachedInputs,true);
+        if(to!=frontier||!events.empty())Error("Deferred idle interval produced an unannounced event");
     }
 };
 } // namespace
@@ -456,7 +502,7 @@ void PROGRAMMABLE_RUNTIME::Reset()
 }
 
 std::vector<PROGRAMMABLE_PIN_STATE> PROGRAMMABLE_RUNTIME::AdvanceTo(
-        double time, const std::vector<PROGRAMMABLE_PIN_INPUT>& inputs )
+        double time, const std::vector<PROGRAMMABLE_PIN_INPUT>& inputs,bool inputsHeldWhileIdle,bool allowDeferredIdle )
 {
     if( !std::isfinite( time ) || time < m_impl->time )
         throw std::runtime_error( "Programmable runtime time must be finite and monotonic" );
@@ -465,13 +511,15 @@ std::vector<PROGRAMMABLE_PIN_STATE> PROGRAMMABLE_RUNTIME::AdvanceTo(
     ready.clear();
     unsigned expensive = 0;
     for( const auto& device : m_impl->devices )
+    {
+        device->inputSnapshot.clear();
         if( device->frontier == m_impl->time )
         {
             ready.push_back( device.get() );
-            device->inputSnapshot.clear();
             if( device->cost >= 20e-6 && time - device->frontier > device->config.quantumSeconds * 8 )
                 ++expensive;
         }
+    }
     for( const auto& input : inputs )
     {
         const auto found = m_impl->byId.find( input.device );
@@ -480,10 +528,39 @@ std::vector<PROGRAMMABLE_PIN_STATE> PROGRAMMABLE_RUNTIME::AdvanceTo(
         auto& device = *found->second;
         if( !device.pins.count( input.pin ) || !std::isfinite( input.voltage ) )
             device.Error( "unknown pin or non-finite electrical input" );
-        if( m_impl->devices.size() > 1 && device.frontier == m_impl->time )
+        if( m_impl->devices.size() > 1 )
             device.inputSnapshot.push_back( input );
     }
-    auto advance = [&]( std::size_t index )
+    // Authorize the complete cohort before dispatching any device. One changed
+    // input invalidates the grant for every peer, including already idle CPUs.
+    bool idle=inputsHeldWhileIdle&&SafeIdleUntil()>=time;
+    if(idle)for(const auto& device:m_impl->devices)
+        if(device->frontier>time||!device->SameInputs(m_impl->devices.size()==1?inputs:device->inputSnapshot)){idle=false;break;}
+    if(idle)
+    {
+        // Independent quantum grids need not coincide. Overlapping quiet
+        // intervals can be aligned without running a peer past a wake-up or
+        // an unpublished electrical edge. Advance every lagging quiet context.
+        ready.clear();
+        for(const auto& device:m_impl->devices)if(device->frontier<time)ready.push_back(device.get());
+    }
+    std::vector<DEVICE*> quiet;
+    if(allowDeferredIdle)
+    {
+        std::erase_if(ready,[&](DEVICE* device){
+            if(device->frontier!=m_impl->time||!device->idleCapable||device->idleUntil<=device->frontier
+                ||device->consumed<device->pending.size()
+                ||!device->SameInputs(m_impl->devices.size()==1?inputs:device->inputSnapshot))return false;
+            quiet.push_back(device);time=std::min(time,device->idleUntil);return true;
+        });
+    }
+    expensive=std::count_if(ready.begin(),ready.end(),[&](const auto* device){return device->cost>=20e-6&&time-device->frontier>device->config.quantumSeconds*8;});
+    // With every other CPU quiet, this context has the complete, stable input
+    // snapshot until the earliest quiet horizon. Its own output edges still
+    // yield for analog feedback. No grant applies to a peer ahead of Time().
+    DEVICE* heldPeer=allowDeferredIdle&&ready.size()==1&&quiet.size()+1==m_impl->devices.size()
+        &&ready.front()->heldCapable?ready.front():nullptr;
+    auto advance = [&]( std::size_t index, bool quietWake = false )
     {
         auto& device = *ready[index];
         double to = time;
@@ -495,8 +572,13 @@ std::vector<PROGRAMMABLE_PIN_STATE> PROGRAMMABLE_RUNTIME::AdvanceTo(
         const auto start = std::chrono::steady_clock::now();
         try
         {
-            device.pending = device.Advance( device.frontier, to,
-                    m_impl->devices.size() == 1 ? inputs : device.inputSnapshot );
+            const auto& snapshot=m_impl->devices.size()==1?inputs:device.inputSnapshot;
+            if(device.actualTime<device.frontier&&!device.SameInputs(snapshot))device.FlushDeferred();
+            const bool deferred=device.actualTime<device.frontier;
+            if(deferred)to=std::min(to,device.idleUntil);
+            device.pending = device.Advance(device.actualTime,to,snapshot,idle||deferred||quietWake,&device==heldPeer);
+            if(to<device.frontier||std::any_of(device.pending.begin(),device.pending.end(),[&](const auto& event){return event.time<device.frontier-1e-15;}))
+                device.Error("Deferred idle execution crossed the confirmed frontier");
             device.consumed = 0;
             device.frontier = to;
         }
@@ -505,11 +587,29 @@ std::vector<PROGRAMMABLE_PIN_STATE> PROGRAMMABLE_RUNTIME::AdvanceTo(
     };
     if( m_impl->executor && expensive >= 2 )
     {
-        m_impl->executor->Run( ready.size(), advance );
+        m_impl->executor->Run( ready.size(), [&]( std::size_t index ) { advance( index ); } );
         ++m_impl->statistics.parallelBatches;
     }
     else
         for( std::size_t i = 0; i < ready.size(); ++i ) advance( i );
+    // Active CPUs choose the next causal boundary first. Quiet peers only
+    // defer to that common time, never ahead of a peer's published edge.
+    double accepted=time;
+    for(const auto& device:m_impl->devices)
+        if(std::find(quiet.begin(),quiet.end(),device.get())==quiet.end())accepted=std::min(accepted,device->frontier);
+    for(auto* device:quiet)if(accepted>=device->idleUntil)
+    {
+        ready.push_back(device);advance(ready.size()-1,true);
+        if(!device->failure&&device->frontier!=accepted)
+            device->failure=std::make_exception_ptr(std::runtime_error("Idle backend "+device->config.id
+                +" yielded before its declared quiet horizon [reached, expected]: "
+                +JSON::array({device->frontier,accepted}).dump()));
+    }
+    for(auto* device:quiet)if(accepted<device->idleUntil)
+    {
+        device->frontier=accepted;device->next=std::min(device->idleUntil,accepted+device->config.quantumSeconds);
+        device->needsInputs=true;
+    }
     m_impl->statistics.windows += ready.size();
     // Drain every task before propagating the first error in configuration order.
     for( const auto* device : ready )
@@ -528,7 +628,15 @@ std::vector<PROGRAMMABLE_PIN_STATE> PROGRAMMABLE_RUNTIME::AdvanceTo(
     // sampling tolerance or moving real firmware edges to another sample.
     const double roundoff = std::max( 1e-15, 8 * std::numeric_limits<double>::epsilon() * std::abs( time ) );
     for( const auto& device : m_impl->devices )
-        if( device->frontier - time <= roundoff ) device->frontier = time;
+    {
+        if( device->frontier - time <= roundoff )
+        {
+            // Keep the synchronized interpreter timestamp on the same ULP
+            // boundary. A genuinely deferred context retains its older time.
+            if( device->actualTime == device->frontier ) device->actualTime = time;
+            device->frontier = time;
+        }
+    }
     std::vector<PROGRAMMABLE_PIN_STATE> events;
     for( const auto& device : m_impl->devices )
     {
@@ -549,6 +657,118 @@ std::vector<PROGRAMMABLE_PIN_STATE> PROGRAMMABLE_RUNTIME::AdvanceTo(
     return events;
 }
 
+bool PROGRAMMABLE_RUNTIME::ProgrammingReady(const std::string& id) const
+{
+    const auto found=m_impl->byId.find(id);
+    return !m_impl->failed&&found!=m_impl->byId.end()&&found->second->frontier==m_impl->time;
+}
+
+std::vector<std::uint8_t> PROGRAMMABLE_RUNTIME::ProgramFirmware(const std::string& id,
+        const std::string& operation,const std::vector<std::uint8_t>& image)
+{
+    const auto found=m_impl->byId.find(id);
+    if(found==m_impl->byId.end())throw std::runtime_error("Unknown programming target");
+    auto& d=*found->second;
+    const auto options=JSON::parse(d.config.optionsJson);
+    if(d.frontier!=m_impl->time||d.config.device!="atmega328p"
+        ||options.value("arduinoBoard","")!="uno"||options.value("arduinoIde",0.)!=1
+        ||(operation!="begin"&&operation!="commit"&&operation!="abort")
+        ||(operation=="commit"?image.size()!=32768:!image.empty()))
+        d.Error("Invalid board programming operation or unconfirmed frontier");
+    d.FlushDeferred();d.idleUntil=d.frontier;
+    VALUE arg(d.context,d.Parse(JSON{{"operation",operation},{"image",image},{"time",m_impl->time}}));
+    VALUE value(d.context,d.Call("programFirmware",1,&arg.value));
+    VALUE encoded(d.context,JS_JSONStringify(d.context,value.value,JS_UNDEFINED,JS_UNDEFINED));d.Check(encoded.value);
+    const auto text=String(d.context,encoded.value);
+    if(text.size()>150000)d.Error("Programmer response exceeds flash bounds");
+    const auto output=JSON::parse(text);
+    if(!output.is_array()||output.size()!=(operation=="begin"?32768u:0u))d.Error("Invalid programmer response");
+    std::vector<std::uint8_t> bytes;
+    for(const auto& byte:output){if(!byte.is_number_unsigned()||byte.get<unsigned>()>255)d.Error("Invalid flash byte");bytes.push_back(byte.get<unsigned>());}
+    return bytes;
+}
+
+std::vector<HOST_USB_TRANSFER> PROGRAMMABLE_RUNTIME::ExchangeUSB(
+        const std::string& id, const std::vector<HOST_USB_TRANSFER>& requests )
+{
+    const auto found=std::find_if(m_impl->devices.begin(),m_impl->devices.end(),
+                                [&](const auto& d){return d->config.id==id;});
+    if(found==m_impl->devices.end())throw std::runtime_error("Unknown USB firmware device");
+    auto& d=**found;
+    if(d.frontier!=m_impl->time||requests.size()>128)d.Error("USB exchange requires a confirmed runtime frontier");
+    d.FlushDeferred();d.idleUntil=d.frontier;
+    JSON input=JSON::array();
+    for(const auto& r:requests)
+    {
+        if(r.data.size()>16384||r.requestedLength>16384||r.id>9007199254740991ULL)
+            d.Error("USB transaction exceeds runtime bounds");
+        input.push_back({{"id",r.id},{"type",static_cast<unsigned>(r.type)},
+            {"endpoint",r.endpoint},{"address",r.address},{"input",r.input},
+            {"setup",r.setup},{"data",r.data},{"requestedLength",r.requestedLength},{"packetSize",r.packetSize}});
+    }
+    JS_UpdateStackTop(d.runtime);
+    VALUE arg(d.context,d.Parse(input));VALUE value(d.context,d.Call("usbExchange",1,&arg.value));
+    VALUE encoded(d.context,JS_JSONStringify(d.context,value.value,JS_UNDEFINED,JS_UNDEFINED));d.Check(encoded.value);
+    const auto text=String(d.context,encoded.value);
+    if(text.size()>1048576)d.Error("USB response batch exceeds runtime bounds");
+    const auto output=JSON::parse(text);
+    if(!output.is_array()||output.size()>128)d.Error("Invalid USB response batch");
+    std::vector<HOST_USB_TRANSFER> result;
+    for(const auto& item:output)
+    {
+        const double completedAt=item.at("at").get<double>();
+        if(!std::isfinite(completedAt)||completedAt<0||completedAt>m_impl->time+1e-12)
+            d.Error("USB completion is outside the accepted simulation frontier");
+        HOST_USB_TRANSFER r;r.id=item.at("id").get<std::uint64_t>();
+        const auto type=item.at("type").get<unsigned>(),status=item.at("result").get<unsigned>();
+        if(type>8||status<1||status>5)d.Error("Invalid USB response type");
+        r.type=static_cast<HOST_USB_TRANSFER::TYPE>(type);r.result=static_cast<HOST_USB_TRANSFER::RESULT>(status);
+        r.endpoint=item.at("endpoint").get<unsigned>();r.input=item.at("input").get<bool>();
+        r.data=item.at("data").get<std::vector<std::uint8_t>>();r.requestedLength=item.at("requestedLength").get<std::size_t>();
+        if(r.endpoint>7||r.data.size()>16384||r.requestedLength>16384||r.id>9007199254740991ULL)
+            d.Error("Invalid USB response size");
+        result.push_back(std::move(r));
+    }
+    return result;
+}
+
+std::vector<HOST_NETWORK_FRAME> PROGRAMMABLE_RUNTIME::ExchangeNetwork(
+        const std::string& id, const std::vector<HOST_NETWORK_FRAME>& frames, const HOST_NETWORK_LINK& link )
+{
+    const auto found=std::find_if(m_impl->devices.begin(),m_impl->devices.end(),[&](const auto& d){return d->config.id==id;});
+    if(found==m_impl->devices.end())throw std::runtime_error("Unknown network firmware device");
+    auto& d=**found;
+    if(d.frontier!=m_impl->time||frames.size()>32||link.phyAddress>31)
+        d.Error("Network exchange requires a confirmed runtime frontier and bounded link parameters");
+    d.FlushDeferred();d.idleUntil=d.frontier;
+    JSON input=JSON::array();
+    for(const auto& f:frames){
+        if(f.layer!=HOST_NETWORK_FRAME::LAYER::ETHERNET||f.bytes.size()<14||f.bytes.size()>1518)
+            d.Error("Invalid Ethernet input frame");
+        input.push_back(f.bytes);
+    }
+    JS_UpdateStackTop(d.runtime);
+    VALUE args[]={VALUE(d.context,d.Parse(input)),VALUE(d.context,d.Parse(JSON{{"connected",link.connected},{"phyAddress",link.phyAddress},{"pins",link.pins}}))};
+    JSValue raw[]={args[0].value,args[1].value};
+    VALUE value(d.context,d.Call("networkExchange",2,raw));
+    VALUE encoded(d.context,JS_JSONStringify(d.context,value.value,JS_UNDEFINED,JS_UNDEFINED));d.Check(encoded.value);
+    const auto text=String(d.context,encoded.value);
+    if(text.size()>262144)d.Error("Ethernet response batch exceeds runtime bounds");
+    const auto output=JSON::parse(text);
+    if(!output.is_array()||output.size()>32)d.Error("Invalid Ethernet response batch");
+    std::vector<HOST_NETWORK_FRAME> result;
+    for(const auto& item:output){
+        HOST_NETWORK_FRAME f;f.source=id;f.acceptedTime=item.at("at").get<double>();
+        if(!std::isfinite(f.acceptedTime)||f.acceptedTime<0||f.acceptedTime>m_impl->time+1e-12)
+            d.Error("Ethernet output is outside the accepted simulation frontier");
+        const auto& bytes=item.at("bytes");
+        if(!bytes.is_array()||bytes.size()<14||bytes.size()>1518)d.Error("Invalid Ethernet output size");
+        for(const auto& b:bytes){if(!b.is_number_unsigned()||b.get<unsigned>()>255)d.Error("Invalid Ethernet output byte");f.bytes.push_back(b.get<unsigned>());}
+        result.push_back(std::move(f));
+    }
+    return result;
+}
+
 std::vector<PROGRAMMABLE_PIN_STATE> PROGRAMMABLE_RUNTIME::States() const
 {
     std::vector<PROGRAMMABLE_PIN_STATE> result;
@@ -565,6 +785,7 @@ std::map<std::string, std::string> PROGRAMMABLE_RUNTIME::Presentation() const
     {
         auto& d = *device;
         if(d.frontier>m_impl->time+1e-15)continue;
+        d.FlushDeferred();
         JS_UpdateStackTop(d.runtime);
         VALUE fn(d.context,JS_GetPropertyStr(d.context,d.object,"presentation"));
         if(!JS_IsFunction(d.context,fn.value))continue;
@@ -591,6 +812,18 @@ double PROGRAMMABLE_RUNTIME::NextEventTime() const
 }
 
 double PROGRAMMABLE_RUNTIME::Time() const { return m_impl->time; }
+double PROGRAMMABLE_RUNTIME::SafeIdleUntil() const
+{
+    if(m_impl->devices.empty())return m_impl->time;
+    double time=std::numeric_limits<double>::infinity(),frontier=m_impl->time;
+    for(const auto& device:m_impl->devices)
+    {
+        if(!device->idleCapable||device->consumed<device->pending.size())return m_impl->time;
+        frontier=std::max(frontier,device->frontier);
+        time=std::min(time,device->idleUntil);
+    }
+    return time>=frontier?time:m_impl->time;
+}
 bool PROGRAMMABLE_RUNTIME::NeedsInputs() const
 {
     return m_impl->devices.empty() || std::any_of( m_impl->devices.begin(), m_impl->devices.end(),

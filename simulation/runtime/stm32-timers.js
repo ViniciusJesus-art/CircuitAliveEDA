@@ -14,7 +14,7 @@
     class Timer {
       constructor(description){[this.name,this.base,this.bus,this.gate,this.width,this.irqUpdate,this.irqCC,this.channels,this.advanced]=description;this.maximum=this.width===32?0xffffffff:65535;this.reset();}
       reset(){this.r={0:0,4:0,8:0,12:0,16:0,20:0,24:0,28:0,32:0,36:0,40:0,44:this.maximum,48:0,52:0,56:0,60:0,64:0,68:0,72:0,76:0,80:0};
-        this.arr=this.maximum;this.psc=0;this.cc=[0,0,0,0];this.reference=[false,false,false,false];this.outputs=Array(8).fill(null);
+        this.arr=this.maximum;this.psc=0;this.cc=[0,0,0,0];this.reference=[false,false,false,false];this.outputs=Array(8).fill(null);this.publishedReference=Array(4).fill(null);
         this.direction=false;this.fraction=0;this.last=env.now();this.repetition=0;this.captureCounts=[0,0,0,0];this.filters=Array(4).fill(null);this.previous=[false,false,false,false];
         this.outputQueue=[];this.triggerLevel=true;this.broken=false;this.burst=0;this.next=Infinity;}
       on(){return env.enabled(this.bus,this.gate);}
@@ -43,12 +43,17 @@
       deadTime(){const value=this.r[68]&255,cycles=value<128?value:value<192?(64+(value&63))*2:value<224?(32+(value&31))*8:(32+(value&31))*16;
         return cycles*[1,2,4,4][(this.r[0]>>8)&3]/(env.frequency(this.bus)*(env.frequency(this.bus)===env.frequency('ahb')?1:2));}
       output(index,drive,time){if(this.outputs[index]===drive)return;this.outputs[index]=drive;env.drive(this.name,'ch'+((index>>1)+1)+(index&1?'n':''),drive,time);}
-      publish(time){for(let ch=0;ch<this.channels;ch++){
+      publish(time,force=true){for(let ch=0;ch<this.channels;ch++){
           if(this.input(ch)){this.output(ch*2,0,time);this.output(ch*2+1,0,time);continue;}
           const mode=this.mode(ch),count=this.r[36],cc=this.cc[ch],previous=this.reference[ch];let value=previous;
           if(mode===4)value=false;if(mode===5)value=true;if(mode>=6){value=this.direction?count<=cc:count<cc;if(mode===7)value=!value;}
           this.reference[ch]=value;
           if(previous!==value&&((this.r[4]>>4)&7)===4+ch)this.trgo(time);
+          // Counter events only affect the pads whose reference changed.
+          // Configuration, RCC and break writes force publication separately;
+          // advanced updates also force it because AOE can change MOE.
+          if(!force&&this.publishedReference[ch]===value)continue;
+          this.publishedReference[ch]=value;
           const gated=this.advanced&&(!(this.r[68]&0x8000)||this.broken),ccer=this.r[32]>>>(ch*4),dead=this.advanced?this.deadTime():0;
           const generation=(this.generations??=Array(4).fill(0));if(previous!==value)generation[ch]++;
           for(let complement=0;complement<2;complement++){const index=ch*2+complement,enabled=!!(ccer&(complement?4:1))&&(!complement||this.advanced&&ch<3);
@@ -78,7 +83,10 @@
           const mode=this.mode(ch);if(mode===1)this.reference[ch]=true;if(mode===2)this.reference[ch]=false;if(mode===3)this.reference[ch]=!this.reference[ch];
           const center=this.center();if(!center||center===3||center===1&&this.direction||center===2&&!this.direction)this.event('cc'+(ch+1),time);
         }
-        this.publish(time);
+        // A partial counter advance stops strictly before the next compare or
+        // rollover. No output reference changes inside that interval; writes
+        // already publish configuration changes at their own timestamp.
+        if(edge||update)this.publish(time,!!env.options?.eagerPeripherals||this.advanced&&update);
       }
       advance(time){let guard=0;
         while(this.running()&&this.last<time-1e-15){if(++guard>100000)throw new Error(this.name+' event budget exceeded');
@@ -88,7 +96,7 @@
         }
         if(!this.running())this.last=time;
         for(let ch=0;ch<this.channels;ch++){const filter=this.filters[ch];if(filter&&filter.time<=time){this.filters[ch]=null;if(env.read(this.name,'ch'+(ch+1))===filter.value)this.capture(ch,filter.time);}}
-        this.outputQueue.sort((a,b)=>a.time-b.time);while(this.outputQueue.length&&this.outputQueue[0].time<=time+1e-15){const edge=this.outputQueue.shift();if(this.generations?.[edge.index>>1]===edge.generation)this.output(edge.index,edge.drive,edge.time);}
+        if(this.outputQueue.length){this.outputQueue.sort((a,b)=>a.time-b.time);while(this.outputQueue.length&&this.outputQueue[0].time<=time+1e-15){const edge=this.outputQueue.shift();if(this.generations?.[edge.index>>1]===edge.generation)this.output(edge.index,edge.drive,edge.time);}}
         this.schedule();
       }
       schedule(){this.next=this.running()?this.last+(this.distance()-this.fraction)/this.hz():Infinity;
@@ -143,9 +151,34 @@
     descriptions.forEach(d=>units.push(new Timer(d)));
     const itr={TIM1:['TIM5','TIM2','TIM3','TIM4'],TIM2:['TIM1','TIM8','TIM3','TIM4'],TIM3:['TIM1','TIM2','TIM5','TIM4'],TIM4:['TIM1','TIM2','TIM3','TIM8'],TIM5:['TIM2','TIM3','TIM4','TIM8'],TIM8:['TIM1','TIM2','TIM4','TIM5']};
     function trigger(name,time){for(const t of units){const ts=(t.r[8]>>4)&7;if(ts<4&&(t.r[8]&7)&&itr[t.name]?.[ts]===name)t.trigger(time);}}
-    const locate=a=>units.find(t=>a>=t.base&&a<t.base+0x54);
-    return {units,read(a){const t=locate(a);return t?{value:t.on()?t.read(a-t.base):0}:null;},write(a,v,m){const t=locate(a);if(!t)return false;if(t.on())t.write(a-t.base,v,m,env.now());return true;},
-      advance:time=>units.forEach(t=>t.advance(time)),sample:time=>units.forEach(t=>t.sample(time)),next:()=>Math.min(...units.map(t=>t.next)),
+    const pages=new Map(units.map(t=>[t.base>>>8,t]));
+    const deadlines=global.CircuitAliveSTM32.deadlines(units);
+    const locate=a=>{const t=pages.get(a>>>8);return t&&a<t.base+0x54?t:null;};
+    return {units,read(a){const t=locate(a);if(!t)return null;if(!t.on())return {value:0};t.advance(env.now());return {value:t.read(a-t.base)};},
+      write(a,v,m,catchUp=true){const t=locate(a);if(!t)return false;if(t.on()){
+        // A DMA callback inside advance() already operates on that event's
+        // counter state; do not recursively advance the same timer from it.
+        if(catchUp)t.advance(env.now());t.write(a-t.base,v,m,env.now());}return true;},
+      advance:(time,dueOnly=false)=>{if(dueOnly){deadlines.advance(time);return;}units.forEach(t=>{
+        // Counter reads and configuration writes explicitly catch up the
+        // selected timer. Other peripherals need only scheduled timer edges.
+        if(dueOnly&&t.next>time+1e-15)return;
+        // A stopped counter without queued/filter events only updates its epoch.
+        if(!env.options?.eagerPeripherals&&t.next===Infinity)t.last=time;
+        else t.advance(time);
+      });},sample(time,changed){let sampled=false;for(const t of units){
+        if(!t.on())continue;
+        if(changed&&env.changed&&!t.external()&&!(t.r[8]&7)&&((t.r[8]>>4)&7)<5
+            &&!t.cc.some((_,ch)=>t.input(ch))&&!(t.advanced&&(t.r[68]&0x1000))){
+          // Output-only timers still remember pad history, so enabling capture
+          // later does not manufacture an edge. A PWM output transition does
+          // not itself require capture/filter/counter resampling.
+          for(let ch=0;ch<4;ch++)if(env.changed(t.name,'ch'+(ch+1),changed))t.previous[ch]=!!env.read(t.name,'ch'+(ch+1));
+          if(env.changed(t.name,'etr',changed))t.lastETR=!!env.read(t.name,'etr');
+          continue;
+        }
+        if(changed)t.advance(env.now());t.sample(time);sampled=true;
+      }return sampled;},next:deadlines.next,
       refresh(){units.forEach(t=>{t.last=env.now();t.publish(env.now());t.schedule();});},reset(bus,mask){units.forEach(t=>{if(t.bus===bus&&(mask&(1<<t.gate))){t.reset();t.publish(env.now());}});}};
   };
 })(globalThis);

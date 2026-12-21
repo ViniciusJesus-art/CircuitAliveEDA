@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "ibis_virtual_test",
+  "name": "Virtual IBIS 1.1 demonstration I/O",
+  "description": "Own configurable nominal model for interactive schematic simulation.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "ref",
+      "label": "Reference",
+      "default_pin": "1",
+      "role": "reference"
+    },
+    {
+      "id": "io",
+      "label": "I/O pad",
+      "default_pin": "2",
+      "role": "bidirectional"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "mode",
+      "label": "Mode: 0 input, 1 low, 2 high, 3 square, 4 PRBS7",
+      "default": "3",
+      "unit": "",
+      "min": 0,
+      "max": 4
+    },
+    {
+      "id": "voltage",
+      "label": "Internal rail",
+      "default": "5",
+      "unit": "V",
+      "min": 0.1,
+      "max": 20
+    },
+    {
+      "id": "delay",
+      "label": "Start delay",
+      "default": "0",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "on_time",
+      "label": "Square HIGH interval",
+      "default": "100n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1000000.0
+    },
+    {
+      "id": "off_time",
+      "label": "Square LOW interval",
+      "default": "100n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1000000.0
+    },
+    {
+      "id": "frequency",
+      "label": "PRBS bit frequency",
+      "default": "10Meg",
+      "unit": "Hz",
+      "min": 1,
+      "max": 10000000000.0
+    },
+    {
+      "id": "bits",
+      "label": "PRBS pulse count (0 continuous)",
+      "default": "20",
+      "unit": "",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "rise",
+      "label": "Nominal rise time",
+      "default": "30n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "fall",
+      "label": "Nominal fall time",
+      "default": "20n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    }
+  ],
+  "category": "Digital/Test sources",
+  "ignore_legacy_spice_fields": true,
+  "spice": {
+    "instance": [
+      "Vrail_${id} rail_${id} ${pin:ref} ${param:voltage}",
+      "Rpin_${id} ${pin:io} package_${id} .055",
+      "Lpin_${id} package_${id} die_${id} 2n",
+      "Cpin_${id} ${pin:io} ${pin:ref} .2p",
+      "Cdie_${id} die_${id} ${pin:ref} {${param:mode}==0?1p:10p}",
+      "Vpattern_${id} pattern_${id} 0 PULSE(0 {${param:mode}==3?1:0} ${param:delay} ${param:rise} ${param:fall} {max(1p,${param:on_time}-${param:rise})} {${param:on_time}+${param:off_time}})",
+      "Vclock_${id} clock_${id} 0 PULSE(0 {${param:mode}==4?1:0} ${param:delay} 1p 1p {.5/${param:frequency}} {1/${param:frequency}} ${param:bits})",
+      "Aclock_${id} [clock_${id}] [clock_d_${id}] adc_${id}",
+      "Afeedback_${id} [q5_${id} q6_${id}] feedback_${id} xor_${id}",
+      "Aff0_${id} feedback_${id} clock_d_${id} null null q0_${id} null ff_${id}",
+      "Aff1_${id} q0_${id} clock_d_${id} null null q1_${id} null ff_${id}",
+      "Aff2_${id} q1_${id} clock_d_${id} null null q2_${id} null ff_${id}",
+      "Aff3_${id} q2_${id} clock_d_${id} null null q3_${id} null ff_${id}",
+      "Aff4_${id} q3_${id} clock_d_${id} null null q4_${id} null ff_${id}",
+      "Aff5_${id} q4_${id} clock_d_${id} null null q5_${id} null ff_${id}",
+      "Aff6_${id} q5_${id} clock_d_${id} null null q6_${id} null ff_${id}",
+      "Adac_${id} [q6_${id}] [prbs_${id}] dac_${id}",
+      "Bcontrol_${id} control_${id} 0 V={${param:mode}==1?0:(${param:mode}==2?1:(${param:mode}==3?v(pattern_${id}):v(prbs_${id})))}",
+      "Bpullup_${id} die_${id} rail_${id} I={${param:mode}>0?max(0,min(1,v(control_${id})))*(v(rail_${id},die_${id})<0?-.01*v(rail_${id},die_${id}):-(.1*min(v(rail_${id},die_${id}),5)+.01*max(v(rail_${id},die_${id})-5,0))):0}",
+      "Bpulldown_${id} die_${id} ${pin:ref} I={${param:mode}>0?(1-max(0,min(1,v(control_${id}))))*(v(die_${id},${pin:ref})<0?.01*v(die_${id},${pin:ref}):.1*min(v(die_${id},${pin:ref}),5)+.01*max(v(die_${id},${pin:ref})-5,0)):0}",
+      "Bgroundclamp_${id} die_${id} ${pin:ref} I={-.11627907*max(0,-.7-v(die_${id},${pin:ref}))}",
+      "Bpowerclamp_${id} die_${id} rail_${id} I={.11627907*max(0,v(die_${id},${pin:ref})-${param:voltage}-.7)}"
+    ],
+    "definitions": [
+      ".model adc_${id} adc_bridge(in_low=.3 in_high=.7)",
+      ".model ff_${id} d_dff(ic=1 clk_delay=1p rise_delay=1p fall_delay=1p)",
+      ".model xor_${id} d_xor(rise_delay=1p fall_delay=1p)",
+      ".model dac_${id} dac_bridge(out_low=0 out_high=1 out_undef=.5 t_rise=${param:rise} t_fall=${param:fall})",
+      ".options method=gear maxord=2"
+    ]
+  },
+  "matches": {
+    "automatic": false
+  },
+  "reference_pin": "ref",
+  "family": "Virtual IBIS fixture",
+  "sources": [
+    "demos/simulation/ibis/ibis_v1_1.ibs",
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "model_notes": [
+    "Self-contained functional model for the exact Virtual test fixture supplied in ibis_v1_1.ibs, which explicitly states that it is not a valid physical component. Not an automatic substitute for arbitrary IBIS devices.",
+    "Includes the fixture pull-up/pull-down/clamp I/V slopes, package 55 mohm / 2 nH / 0.2 pF, and 1 pF input or 10 pF output die capacitance. Typical tables only; production corners and complete IBIS waveform fitting are omitted.",
+    "Modes are input, constant LOW/HIGH, finite-slew square wave, and PRBS7 with x^7+x^6+1 feedback and all-one seed. PRBS sequence is specified by this model and does not reproduce an implementation-specific random sequence in the legacy importer.",
+    "Only the reference demo is associated explicitly. Other IBIS files require their own calibrated profiles; no external file, process or co-simulation backend is opened."
+  ]
+}

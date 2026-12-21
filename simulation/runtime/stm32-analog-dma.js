@@ -169,6 +169,9 @@
     function request(name,dir){queue.push([name,dir]);if(busy)return;busy=true;
       try{let count=0;while(queue.length){if(++count>100000)throw new Error('DMA request budget exceeded');const [n,d]=queue.shift();for(const controller of controllers)controller.request(n,d);}}
       finally{busy=false;}}
+    const dmaPages=new Map(controllers.map((d,i)=>[d.base>>>8,i])),adcPages=new Map(adcs.map((a,i)=>[a.base>>>8,i]));
+    const dmaAt=address=>{const i=dmaPages.get(address>>>8),d=controllers[i];return d&&address<d.base+(f4?0xd0:0x94)?d:null;};
+    const adcAt=address=>{const i=adcPages.get(address>>>8),a=adcs[i];return a&&address<=a.base+76?a:null;};
     return {controllers,adcs,request,
       reset(bus,mask){
         if(bus==='ahb'&&f4)for(let i=0;i<controllers.length;i++)if(mask&(1<<(21+i)))controllers[i]=new DMA(i+1);
@@ -179,17 +182,20 @@
         if(f4&&bus==='apb1'&&(mask&(1<<29))){dac.control=dac.status=0;dac.holding=[0,0];dac.output=[0,0];dac.pending=[null,null];dac.fresh=[false,false];
           dac.noise=0xaaa;dac.triangle=[0,0];dac.direction=[1,1];for(let ch=0;ch<2;ch++)dacPublish(ch,env.now());}
       },
-      read(address){for(const d of controllers)if(address>=d.base&&address<d.base+(f4?0xd0:0x94))return {value:d.on()?d.read(address-d.base):0};
+      read(address){const d=dmaAt(address);if(d)return {value:d.on()?d.read(address-d.base):0};
         if(f4&&address>=0x40007400&&address<=0x40007434)return {value:env.enabled('apb1',29)?dacRead(address-0x40007400):0};
         if(f4&&address>=0x40012300&&address<=0x40012308){const off=address-0x40012300;return {value:off===0?adcs.reduce((v,a,i)=>v|a.r[0]<<(i*8),0):off===8?(adcs[1].r[76]<<16)|adcs[0].r[76]:common[off]};}
-        for(const a of adcs)if(address>=a.base&&address<=a.base+76)return {value:env.enabled('apb2',f4?8+a.index:9+a.index)?a.read(address-a.base):0};return null;},
-      write(address,value,mask){for(const d of controllers)if(address>=d.base&&address<d.base+(f4?0xd0:0x94)){if(d.on())d.write(address-d.base,value,mask);return true;}
+        const a=adcAt(address);return a?{value:env.enabled('apb2',f4?8+a.index:9+a.index)?a.read(address-a.base):0}:null;},
+      write(address,value,mask){const d=dmaAt(address);if(d){if(d.on())d.write(address-d.base,value,mask);return true;}
         if(f4&&address>=0x40007400&&address<=0x40007434){if(env.enabled('apb1',29))dacWrite(address-0x40007400,value,mask);return true;}
         if(f4&&address>=0x40012300&&address<=0x40012308){const off=address-0x40012300;
           if(off===4&&(value&31))throw new Error('ADC dual/triple modes are not implemented');common[off]=merge(common[off]??0,value,mask);return true;}
-        for(const a of adcs)if(address>=a.base&&address<=a.base+76){if(env.enabled('apb2',f4?8+a.index:9+a.index))a.write(address-a.base,value,mask,env.now());return true;}return false;},
+        const a=adcAt(address);if(a){if(env.enabled('apb2',f4?8+a.index:9+a.index))a.write(address-a.base,value,mask,env.now());return true;}return false;},
+      isDMAAddress:address=>!!dmaAt(address),
       advance(time){controllers.forEach(d=>d.advance(time));adcs.forEach(a=>a.advance(time));for(let ch=0;ch<2;ch++){const pending=dac.pending[ch];if(pending&&pending.time<=time+1e-15){dac.output[ch]=pending.value;dac.pending[ch]=null;dacPublish(ch,pending.time);}}},
       sample:time=>{if(f4)for(let ch=0;ch<2;ch++)dacPublish(ch,time);},trigger:(name,time)=>{adcs.forEach(a=>a.trigger(name,time));if(f4)dacTrigger(name,time);},
-      next:()=>Math.min(...controllers.flatMap(d=>d.channels.map(c=>c.next)),...adcs.map(a=>Math.min(a.next,a.calibration)),...dac.pending.map(p=>p?.time??Infinity))};
+      next(){let time=Infinity;for(const d of controllers)for(const c of d.channels)if(c.next<time)time=c.next;
+        for(const a of adcs){if(a.next<time)time=a.next;if(a.calibration<time)time=a.calibration;}
+        for(const p of dac.pending)if(p&&p.time<time)time=p.time;return time;}};
   };
 })(globalThis);

@@ -8,6 +8,7 @@
 #include "runtime_memory.h"
 #include "programmable_pipeline.h"
 #include "native_peripherals.h"
+#include "host_bridge_access.h"
 #include "audio_sampler.h"
 #include "programmable_pin_backend.h"
 #include "compiled_expression.h"
@@ -150,6 +151,7 @@ public:
         if( !Finished() )
             Halt();
         m_programmable.Cancel();
+        m_config.hostAccessGrants.clear();
         // Close host resources before acknowledging Stop, including for direct
         // worker clients that keep the process alive. Configure only prepares
         // idle channels; the next accepted point will reopen them after Play.
@@ -356,6 +358,18 @@ private:
         return next;
     }
 
+    bool StatelessSourcesRamping(double time)const
+    {
+        for(const auto& p:m_staticPulses)if(time>=p[2])
+        {
+            const double phase=std::fmod(time-p[2],p[6]);
+            const double error=std::max(1e-15,std::abs(time)*32*std::numeric_limits<double>::epsilon());
+            if((p[3]>0&&phase<p[3]-error)
+                ||(p[4]>0&&phase>=p[3]+p[5]-error&&phase<p[3]+p[5]+p[4]-error))return true;
+        }
+        return false;
+    }
+
     void StatelessPoint( double time )
     {
         std::vector<double> sources;
@@ -472,7 +486,7 @@ private:
             // peripheral events. A periodic analog grid adds identical cached
             // samples; all real transitions (including both edge sides) and
             // runtime input/deadline boundaries remain explicit below.
-            const double grid=m_staticPulses.empty()?target:m_latest.time+m_config.maxStep;
+            const double grid=StatelessSourcesRamping(m_latest.time)?m_latest.time+m_config.maxStep:target;
             const double next = std::min( { target, grid, StatelessSourceDeadline( m_latest.time ),
                     m_nativePeripherals.Deadline(), m_nativeSettleDeadline,edge,
                     m_hasClockedRuntime&&m_programBoundary>m_latest.time?m_programBoundary:target } );
@@ -502,6 +516,9 @@ private:
         cfg.maxStep = aRequest.at( "max_step" );
         cfg.horizon = aRequest.at( "horizon" );
         cfg.useInitialConditions = aRequest.at( "uic" );
+        cfg.spiceCompatibility=aRequest.value("spice_compatibility",std::string("ngspice"));
+        if(cfg.spiceCompatibility!="ngspice"&&cfg.spiceCompatibility!="ltpsa")
+            throw std::runtime_error("Unsupported SPICE compatibility mode");
         cfg.historyCapacity = aRequest.at( "capacity" );
         cfg.signals = aRequest.at( "signals" ).get<std::vector<std::string>>();
         cfg.accelerateExpressions = aRequest.value( "accelerate_expressions", false );
@@ -524,6 +541,7 @@ private:
             throw std::runtime_error("Too many programmable devices");
         for( const auto& device : devices )
             cfg.programmableDevices.push_back(DeserializeProgrammableDevice(device));
+        cfg.hostAccessGrants=aRequest.value("host_access_grants",std::vector<std::string>{});
 
         if( !std::isfinite( cfg.step ) || !std::isfinite( cfg.maxStep )
                 || !std::isfinite( cfg.horizon ) || cfg.step <= 0 || cfg.maxStep <= 0
@@ -631,6 +649,9 @@ private:
         }
         if( title || !end )
             throw std::runtime_error( "A component deck with a title and .end is required" );
+        const std::regex externalProcess(R"(\.model\s+\S+[\s+]+(d_process|d_cosim|d_hdl|asource)\b)",std::regex::icase);
+        if(std::regex_search(deck,externalProcess))
+            throw std::runtime_error("External process SPICE models require a permission-aware backend");
 
         COMPILED_EXPRESSIONS expressions;
         const bool stateless = StatelessNetwork( deck );
@@ -723,6 +744,7 @@ private:
         m_staticSolutions.clear();
         m_staticSinePhases.clear();
         m_samples = m_overwritten = m_events = 0;
+        m_programWindows=0;m_programWall=0;
         m_eventTime = 0;
         m_head = m_size = 0;
         m_indices.clear();
@@ -844,6 +866,7 @@ private:
         for( auto& line : lines )
             pointers.push_back( line.data() );
         pointers.push_back( nullptr );
+        Command(m_config.spiceCompatibility=="ltpsa"?"set ngbehavior=ltpsa":"unset ngbehavior");
         if( ngSpice_Circ( pointers.data() ) != 0 )
         {
             m_state = SIM_SESSION_STATE::FAILED;
@@ -906,7 +929,7 @@ private:
         if( fresh )
             Load();
         else
-            Command( "delete all" );
+            ClearStopConditions();
         Command( "stop when time >= " + Number( StopThreshold( m_config.horizon ) ) );
         Run( fresh );
     }
@@ -1004,9 +1027,7 @@ private:
         if( fresh )
             Load();
         else
-            Command( "delete all" );
-        // Before the first run, "delete all" would also remove the .save policy.
-        // On resume the current plot already owns its storage and selected vectors.
+            ClearStopConditions();
         if( exact && !fresh )
         {
             // Resume from the last accepted point before the solver takes its
@@ -1018,8 +1039,7 @@ private:
         // Do not add a second permanent breakpoint here: a rounded stop just
         // before it would leave a femtosecond remainder to solve on resume.
         // Only actual pin transitions need permanent breakpoints.
-        const double bias = exact ? ProgrammableStopMargin( aTime )
-                : m_config.synchronizeAdvances ? std::min( aTime * 1e-9, 1e-11 ) : 0;
+        const double bias = exact ? ProgrammableStopMargin( aTime ) : 0;
         const double threshold = StopThreshold( aTime, bias );
         Command( "stop when time >= " + Number( threshold ) );
         Run( fresh, false );
@@ -1038,15 +1058,22 @@ private:
     {
         m_programInputs.clear();m_programOutputs.clear();m_external.clear();m_externalCache.clear();m_programDrivers.clear();
         m_programPlaying=false;m_programReady=false;m_programInputRefresh=false;m_programBoundary=0;m_programQuantum=1e-3;
+        m_scheduledHostInputs=false;
         std::vector<PROGRAMMABLE_DEVICE_CONFIG> clocked;
         std::set<std::string> deviceIds;
-        m_nativePeripherals.Configure( config.programmableDevices, config.signals );
+        m_nativePeripherals.Configure( config.programmableDevices, config.signals, config.hostAccessGrants );
         for( const auto& device : config.programmableDevices )
         {
             if( device.id.empty() || device.id.size() > 256 || !deviceIds.insert( device.id ).second )
                 throw std::runtime_error( "Invalid or duplicate programmable device ID: " + device.id );
             const bool native = device.engine == "native";
-            if( !native ) clocked.push_back( device );
+            if( !native )
+            {
+                clocked.push_back(device);
+                const auto options=JSON::parse(device.optionsJson);
+                if(options.contains("scheduledInputs")&&options["scheduledInputs"].is_array()&&!options["scheduledInputs"].empty())
+                    m_scheduledHostInputs=true;
+            }
             if(!std::isfinite(device.quantumSeconds)||device.quantumSeconds<1e-9||device.quantumSeconds>1e-3)
                 throw std::runtime_error("Programmable input sampling period must be between 1 ns and 1 ms");
             if( !native ) m_programQuantum=std::min(m_programQuantum,device.quantumSeconds);
@@ -1082,6 +1109,12 @@ private:
             }
         }
         m_hasClockedRuntime = !clocked.empty();
+        const auto hostRequests=HostConnectionRequests(config.programmableDevices);
+        // The board bridge admits external input only at its scheduled polls;
+        // its electrical UART edges have explicit deadlines. Held-input CPU
+        // windows are safe up to those deadlines, including during upload.
+        m_idleCircuitEligible=std::all_of(hostRequests.begin(),hostRequests.end(),
+            [](const auto& request){return request.transport=="arduino";});
         m_programmable.Configure( clocked );
     }
 
@@ -1185,13 +1218,44 @@ private:
         const bool refresh=m_programInputRefresh;
         m_programInputRefresh=false;
         if(refresh)window=m_programQuantum;
+        bool deferred=!refresh&&m_statelessNetwork&&m_idleCircuitEligible&&m_staticPulses.empty()&&!m_staticSine;
         double boundary=std::min(m_programTarget,m_programmable.Time()+window);
+        if(m_scheduledHostInputs)
+        {
+            const double external=std::min(m_nativePeripherals.Deadline(),m_nativeSettleDeadline);
+            boundary=std::min(boundary,external>now+tolerance?external:now+m_programQuantum);
+        }
+        if(deferred)
+        {
+            const double external=std::min({m_nativePeripherals.Deadline(),m_nativeSettleDeadline,
+                m_programTransitions.empty()?std::numeric_limits<double>::infinity():*m_programTransitions.begin()});
+            if(external>now+tolerance)boundary=std::min(boundary,external);
+            else deferred=false;
+        }
+        bool idle=false;
+        if(!refresh&&m_statelessNetwork&&m_idleCircuitEligible&&m_staticPulses.empty()&&!m_staticSine)
+        {
+            const double quiet=std::min({boundary,m_programmable.SafeIdleUntil(),m_nativePeripherals.Deadline(),m_nativeSettleDeadline,
+                m_programTransitions.empty()?std::numeric_limits<double>::infinity():*m_programTransitions.begin()});
+            if(quiet>now+m_programQuantum){boundary=quiet;idle=true;}
+        }
         // Do not let accumulated floating point additions create a second
         // breakpoint just below the exact stop-condition value.
-        if(m_programTarget-boundary<tolerance)boundary=m_programTarget;
+        if(!idle&&m_programTarget-boundary<tolerance)boundary=m_programTarget;
         if(boundary<=now+tolerance)
             throw std::runtime_error("Programmable device clock did not advance");
-        const auto events=m_programmable.AdvanceTo(boundary,inputs,refresh?boundary:m_programTarget);
+        m_nativePeripherals.ExchangeUSB(m_programmable,now);
+        m_nativePeripherals.ExchangeNetwork(m_programmable,now);
+        m_nativePeripherals.ExchangeProgramming(m_programmable,now);
+        const auto profileStart=std::chrono::steady_clock::now();
+        // A native peripheral may introduce an input edge at its next poll.
+        // A quiet/held CPU must not prefetch past that boundary (including
+        // while a virtual programmer has temporarily halted firmware).
+        const auto prefetchLimit=std::max(boundary,std::min({m_programTarget,
+            m_nativePeripherals.Deadline(),m_nativeSettleDeadline}));
+        const auto events=m_programmable.AdvanceTo(boundary,inputs,refresh?boundary:prefetchLimit,idle,deferred);
+        m_programWall+=std::chrono::duration<double>(std::chrono::steady_clock::now()-profileStart).count();
+        ++m_programWindows;
         boundary=m_programmable.Time();
         ProgrammableEvents(events,now,boundary);
         m_programBoundary=boundary;m_programReady=true;
@@ -1260,9 +1324,21 @@ private:
         else
         {
             if( self.m_config.synchronizeAdvances )
-                limit( self.m_analogTarget, std::min( self.m_analogTarget * 1e-9, 1e-11 ) );
-            limit( self.m_config.horizon,
-                   8 * std::numeric_limits<double>::epsilon() * self.m_config.horizon );
+            {
+                // Do not force an arbitrarily small residual step when the
+                // stop parser rounds just before a checkpoint. Such steps
+                // amplify cancellation in capacitor companion currents. Only
+                // this artificial analog boundary may overrun, by at most
+                // 0.01% of maxStep; actual peripheral/firmware edges keep their
+                // independent caps above.
+                const double remaining=self.m_analogTarget-time;
+                const double minimum=std::min(self.m_config.maxStep*1e-4,self.m_analogTarget*1e-6);
+                if(remaining>0&&*delta>remaining)
+                    *delta=std::min(*delta,std::max(remaining,minimum));
+            }
+            else
+                limit( self.m_config.horizon,
+                       8 * std::numeric_limits<double>::epsilon() * self.m_config.horizon );
         }
         return 0;
     }
@@ -1465,6 +1541,8 @@ private:
         for(const auto& [id,state]:m_nativePeripherals.Presentation())presentation[id]=state;
         result["presentation"]=presentation;
         result["stateless_network"] = m_statelessNetwork;
+        result["firmware_windows"]=m_programWindows;
+        result["firmware_wall_seconds"]=m_programWall;
         result["memoryless_steps"] = m_memorylessSteps;
         result["stateless_points"] = m_statelessAttempts;
         result["stateless_cache_hits"] = m_statelessExpansions;
@@ -1544,7 +1622,32 @@ private:
     }
 
     static int OnStatus( char*, int, void* ) { return 0; }
-    static int OnInit( pvecinfoall, int, void* ) { return 0; }
+    void ClearStopConditions()
+    {
+        Command("delete all");
+        // delete also removes DB_SAVE entries. Keep the configured selection
+        // when replacing our stop condition, including after a user pause.
+        std::string save="save none";for(const auto& signal:m_config.signals)save+=' '+signal;
+        Command(save);
+    }
+    static int OnInit( pvecinfoall info, int, void* user )
+    {
+        // A resumed analysis may rebuild/reorder its output descriptors.
+        auto& self=*static_cast<ENGINE*>(user);std::lock_guard lock(self.m_mutex);
+        std::vector<std::string> names;
+        for(int i=0;i<info->veccount;++i)names.push_back(Lower(info->vecs[i]->vecname));
+        if(!self.m_indices.empty()&&names==self.m_callbackNames)return 0;
+        self.m_callbackNames=names;self.m_indices.clear();
+        std::map<std::string,int> indices;
+        for(std::size_t i=0;i<names.size();++i)indices[names[i]]=static_cast<int>(i);
+        for(const auto& name:self.m_names)
+        {
+            const auto found=indices.find(name);
+            if(found==indices.end()){self.m_indices.clear();return 0;}
+            self.m_indices.push_back(found->second);
+        }
+        self.m_latest.values.resize(self.m_names.size());return 0;
+    }
     static int OnExit( int, NG_BOOL, NG_BOOL, int, void* aUser )
     {
         char message[] = "Error: ngspice requested a controlled exit";
@@ -1631,6 +1734,10 @@ private:
     bool m_hasClockedRuntime = false;
     bool m_statelessNetwork = false;
     bool m_memorylessSteps = false;
+    bool m_idleCircuitEligible = false;
+    bool m_scheduledHostInputs = false;
+    std::uint64_t m_programWindows=0;
+    double m_programWall=0;
     std::set<double> m_programTransitions;
     std::uint64_t m_statelessAttempts = 0, m_statelessExpansions = 0;
     std::vector<std::array<double, 7>> m_staticPulses;
@@ -1674,6 +1781,7 @@ private:
     std::string             m_error;
     SIM_SAMPLE              m_latest;
     std::vector<int>        m_indices;
+    std::vector<std::string> m_callbackNames;
     std::vector<SIM_SAMPLE> m_ring;
     std::vector<SIGNAL_ACTIVITY_TRACKER> m_activity;
     std::size_t            m_head = 0, m_size = 0;

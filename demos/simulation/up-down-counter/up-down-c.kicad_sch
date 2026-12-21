@@ -727,6 +727,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:pulse_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"low\": \"0\", \"high\": \"5\", \"delay\": \"0\", \"rise\": \"100n\", \"fall\": \"100n\", \"width\": \"500u\", \"period\": \"1m\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "up-down:Up-Down")
@@ -840,6 +843,8 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:counter_up_down3" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Simulation_SPICE:VPULSE")
@@ -947,6 +952,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:pulse_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"low\":\"0\",\"high\":\"5\",\"delay\":\"9.9999999999999995e-07\",\"rise\":\"9.9999999999999995e-07\",\"fall\":\"9.9999999999999995e-07\",\"width\":\"9.9999999999999991e-06\",\"period\":\"2.4000000000000001e-05\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")

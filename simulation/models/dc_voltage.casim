@@ -44,9 +44,12 @@
   },
   "matches": {
     "library_ids": [
-      "Simulation_SPICE:VDC",
       "Device:Battery",
-      "Device:Battery_Cell"
+      "Device:Battery_Cell",
+      "Simulation_SPICE:VDC",
+      "laser_driver_schlib:VDC",
+      "sallen_key_schlib:VDC",
+      "v_i_sources:VDC-Simulation_SPICE"
     ],
     "symbol_names": [
       "Battery",

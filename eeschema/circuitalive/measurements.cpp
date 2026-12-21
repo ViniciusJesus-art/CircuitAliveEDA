@@ -4,6 +4,7 @@
 #include <cmath>
 #include <iomanip>
 #include <sstream>
+#include <set>
 #include <stdexcept>
 
 namespace CIRCUITALIVE
@@ -15,6 +16,22 @@ std::string AlphabeticProbeName( std::size_t sequence )
     do { --sequence; name.push_back( 'A' + sequence % 26 ); sequence /= 26; } while( sequence );
     std::reverse( name.begin(), name.end() );
     return name;
+}
+
+std::vector<std::string> MeasurementProbeNames( const std::vector<CIRCUIT_PROBE>& probes )
+{
+    std::vector<std::string> result;
+    std::set<std::string> used;
+    for( const auto& probe : probes )
+    {
+        auto name = !probe.name.empty() ? probe.name
+                : !probe.label.empty() ? probe.label : AlphabeticProbeName( probe.sequence );
+        const auto base = name;
+        for( std::size_t suffix = 2; !used.insert( name ).second; ++suffix )
+            name = base + " " + std::to_string( suffix );
+        result.push_back( std::move( name ) );
+    }
+    return result;
 }
 
 const char* QuantityUnit( MEASURE_QUANTITY quantity )

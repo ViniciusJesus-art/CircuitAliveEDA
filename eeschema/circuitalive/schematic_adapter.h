@@ -38,6 +38,17 @@ struct SCHEMATIC_SNAPSHOT
     std::vector<WIRE_LOCATION> wires;
 };
 
+struct PROBE_ANNOTATION
+{
+    wxString sheet;
+    VECTOR2I position;
+    std::string name;
+    bool operator==( const PROBE_ANNOTATION& ) const = default;
+};
+
+/// Read-only labels: no model loading, solver startup, host access or schematic edits.
+std::vector<PROBE_ANNOTATION> CaptureProbeAnnotations( SCHEMATIC& aSchematic );
+
 /// The only adapter that reads KiCad symbols/connectivity. Call exclusively on the GUI thread.
 SCHEMATIC_SNAPSHOT CaptureSchematic( SCHEMATIC& aSchematic, bool aPinIndicators = false,
                                      const SIMULATION_PREFERENCES& aPreferences = {} );

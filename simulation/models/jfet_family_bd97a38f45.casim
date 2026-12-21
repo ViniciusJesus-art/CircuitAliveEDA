@@ -1,0 +1,413 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "jfet_family_bd97a38f45",
+  "name": "JFET_FAMILY_BD97A38F45 — shared Transistors",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "d",
+      "label": "Drain",
+      "default_pin": "1",
+      "role": "passive"
+    },
+    {
+      "id": "g",
+      "label": "Gate",
+      "default_pin": "3",
+      "role": "input"
+    },
+    {
+      "id": "s",
+      "label": "Source",
+      "default_pin": "2",
+      "role": "passive"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "idss",
+      "label": "Zero-gate intrinsic saturation current",
+      "default": "100m",
+      "unit": "A",
+      "min": 1e-09,
+      "max": 10
+    },
+    {
+      "id": "pinch_voltage",
+      "label": "Magnitude of gate cutoff voltage",
+      "default": "4.5",
+      "unit": "V",
+      "min": 0.01,
+      "max": 100
+    },
+    {
+      "id": "lambda",
+      "label": "Channel length modulation",
+      "default": ".001",
+      "unit": "1/V",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "drain_resistance",
+      "label": "Drain series resistance",
+      "default": ".5",
+      "unit": "Ohm",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "source_resistance",
+      "label": "Source series resistance",
+      "default": ".5",
+      "unit": "Ohm",
+      "min": 0,
+      "max": 1000000.0
+    },
+    {
+      "id": "gate_current",
+      "label": "Gate junction saturation current",
+      "default": "1p",
+      "unit": "A",
+      "min": 1e-20,
+      "max": 0.001
+    },
+    {
+      "id": "gate_source_capacitance",
+      "label": "Zero-bias gate-source capacitance",
+      "default": "18p",
+      "unit": "F",
+      "min": 0,
+      "max": 0.001
+    },
+    {
+      "id": "gate_drain_capacitance",
+      "label": "Zero-bias gate-drain capacitance",
+      "default": "18p",
+      "unit": "F",
+      "min": 0,
+      "max": 0.001
+    }
+  ],
+  "matches": {
+    "library_ids": [
+      "Transistor_FET:MMBFJ111",
+      "Transistor_FET:MMBFJ112",
+      "Transistor_FET:MMBFJ113"
+    ],
+    "symbol_names": [
+      "MMBFJ111",
+      "MMBFJ112",
+      "MMBFJ113"
+    ],
+    "part_names": [
+      "MMBFJ111",
+      "MMBFJ112",
+      "MMBFJ113"
+    ],
+    "pin_names": {
+      "d": [
+        "D"
+      ],
+      "g": [
+        "G"
+      ],
+      "s": [
+        "S"
+      ]
+    }
+  },
+  "ignore_legacy_spice_fields": true,
+  "spice": {
+    "instance": [
+      "Vdrain_${id} ${pin:d} drain_${id} 0",
+      "J${id} drain_${id} ${pin:g} ${pin:s} channel_${id}"
+    ],
+    "definitions": [
+      ".model channel_${id} NJF(Level=1 B=1 Vto=-${param:pinch_voltage} Beta={${param:idss}/(${param:pinch_voltage}*${param:pinch_voltage})} Lambda=${param:lambda} Rd=${param:drain_resistance} Rs=${param:source_resistance} Is=${param:gate_current} Cgs=${param:gate_source_capacitance} Cgd=${param:gate_drain_capacitance} Pb=.7 Fc=.5 Tnom=25)",
+      ".options method=gear maxord=2"
+    ]
+  },
+  "category": "Semiconductors/Transistors",
+  "family": "JFET_FAMILY_BD97A38F45",
+  "nominal_temperature_c": 25,
+  "measurement_ports": {
+    "positive": "d",
+    "negative": "s"
+  },
+  "sources": [
+    "https://www.onsemi.com/pdf/datasheet/mmbfj113-d.pdf"
+  ],
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ],
+  "aliases": [
+    "jfet_mmbfj111",
+    "jfet_mmbfj112",
+    "jfet_mmbfj113"
+  ],
+  "symbol_variants": {
+    "builtin:jfet_mmbfj111": {
+      "description": "Own nominal compact model. See docs/circuitalive/JFET_DIODE_DRIVER_MODELS.md.",
+      "family": "JFET",
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "model_notes": [
+        "Native depletion-mode JFET: conductive at zero gate bias; reverse gate bias pinches off the channel. P-channel generic models reverse all voltage/current polarities.",
+        "Beta=idss/pinch_voltage^2; external zero-bias drain current also depends on series resistance, modulation and temperature. The selected point is not a guaranteed typical or worst-case part.",
+        "Includes the two gate PN junctions, nonlinear gate capacitances and bilateral channel. No MOSFET-style body diode.",
+        "No gate/channel avalanche, thermal SOA, self-heating, damage, exact RF response, manufacturing distribution or calibrated noise spectrum. Respect the actual device voltage/power limits.",
+        "Requests circuit-wide Gear order 2 for abrupt live source changes, without a fixed small global timestep.",
+        "Low-voltage on resistance is selected below the datasheet maximum; Idss has a specified minimum only. A saturated Idss test at 15 V can exceed continuous package power; no thermal model is included."
+      ],
+      "name": "MMBFJ111 N-channel JFET",
+      "sources": [
+        "https://www.onsemi.com/pdf/datasheet/mmbfj113-d.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "d": "Drain",
+        "g": "Gate",
+        "s": "Source"
+      },
+      "parameter_defaults": {
+        "idss": "100m",
+        "pinch_voltage": "4.5",
+        "lambda": ".001",
+        "drain_resistance": ".5",
+        "source_resistance": ".5",
+        "gate_current": "1p",
+        "gate_source_capacitance": "18p",
+        "gate_drain_capacitance": "18p"
+      },
+      "parameter_labels": {
+        "idss": "Zero-gate intrinsic saturation current",
+        "pinch_voltage": "Magnitude of gate cutoff voltage",
+        "lambda": "Channel length modulation",
+        "drain_resistance": "Drain series resistance",
+        "source_resistance": "Source series resistance",
+        "gate_current": "Gate junction saturation current",
+        "gate_source_capacitance": "Zero-bias gate-source capacitance",
+        "gate_drain_capacitance": "Zero-bias gate-drain capacitance"
+      },
+      "parameter_limits": {
+        "idss": {
+          "min": 1e-09,
+          "max": 10
+        },
+        "pinch_voltage": {
+          "min": 0.01,
+          "max": 100
+        },
+        "lambda": {
+          "min": 0,
+          "max": 1
+        },
+        "drain_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "source_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "gate_current": {
+          "min": 1e-20,
+          "max": 0.001
+        },
+        "gate_source_capacitance": {
+          "min": 0,
+          "max": 0.001
+        },
+        "gate_drain_capacitance": {
+          "min": 0,
+          "max": 0.001
+        }
+      }
+    },
+    "Transistor_FET:MMBFJ111": {
+      "inherits": "builtin:jfet_mmbfj111"
+    },
+    "part:MMBFJ111": {
+      "inherits": "builtin:jfet_mmbfj111"
+    },
+    "builtin:jfet_mmbfj112": {
+      "description": "Own nominal compact model. See docs/circuitalive/JFET_DIODE_DRIVER_MODELS.md.",
+      "family": "JFET",
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "model_notes": [
+        "Native depletion-mode JFET: conductive at zero gate bias; reverse gate bias pinches off the channel. P-channel generic models reverse all voltage/current polarities.",
+        "Beta=idss/pinch_voltage^2; external zero-bias drain current also depends on series resistance, modulation and temperature. The selected point is not a guaranteed typical or worst-case part.",
+        "Includes the two gate PN junctions, nonlinear gate capacitances and bilateral channel. No MOSFET-style body diode.",
+        "No gate/channel avalanche, thermal SOA, self-heating, damage, exact RF response, manufacturing distribution or calibrated noise spectrum. Respect the actual device voltage/power limits.",
+        "Requests circuit-wide Gear order 2 for abrupt live source changes, without a fixed small global timestep.",
+        "Low-voltage on resistance is selected below the datasheet maximum; Idss has a specified minimum only. A saturated Idss test at 15 V can exceed continuous package power; no thermal model is included."
+      ],
+      "name": "MMBFJ112 N-channel JFET",
+      "sources": [
+        "https://www.onsemi.com/pdf/datasheet/mmbfj113-d.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "d": "Drain",
+        "g": "Gate",
+        "s": "Source"
+      },
+      "parameter_defaults": {
+        "idss": "40m",
+        "pinch_voltage": "3",
+        "lambda": ".001",
+        "drain_resistance": ".5",
+        "source_resistance": ".5",
+        "gate_current": "1p",
+        "gate_source_capacitance": "18p",
+        "gate_drain_capacitance": "18p"
+      },
+      "parameter_labels": {
+        "idss": "Zero-gate intrinsic saturation current",
+        "pinch_voltage": "Magnitude of gate cutoff voltage",
+        "lambda": "Channel length modulation",
+        "drain_resistance": "Drain series resistance",
+        "source_resistance": "Source series resistance",
+        "gate_current": "Gate junction saturation current",
+        "gate_source_capacitance": "Zero-bias gate-source capacitance",
+        "gate_drain_capacitance": "Zero-bias gate-drain capacitance"
+      },
+      "parameter_limits": {
+        "idss": {
+          "min": 1e-09,
+          "max": 10
+        },
+        "pinch_voltage": {
+          "min": 0.01,
+          "max": 100
+        },
+        "lambda": {
+          "min": 0,
+          "max": 1
+        },
+        "drain_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "source_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "gate_current": {
+          "min": 1e-20,
+          "max": 0.001
+        },
+        "gate_source_capacitance": {
+          "min": 0,
+          "max": 0.001
+        },
+        "gate_drain_capacitance": {
+          "min": 0,
+          "max": 0.001
+        }
+      }
+    },
+    "Transistor_FET:MMBFJ112": {
+      "inherits": "builtin:jfet_mmbfj112"
+    },
+    "part:MMBFJ112": {
+      "inherits": "builtin:jfet_mmbfj112"
+    },
+    "builtin:jfet_mmbfj113": {
+      "description": "Own nominal compact model. See docs/circuitalive/JFET_DIODE_DRIVER_MODELS.md.",
+      "family": "JFET",
+      "measurement_ports": {
+        "positive": "d",
+        "negative": "s"
+      },
+      "model_notes": [
+        "Native depletion-mode JFET: conductive at zero gate bias; reverse gate bias pinches off the channel. P-channel generic models reverse all voltage/current polarities.",
+        "Beta=idss/pinch_voltage^2; external zero-bias drain current also depends on series resistance, modulation and temperature. The selected point is not a guaranteed typical or worst-case part.",
+        "Includes the two gate PN junctions, nonlinear gate capacitances and bilateral channel. No MOSFET-style body diode.",
+        "No gate/channel avalanche, thermal SOA, self-heating, damage, exact RF response, manufacturing distribution or calibrated noise spectrum. Respect the actual device voltage/power limits.",
+        "Requests circuit-wide Gear order 2 for abrupt live source changes, without a fixed small global timestep.",
+        "Low-voltage on resistance is selected below the datasheet maximum; Idss has a specified minimum only. A saturated Idss test at 15 V can exceed continuous package power; no thermal model is included."
+      ],
+      "name": "MMBFJ113 N-channel JFET",
+      "sources": [
+        "https://www.onsemi.com/pdf/datasheet/mmbfj113-d.pdf"
+      ],
+      "default_footprint": "",
+      "pin_labels": {
+        "d": "Drain",
+        "g": "Gate",
+        "s": "Source"
+      },
+      "parameter_defaults": {
+        "idss": "12m",
+        "pinch_voltage": "1.8",
+        "lambda": ".001",
+        "drain_resistance": ".5",
+        "source_resistance": ".5",
+        "gate_current": "1p",
+        "gate_source_capacitance": "18p",
+        "gate_drain_capacitance": "18p"
+      },
+      "parameter_labels": {
+        "idss": "Zero-gate intrinsic saturation current",
+        "pinch_voltage": "Magnitude of gate cutoff voltage",
+        "lambda": "Channel length modulation",
+        "drain_resistance": "Drain series resistance",
+        "source_resistance": "Source series resistance",
+        "gate_current": "Gate junction saturation current",
+        "gate_source_capacitance": "Zero-bias gate-source capacitance",
+        "gate_drain_capacitance": "Zero-bias gate-drain capacitance"
+      },
+      "parameter_limits": {
+        "idss": {
+          "min": 1e-09,
+          "max": 10
+        },
+        "pinch_voltage": {
+          "min": 0.01,
+          "max": 100
+        },
+        "lambda": {
+          "min": 0,
+          "max": 1
+        },
+        "drain_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "source_resistance": {
+          "min": 0,
+          "max": 1000000.0
+        },
+        "gate_current": {
+          "min": 1e-20,
+          "max": 0.001
+        },
+        "gate_source_capacitance": {
+          "min": 0,
+          "max": 0.001
+        },
+        "gate_drain_capacitance": {
+          "min": 0,
+          "max": 0.001
+        }
+      }
+    },
+    "Transistor_FET:MMBFJ113": {
+      "inherits": "builtin:jfet_mmbfj113"
+    },
+    "part:MMBFJ113": {
+      "inherits": "builtin:jfet_mmbfj113"
+    }
+  }
+}

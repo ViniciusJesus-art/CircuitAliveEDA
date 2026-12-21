@@ -83,15 +83,11 @@ std::vector<TEMPLATE> Templates( const std::string& project, bool includeRuntime
 {
     auto dirs = MODEL_DESIGN::BlockDirectories(); auto models = MODEL_REPOSITORY::DefaultDirectories( project );
     dirs.insert( dirs.end(), models.begin(), models.end() ); std::set<std::string> ids; std::vector<TEMPLATE> result;
-    for( const auto& dir : dirs )
+    MODEL_REPOSITORY repository(dirs);
+    for( const auto& model : repository.List() )
     {
-        std::error_code error; if( !fs::is_directory( dir, error ) ) continue;
-        for( const auto& file : fs::directory_iterator( dir ) ) if( file.is_regular_file() && file.path().extension() == ".casim" )
-        {
-            auto text = Read( file.path() ); auto model = MODEL_REPOSITORY::LoadText( text );
-            if( model.runtime && !includeRuntime ) continue;
-            if( ids.insert( model.id ).second ) result.push_back( { model.name, std::move( text ), file.path() } );
-        }
+        if(!model.catalogError.empty()||(model.runtime&&!includeRuntime))continue;
+        if(ids.insert(model.id).second)result.push_back({model.name,Read(model.file),model.file});
     }
     std::sort( result.begin(), result.end(), []( const auto& a, const auto& b ) { return a.name < b.name; } ); return result;
 }
@@ -496,9 +492,15 @@ private:
         if( !discard() ) return;
         wxFileDialog picker( this, _( "Open simulation model" ), W( m_project ), "", _("CircuitAlive model (*.casim)|*.casim"), wxFD_OPEN | wxFD_FILE_MUST_EXIST );
         if( picker.ShowModal() != wxID_OK ) return;
-        auto doc = MODEL_DESIGN::Open( Read( fs::path( picker.GetPath().ToStdString(wxConvUTF8) ) ) );
+        const auto model=MODEL_REPOSITORY::Load(fs::path(picker.GetPath().ToStdString(wxConvUTF8)));
+        auto doc = MODEL_DESIGN::Open( Read(model.file) );
+        if(!model.selectedVariant.empty())
+            for(const auto& symbol:doc.linkedSymbols)
+                if(symbol==model.selectedVariant||(model.symbolVariants.contains(symbol)
+                    &&nlohmann::json::parse(model.symbolVariants.at(symbol)).value("inherits",std::string())==model.selectedVariant))
+                {doc.SelectSymbol(symbol);break;}
         doc.MakeCoreVisible();
-        m_design = std::move( doc ); m_file = picker.GetPath().ToStdString(wxConvUTF8); refreshFields(); m_canvas->FitContent(); m_dirty = false;
+        m_design = std::move( doc ); m_file = model.file; refreshFields(); m_canvas->FitContent(); m_dirty = false;
     }
     bool save( bool as )
     {

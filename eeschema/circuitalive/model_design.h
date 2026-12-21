@@ -66,4 +66,8 @@ struct MODEL_DESIGN
 };
 std::string ModelBehaviorSummary( const std::string& aModelJson );
 std::string ControlReferenceName( const DESIGN_INTERACTION& );
+// Rebuild a visible behavioral core with another electrical interface. The
+// source graph remains shared; generated SPICE and detection metadata agree.
+std::string CompileDesignElectricalVariant( const std::string& aModelJson,
+                                           const std::string& aElectricalJson );
 }

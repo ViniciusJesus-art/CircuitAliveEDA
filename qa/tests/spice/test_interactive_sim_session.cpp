@@ -32,6 +32,23 @@ BOOST_AUTO_TEST_CASE( FailedStateKeepsErrorWireName )
     BOOST_CHECK( PROTOCOL::ParseState( "error" ) == SIM_SESSION_STATE::FAILED );
 }
 
+BOOST_AUTO_TEST_CASE(SpiceCompatibilityUsesAFixedModeAndCannotInjectCommands)
+{
+    SIM_SESSION_CONFIG cfg;cfg.signals={"v(out)"};cfg.spiceCompatibility="ltpsa";
+    const std::string deck="PSpice compatibility\nV1 in 0 1\nX1 in out threshold\n"
+        ".subckt threshold in out\nE1 out 0 VALUE {IF(V(in)>.5,1,0)}\n.ends\n.end\n";
+    INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);
+    session.Configure(deck,cfg);session.AdvanceTo(10e-6);
+    BOOST_CHECK_CLOSE(session.Snapshot().latest.values.at(0),1.,1e-6);
+    cfg.spiceCompatibility="ltpsa; shell arbitrary";
+    INTERACTIVE_SIM_SESSION invalid(CIRCUITALIVE_TEST_WORKER);
+    BOOST_CHECK_THROW(invalid.Configure(deck,cfg),std::runtime_error);
+    cfg.spiceCompatibility="ngspice";
+    INTERACTIVE_SIM_SESSION process(CIRCUITALIVE_TEST_WORKER);
+    BOOST_CHECK_EXCEPTION(process.Configure("External process\nV1 out 0 1\n.model forbidden d_process\n.end\n",cfg),
+        std::runtime_error,[](const auto& e){return std::string(e.what()).find("External process SPICE")!=std::string::npos;});
+}
+
 static bool Reaped(int pid)
 {
 #ifdef _WIN32
@@ -166,7 +183,7 @@ BOOST_AUTO_TEST_CASE( OrderedSourceChangesPreserveStoredCharge )
 
 BOOST_AUTO_TEST_CASE( SwitchAndLedRespondToCircuitCurrent )
 {
-    std::ifstream file( CIRCUITALIVE_TEST_DEMO );
+    std::ifstream file( std::filesystem::path(CIRCUITALIVE_TEST_STM32_DATA).parent_path()/"rc_switch_led.cir" );
     BOOST_REQUIRE( file.good() );
     std::ostringstream deck;
     deck << file.rdbuf();

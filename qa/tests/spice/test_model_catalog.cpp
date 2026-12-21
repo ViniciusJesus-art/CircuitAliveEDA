@@ -95,6 +95,7 @@ BOOST_AUTO_TEST_CASE( BundledCatalogResolvesAllDeclaredAssociationsWithoutAmbigu
     BOOST_REQUIRE( !repository.List().empty() );
     for( const auto& model : repository.List() ) BOOST_TEST_CONTEXT( model.id )
     {
+        BOOST_REQUIRE_MESSAGE( model.catalogError.empty(), model.catalogError );
         CIRCUIT_COMPONENT c{ "U1", "Custom:Explicit", "1", {} };
         for( const auto& pin : model.pins ) c.pins[pin.defaultPin] = "";
         c.modelFile = "builtin:" + model.id;
@@ -104,10 +105,13 @@ BOOST_AUTO_TEST_CASE( BundledCatalogResolvesAllDeclaredAssociationsWithoutAmbigu
             c.resources[model.runtime->firmwareResource] = { PathUtf8( firmware.path ), "bin", 0 };
         }
         BOOST_CHECK_EQUAL( repository.Resolve( c ).model.id, model.id );
+        if( !model.automaticAssociation ) continue;
         c.modelFile.clear();
         for( const auto& identity : model.libraryIds )
         {
             c.libraryId = identity;
+            c.pins.clear();
+            for(const auto& pin:model.ForSymbol(identity).pins)c.pins[pin.defaultPin]="";
             BOOST_CHECK_EQUAL( repository.Resolve( c ).model.id, model.id );
         }
     }

@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "vca810",
+  "name": "VCA810 differential variable-gain amplifier",
+  "description": "Own configurable nominal model for interactive schematic simulation.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "inp",
+      "label": "Noninverting input",
+      "default_pin": "1",
+      "role": "input"
+    },
+    {
+      "id": "gnd",
+      "label": "Ground",
+      "default_pin": "2",
+      "role": "reference"
+    },
+    {
+      "id": "control",
+      "label": "Gain control",
+      "default_pin": "3",
+      "role": "input"
+    },
+    {
+      "id": "nc",
+      "label": "NC",
+      "default_pin": "4",
+      "role": "passive"
+    },
+    {
+      "id": "out",
+      "label": "Output",
+      "default_pin": "5",
+      "role": "output"
+    },
+    {
+      "id": "vp",
+      "label": "Positive supply",
+      "default_pin": "6",
+      "role": "power"
+    },
+    {
+      "id": "vn",
+      "label": "Negative supply",
+      "default_pin": "7",
+      "role": "power"
+    },
+    {
+      "id": "inn",
+      "label": "Inverting input",
+      "default_pin": "8",
+      "role": "input"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "bandwidth",
+      "label": "Signal bandwidth",
+      "default": "35Meg",
+      "unit": "Hz",
+      "min": 1,
+      "max": 10000000000.0
+    },
+    {
+      "id": "control_bandwidth",
+      "label": "Gain control bandwidth",
+      "default": "25Meg",
+      "unit": "Hz",
+      "min": 1,
+      "max": 10000000000.0
+    },
+    {
+      "id": "slew",
+      "label": "Output slew rate",
+      "default": "350Meg",
+      "unit": "V/s",
+      "min": 1,
+      "max": 10000000000.0
+    },
+    {
+      "id": "input_offset",
+      "label": "Input offset",
+      "default": "100u",
+      "unit": "V",
+      "min": -0.1,
+      "max": 0.1
+    },
+    {
+      "id": "output_offset",
+      "label": "Output offset",
+      "default": "4m",
+      "unit": "V",
+      "min": -0.1,
+      "max": 0.1
+    },
+    {
+      "id": "output_limit",
+      "label": "Nominal output swing",
+      "default": "1.8",
+      "unit": "V",
+      "min": 0.1,
+      "max": 10
+    },
+    {
+      "id": "current_limit",
+      "label": "Typical short-circuit ceiling",
+      "default": "120m",
+      "unit": "A",
+      "min": 1e-06,
+      "max": 10
+    },
+    {
+      "id": "rout",
+      "label": "Output resistance",
+      "default": ".2",
+      "unit": "Ohm",
+      "min": 0.01,
+      "max": 1000000.0
+    },
+    {
+      "id": "input_bias",
+      "label": "Input bias current",
+      "default": "-6u",
+      "unit": "A",
+      "min": -0.01,
+      "max": 0.01
+    }
+  ],
+  "category": "Analog/Variable gain amplifiers",
+  "ignore_legacy_spice_fields": true,
+  "spice": {
+    "instance": [
+      "Bpower_${id} power_${id} 0 V={v(${pin:vp},${pin:gnd})>=4 && v(${pin:vp},${pin:gnd})<=6 && v(${pin:gnd},${pin:vn})>=4 && v(${pin:gnd},${pin:vn})<=6}",
+      "Rcontrol_${id} ${pin:control} control_${id} {1/(6.28318530718*${param:control_bandwidth}*1n)}",
+      "Ccontrol_${id} control_${id} ${pin:gnd} 1n",
+      "Bgain_${id} gain_${id} 0 V={v(control_${id},${pin:gnd})>=.15 ? 0 : exp(-4.605170186*(max(-2,min(0,v(control_${id},${pin:gnd})))+1))}",
+      "Rinput_${id} ${pin:inp} ${pin:inn} 10Meg",
+      "Cinp_${id} ${pin:inp} ${pin:gnd} 1p",
+      "Cinn_${id} ${pin:inn} ${pin:gnd} 1p",
+      "Bbiasp_${id} ${pin:inp} ${pin:gnd} I={v(power_${id})>.5 ? ${param:input_bias} : 0}",
+      "Bbiasn_${id} ${pin:inn} ${pin:gnd} I={v(power_${id})>.5 ? ${param:input_bias} : 0}",
+      "Biqp_${id} ${pin:vp} ${pin:gnd} I={v(power_${id})>.5 ? .01-.004*max(-2,min(0,v(control_${id},${pin:gnd}))) : 0}",
+      "Biqn_${id} ${pin:gnd} ${pin:vn} I={v(power_${id})>.5 ? .012-.004*max(-2,min(0,v(control_${id},${pin:gnd}))) : 0}",
+      "Btarget_${id} target_${id} 0 V={v(power_${id})>.5 ? max(-${param:output_limit},min(${param:output_limit},v(gain_${id})*(v(${pin:inp},${pin:inn})+${param:input_offset})+${param:output_offset})) : 0}",
+      "Bservo_${id} 0 state_${id} I={1n*${param:slew}*tanh(6.28318530718*${param:bandwidth}*(v(target_${id})-v(state_${id}))/${param:slew})}",
+      "Cstate_${id} state_${id} 0 1n",
+      "Rstate_${id} state_${id} 0 1G",
+      "Vout_${id} ${pin:out} output_${id} 0",
+      "Bsource_${id} output_${id} ${pin:vp} I={v(power_${id})>.5 ? -max(0,${param:current_limit}*tanh((v(state_${id})-v(output_${id},${pin:gnd}))/(${param:rout}*${param:current_limit}))) : 0}",
+      "Bsink_${id} output_${id} ${pin:vn} I={v(power_${id})>.5 ? max(0,${param:current_limit}*tanh((v(output_${id},${pin:gnd})-v(state_${id}))/(${param:rout}*${param:current_limit}))) : 0}",
+      "Roff_${id} output_${id} ${pin:gnd} 1G",
+      "Cout_${id} output_${id} ${pin:gnd} 5p"
+    ],
+    "definitions": [
+      ".options method=gear maxord=2"
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "VCA810:VCA810",
+      "Amplifier_Video:VCA810"
+    ]
+  },
+  "measurement_ports": {
+    "positive": "vp",
+    "negative": "vn"
+  },
+  "sources": [
+    "https://www.ti.com/lit/ds/symlink/vca810.pdf"
+  ],
+  "family": "VCA810",
+  "model_notes": [
+    "Own 25 C nominal approximation: gain=10^(-2*(Vc+1)), -40 to +40 dB for control 0 to -2 V. Control >=0.15 V disables the signal path. Input and output offsets are independent.",
+    "Signal bandwidth is 35 MHz with 350 V/us slew; the control path uses a 25 MHz pole. Nominal output swing is +/-1.8 V and short-circuit ceiling +/-120 mA. Respect +/-4 to +/-6 V supplies relative to pin 2.",
+    "Quiescent currents vary with control from +10/-12 mA at -40 dB to +18/-20 mA at +40 dB; output load currents use the supply terminals. Pin 4 is unconnected.",
+    "One-pole and constant-capacitance approximations do not reproduce exact frequency peaking, gain-settling tails, gain-dependent input compression, noise, distortion, temperature or device spread. Keep inputs in the datasheet common-mode/differential ranges."
+  ]
+}

@@ -1,5 +1,6 @@
 /* Copyright (C) 2026 CircuitAliveEDA contributors. SPDX-License-Identifier: GPL-3.0-or-later */
 #include "analog_partition.h"
+#include <sim/host_bridge_access.h>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -71,7 +72,7 @@ std::vector<ANALOG_PARTITION> BuildAnalogPartitions( const std::string& netlist,
         for( const auto& memory : config.memories ) part.memories.insert( memory.id );
         return std::vector<ANALOG_PARTITION>{ std::move( part ) };
     };
-    if( !config.partitionable || !config.mutableElements.empty() || !config.audioChannels.empty() ) return original();
+    if( !config.partitionable || !config.mutableElements.empty() ) return original();
     const bool automatic = !maximum;
     if( !maximum ) maximum = std::min( 4u, std::max( 1u, std::thread::hardware_concurrency() > 2
             ? std::thread::hardware_concurrency() - 2 : 1 ) );
@@ -179,6 +180,19 @@ std::vector<ANALOG_PARTITION> BuildAnalogPartitions( const std::string& netlist,
         }
         for( const auto& ref : config.mutableElements )
             if( byName.contains( lower( ref ) ) ) elements[byName.at( lower( ref ) )].fixed = false;
+        // An activity monitor needs the original current waveform, not the
+        // sum of separately sampled copies of an ideal supply. Keep that
+        // source and its loads in one island. In particular, grounded 0 V
+        // segment sensors are measurements, not rails to replicate: falling
+        // back for one such sensor also clocks unrelated audio at the IR step.
+        for( const auto& monitor : config.activityMonitors )
+            for( auto index : { monitor.signal, monitor.reference, monitor.supply } )
+                if( index != ACTIVITY_NO_SIGNAL )
+                    for( const auto& branch : observation( config.signals.at( index ) ).branches )
+                    {
+                        if( !byName.contains( branch ) ) return original();
+                        elements[byName.at( branch )].fixed = false;
+                    }
         std::set<std::string> fixedNodes{ "0" };
         std::map<std::string, std::size_t> fixedSources;
         for( std::size_t i = 0; i < elements.size(); ++i ) if( elements[i].fixed )
@@ -240,6 +254,17 @@ std::vector<ANALOG_PARTITION> BuildAnalogPartitions( const std::string& netlist,
             }
             unite( related );
         }
+        // Keep every audio channel in one solver, preserving its original
+        // integration, mixing and clipping. Other islands can then use their
+        // own event grid without forcing the audio/coil circuit to solve too.
+        std::vector<std::size_t> audioOwners;
+        for(const auto& channel:config.audioChannels)
+        {
+            const auto& read=observations.at(channel.signal);const auto own=owners(read);
+            if(read.current&&own.empty())return original(); // summed ideal-supply current
+            audioOwners.insert(audioOwners.end(),own.begin(),own.end());
+        }
+        unite(audioOwners);
         std::vector<std::vector<std::size_t>> runtimeOwners;
         for( const auto& device : config.programmableDevices )
         {
@@ -265,6 +290,7 @@ std::vector<ANALOG_PARTITION> BuildAnalogPartitions( const std::string& netlist,
         // sample grid does not repeatedly solve unrelated static displays.
         std::set<std::size_t> runtimeRoots;
         for(const auto& related:runtimeOwners)runtimeRoots.insert(groups.Root(related.front()));
+        if(!config.audioChannels.empty()&&!audioOwners.empty())runtimeRoots.insert(groups.Root(audioOwners.front()));
         // A process for an isolated bypass capacitor costs more IPC than its
         // solver work. Pack other small islands into the substantial jobs.
         const auto substantial = std::count_if( ordered.begin(), ordered.end(),
@@ -279,6 +305,17 @@ std::vector<ANALOG_PARTITION> BuildAnalogPartitions( const std::string& netlist,
             const auto bin = std::min_element( loads.begin(), loads.end() ) - loads.begin();
             loads[bin] += island.size(); for( auto index : island ) assignment[index] = bin;
         }
+        // Only the compiler can certify where each time-step constraint came
+        // from. A changed public/global limit invalidates this relaxation.
+        bool localSteps=config.partitionMaximumStep>0&&std::isfinite(config.partitionMaximumStep)
+            &&config.componentMaximumSteps.size()==config.analogCouplings.size();
+        double compiledStep=config.partitionMaximumStep;
+        for(double step:config.componentMaximumSteps)
+        {
+            if(!(step>0)||!std::isfinite(step)){localSteps=false;break;}
+            compiledStep=std::min(compiledStep,step);
+        }
+        localSteps=localSteps&&compiledStep==config.step&&compiledStep==config.maxStep;
         auto destinations = [&]( const OBSERVATION& read )
         {
             const auto own = owners( read );
@@ -288,8 +325,21 @@ std::vector<ANALOG_PARTITION> BuildAnalogPartitions( const std::string& netlist,
         for( std::size_t p = 0; p < count; ++p )
         {
             auto& part = parts[p]; part.config = config;
-            part.config.signals.clear(); part.config.activityMonitors.clear(); part.config.programmableDevices.clear();
+            part.config.signals.clear(); part.config.activityMonitors.clear(); part.config.programmableDevices.clear();part.config.audioChannels.clear();
             part.config.partitionable = false; part.config.analogCouplings.clear();
+            part.config.componentMaximumSteps.clear();part.config.partitionMaximumStep=0;
+            if(localSteps)
+            {
+                double step=config.partitionMaximumStep;
+                for(std::size_t n=0;n<config.analogCouplings.size();++n)
+                {
+                    const auto [begin,end]=config.analogCouplings[n];
+                    for(std::size_t i=0;i<elements.size();++i)
+                        if((elements[i].fixed||assignment[i]==p)&&elements[i].offset>=begin&&elements[i].offset<end)
+                        {step=std::min(step,config.componentMaximumSteps[n]);break;}
+                }
+                part.config.step=part.config.maxStep=step;
+            }
             part.config.synchronizeAdvances = true;
             if( config.historySignals ) part.config.historySignals = std::vector<std::size_t>{};
             part.netlist = title + " (partition " + std::to_string( p + 1 ) + ")\n";
@@ -331,6 +381,16 @@ std::vector<ANALOG_PARTITION> BuildAnalogPartitions( const std::string& netlist,
         }
         for( std::size_t n = 0; n < runtimeOwners.size(); ++n )
             parts[assignment[runtimeOwners[n][0]]].config.programmableDevices.push_back( config.programmableDevices[n] );
+        if(!config.audioChannels.empty())
+        {
+            auto& part=parts[audioOwners.empty()?0:assignment[audioOwners.front()]];
+            for(auto channel:config.audioChannels)
+            {
+                const auto at=std::find(part.signals.begin(),part.signals.end(),channel.signal);
+                if(at==part.signals.end())return original();
+                channel.signal=at-part.signals.begin();part.config.audioChannels.push_back(channel);
+            }
+        }
         // Every worker needs at least one observed vector for the protocol.
         for( auto& part : parts ) if( part.config.signals.empty() ) return original();
         return parts;
@@ -403,6 +463,7 @@ std::size_t ANALOG_SIM_SESSION::PartitionCount() const { return m_impl->workers.
 void ANALOG_SIM_SESSION::Configure( const std::string& netlist, const SIM_SESSION_CONFIG& config, bool partition, unsigned maximum )
 {
     auto& self = *m_impl; self.workers.clear(); self.config = config; self.failed = false;
+    ValidateHostAccess(HostConnectionRequests(config.programmableDevices),config.hostAccessGrants);
     self.sourceCopies = 0;
     self.additive.clear();
     auto cfg = config; if( !partition ) cfg.partitionable = false;
@@ -513,6 +574,9 @@ SIM_SESSION_SNAPSHOT ANALOG_SIM_SESSION::Snapshot( bool drain,
     result.warningMaxima=std::move(warningMaxima);result.historyMinimum.clear();result.historyMaximum.clear();result.historyToken=0;
     if( result.latest.values.empty() ) return result;
     result.presentation.clear();
+    result.audio.clear();result.audioOverwritten=0;
+    for(const auto& w:self.workers)if(!w->part.config.audioChannels.empty())
+    {result.audio=w->snapshot.audio;result.audioOverwritten=w->snapshot.audioOverwritten;}
     result.latest.values.assign( self.config.signals.size(), 0 ); result.activity.assign( self.config.activityMonitors.size(), {} );
     result.samplesReceived = result.samplesOverwritten = result.eventsApplied = result.residentBytes = result.engineRetainedPoints = 0;
     const auto& additive = self.additive;

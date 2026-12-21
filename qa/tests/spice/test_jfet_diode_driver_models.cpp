@@ -187,7 +187,7 @@ BOOST_AUTO_TEST_CASE( JunctionCatalogNamedJfetsRemapAllGenericDrawingPinOrdersBy
     {
         auto u=Device(j.library);u.value="MMBFJ113";
         for( char terminal : std::string("DGS") ) u.pinNames[std::to_string(Pin(j,terminal))]=std::string(1,terminal);
-        const auto resolved=repository.Resolve(u);BOOST_CHECK_EQUAL(resolved.model.id,"jfet_mmbfj113");
+        const auto resolved=repository.Resolve(u);BOOST_CHECK_EQUAL(resolved.model.selectedVariant,"part:MMBFJ113");
         for( const auto& [port,terminal] : std::vector<std::pair<std::string,char>>{{"d",'D'},{"g",'G'},{"s",'S'}} )
             BOOST_CHECK_EQUAL(resolved.pins.at(port),std::to_string(Pin(j,terminal)));
     }

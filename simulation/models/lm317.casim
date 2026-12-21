@@ -95,8 +95,8 @@
       "Btarget_${id} target_${id} 0 V={max(0,min(${param:vref},v(${pin:in},${pin:adj})-${param:dropout}))}",
       "Rresponse_${id} target_${id} response_${id} {${param:response}/1n}",
       "Cresponse_${id} response_${id} 0 1n ic=0",
-      "Bpass_${id} ${pin:in} ${pin:out} I={v(${pin:in},${pin:adj}) > 0 ? max(0,min(${param:imax},(v(response_${id})-v(${pin:out},${pin:adj}))/${param:rout})) : 0}",
-      "Biq_${id} ${pin:in} ${pin:adj} I={v(${pin:in},${pin:adj}) > 0 ? ${param:iq} : 0}"
+      "Bpass_${id} ${pin:in} ${pin:out} I={min(1,max(0,v(${pin:in},${pin:adj})/.1))*max(0,${param:imax}*tanh((v(response_${id})-v(${pin:out},${pin:adj}))/(${param:rout}*${param:imax})))}",
+      "Biq_${id} ${pin:in} ${pin:adj} I={${param:iq}*min(1,max(0,v(${pin:in},${pin:adj})/.1))}"
     ]
   },
   "measurement_ports": {

@@ -6508,6 +6508,7 @@ global.AVR8js=load('index');
     let restartReason=1,brownout=false;
     const initialProgram=program.slice(),initialEeprom=eeprom.memory.slice();
     let confirmed=0,origin=0,active=false,events=[],last={},eventsOrdered=true;
+    let programming=false,waitingForUpload=!!options.waitForUpload;
     let voltages=Object.create(null);
     let lastInputs=null;
     let previousPud=0,inputBits=Object.create(null),physicalMasks={B:0,C:0,D:0};
@@ -6674,7 +6675,7 @@ global.AVR8js=load('index');
       const bodFuse=device.fuseLayout==='328'?Number(options.fuseExtended??255):Number(options.fuseHigh??223);
       const bodVoltage=({4:4.3,5:2.7,6:1.8})[bodFuse&7]||0;
       if(bodVoltage)brownout=!(system&&system.bodDisabled)&&supply<(bodVoltage+(brownout?.05:0));
-      const enabled=supply>=supplyMin && supply<=supplyMax && !brownout && (resetDisabled||reset>=supply*0.6);
+      const enabled=!programming && !waitingForUpload && supply>=supplyMin && supply<=supplyMax && !brownout && (resetDisabled||reset>=supply*0.6);
       if(enabled && !active){events=[];setup(time,restartReason);active=true;}
       else if(!enabled && active){
         restartReason=brownout?4:(supply<supplyMin||supply>supplyMax)?1:2;
@@ -6720,7 +6721,10 @@ global.AVR8js=load('index');
       const captureInput=!constantInputs.has('PB0') && (!unconnectedPins.has('PB0')
         || (capturePin && portState(capturePin)!==0));
       const capture=(cpu.data[0x81]&7) && ![8,10,12,14].includes(timer1.WGM) && captureInput;
-      return (cpu.data[0x3d]&3) || (cpu.data[0x68]&7) || (cpu.data[0x7a]&0x40)
+      // A single ADC conversion latches its input when it starts. Its status
+      // can be polled without resampling the circuit until completion. Auto
+      // triggers/free-running conversions retain continuous input sampling.
+      return (cpu.data[0x3d]&3) || (cpu.data[0x68]&7)
         || (cpu.data[0x6f]&0x20) || (cpu.data[0x45]&7)>=6 || (cpu.data[0x81]&7)>=6
         || uart.rxEnable || serial.active() || uart.busy()
         || (!(cpu.data[0x50]&0x80)&&((cpu.data[0x50]&12)||((cpu.data[0x7a]&0xa0)===0xa0&&(cpu.data[0x7b]&7)===1)))
@@ -6743,7 +6747,8 @@ global.AVR8js=load('index');
       else if((opcode&0xfe0c)===0x9204)address=cpu.dataView.getUint16(30,true);
       // GPIO observations, starting ADC/RX/interrupts or selecting an external
       // timer clock need a fresh electrical snapshot at this instruction.
-      return [0x23,0x26,0x29,0x7a,0x3d,0x68,0xc1,0x45,0x81,0x6f,
+      const read=(opcode&0xf800)===0xb000||(opcode&0xfe00)===0x9000||(opcode&0xd200)===0x8000||(opcode&0xfd00)===0x9900;
+      return address===0x7a&&!read || [0x23,0x26,0x29,0x3d,0x68,0xc1,0x45,0x81,0x6f,
         0x4c,0x4d,0x4e,0xb8,0xb9,0xba,0xbb,0xbc,0xbd,0x50,0x53,0x55,0x60,0x64,0x7b,0x7c,
         0xb6,0xc2,0xc6,0x81].includes(address) || opcode===0x9588;
     }
@@ -6756,10 +6761,10 @@ global.AVR8js=load('index');
       return Math.min(system.nextTime(),nvm.nextTime(),timerBridge.nextTime(),uart.nextTime(),
         origin+(Math.min(analog.nextCycle,timerBridge.nextCycle)+clock.cyclesDelta)/clock.frequency);
     }
-    function advance(time,inputs,adaptive) {
+    function advance(time,inputs,adaptive,held=false) {
         if(!Number.isFinite(time)||time<confirmed)throw new Error('Invalid AVR simulated time');
         apply(inputs,confirmed);
-        let sampling=!!(adaptive && active && inputSensitive());
+        let sampling=!!(adaptive && !held && active && inputSensitive());
         if(sampling)time=Math.min(time,confirmed+config.quantumSeconds);
         if(active) {
           let instructions=0;
@@ -6770,6 +6775,10 @@ global.AVR8js=load('index');
             +(Math.abs(time)+Math.abs(origin))*clock.frequency)*Number.EPSILON*8);
           pollHardware();
           while(cpu.cycles<limit-rounding || at()<time) {
+            // The solver grants held inputs only until the next independent
+            // circuit/Host event. Yield after our own output changes so its
+            // electrical feedback is resolved before another input read.
+            if(held&&events.length&&at()>confirmed+1e-15){time=Math.min(time,at());break;}
             if(lastInputs===null){apply(inputs,at());pollHardware();}
             if(!active)break;
             if(resetRequested) {
@@ -6788,7 +6797,7 @@ global.AVR8js=load('index');
               if(system.sleeping||nvm.stalled())continue;
             }
             if(typeof global.__circuitaliveAvrRun==='function' && cpu.nextInterrupt<0
-                && !serial.busy() && !uart.busy() && nvm.nativeSafe() && cpu.cycles+8<limit-rounding) {
+                && !serial.busy() && (held||!uart.busy()) && nvm.nativeSafe() && cpu.cycles+8<limit-rounding) {
               const deadline=Math.min(limit-rounding, cpu.cycles+100000,
                 cpu.nextClockEvent ? cpu.nextClockEvent.cycles : Infinity,
                 (hardwareDeadline()-origin)*clock.frequency-clock.cyclesDelta);
@@ -6801,7 +6810,7 @@ global.AVR8js=load('index');
                   !cpu.readHooks[0x24]&&!cpu.readHooks[0x25]&&!cpu.readHooks[0x27]&&!cpu.readHooks[0x28]
                     &&!cpu.readHooks[0x2a]&&!cpu.readHooks[0x2b]&&!cpu.readHooks[0x44]
                     &&!cpu.readHooks[0x80]&&!cpu.readHooks[0xb0] ? 1:0,
-                  4 + (adaptive&&!sampling ?
+                  4 + (!cpu.readHooks[0x7a]?8:0) + (adaptive&&!sampling&&!held ?
                     (gpioRegisters.every((address,i)=>cpu.writeHooks[address]===gpioWriteHooks[i]) ? 1:0)
                     + (!(cpu.data[0xb6]&0x20)&&timerControlRegisters.every((address,i)=>cpu.writeHooks[address]===timerControlHooks[i]) ? 2:0) : 0));
                 if(block[2])for(let i=0;i<block[2].length;i+=3) {
@@ -6821,7 +6830,7 @@ global.AVR8js=load('index');
             }
             if(++instructions>1000000)throw new Error('AVR instruction budget exceeded; use smaller windows');
             const opcode=cpu.progMem[cpu.pc];
-            const observes=adaptive && observesInput(opcode);
+            const observes=adaptive && !held && observesInput(opcode);
             if(observes && at()>confirmed+1e-15) { time=Math.min(time,at());break; }
             if(opcode===0xffff)throw new Error('Execution reached erased AVR flash at byte '+(cpu.pc*2));
             suppressInterrupt=opcode===0x9478||opcode===0x9518;
@@ -6851,19 +6860,43 @@ global.AVR8js=load('index');
         for(const event of events)(event.time<=time+1e-15 ? ready:future).push(event);
         events=future;confirmed=time;
         return adaptive ? {time,events:ready,
-          needsInputs:!!(active && (inputSensitive() || observesInput(cpu.progMem[cpu.pc])))}:ready;
+          needsInputs:held||!!(active && (inputSensitive() || observesInput(cpu.progMem[cpu.pc])))}:ready;
     }
     return {
+      programFirmware:function(request){
+        if(options.arduinoBoard!=='uno'||options.arduinoIde!==1||device.flash!==32768)
+          throw new Error('This device has no enabled Arduino programmer');
+        if(request.time!==confirmed)throw new Error('Programming requires confirmed simulated time');
+        if(request.operation==='begin'){
+          programming=true;lastInputs=null;
+          // The virtual board programmer stages application flash. It does not
+          // execute Optiboot or emulate the ATmega16U2 USB chip or fuse writes.
+          return Array.from(new Uint8Array(program.buffer));
+        }
+        if(!programming)return [];
+        if(request.operation==='commit'){
+          const bytes=request.image;
+          if(bytes.length!==32768)throw new Error('Invalid UNO flash image');
+          for(let i=0;i<program.length;i++)program[i]=bytes[2*i]|(bytes[2*i+1]<<8);
+          waitingForUpload=false;
+        }else if(request.operation!=='abort')throw new Error('Invalid programming operation');
+        programming=false;active=false;cpu=null;nvm=null;events=[];lastInputs=null;restartReason=2;
+        // Reset release is processed on the next electrical snapshot, which
+        // publishes all GPIO changes at the accepted boundary.
+        return [];
+      },
       reset:function(){
         program.set(initialProgram);eeprom.memory.set(initialEeprom);nvm=null;cpu=null;
         persistentLock=options.lockBits===undefined?255:options.lockBits;resetRequested=0;
         restartReason=1;brownout=false;
         active=false;confirmed=0;origin=0;events=[];last={};eventsOrdered=true;voltages=Object.create(null);physicalMasks={B:0,C:0,D:0};
         lastInputs=null;
+        programming=false;waitingForUpload=!!options.waitForUpload;
       },
       nextEventTime:function(){return confirmed+config.quantumSeconds;},
       advanceTo:function(time,inputs){return advance(time,inputs,false);},
-      prepareWindow:function(time,inputs){return advance(time,inputs,true);}
+      prepareWindow:function(time,inputs){return advance(time,inputs,true);},
+      prepareHeldWindow:function(time,inputs){return advance(time,inputs,true,true);}
 
     };
   };

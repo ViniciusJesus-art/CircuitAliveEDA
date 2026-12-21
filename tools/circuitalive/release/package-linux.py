@@ -24,7 +24,14 @@ if args.reuse:
     copied=set(json.loads((app/'PACKAGE-INFO.json').read_text())['bundled_shared_libraries'])
     for binary in (args.prefix/'bin').iterdir():
         if binary.is_file():shutil.copy2(binary,app/'bin'/binary.name)
+    # dlopen dependencies do not appear in the executable's ELF dependency tree.
+    # Refresh the optional frame NAT backend along with the updated worker.
+    slirp=args.prefix/'lib64/libslirp.so.0'
+    if slirp.is_file():
+        shutil.copy2(slirp,app/'lib64/libslirp.so.0');copied.add('libslirp.so.0')
     shutil.copytree(args.prefix/'share/circuitalive',app/'share/circuitalive',dirs_exist_ok=True)
+    shutil.copytree(args.prefix/'share/kicad/demos/simulation',
+                    app/'share/kicad/demos/simulation',dirs_exist_ok=True,ignore=ignore)
 else:
     shutil.copytree(args.prefix,app,dirs_exist_ok=True,symlinks=False,ignore=ignore)
     validate_component_libraries(args.libraries)
@@ -76,6 +83,8 @@ else:
       directory=Path('/usr/share')/base/package
       if directory.exists():shutil.copytree(directory,app/'share'/base/package,dirs_exist_ok=True,ignore=ignore)
     (app/'DEPENDENCIES.txt').write_text(subprocess.check_output(['rpm','-q','--qf','%{NAME} %{VERSION}-%{RELEASE} source=%{SOURCERPM}\n',*sorted(packages)],text=True))
+ngspice_licenses=args.prefix/'share/licenses/ngspice47'
+if ngspice_licenses.exists():shutil.copytree(ngspice_licenses,app/'share/licenses/ngspice47',dirs_exist_ok=True)
 validate_programmable_assets(app)
 install_custom_component_libraries(app/'share/kicad')
 validate_installed_assets(app)

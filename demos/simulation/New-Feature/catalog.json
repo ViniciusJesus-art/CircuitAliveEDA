@@ -1,0 +1,520 @@
+{
+  "schema_version": 1,
+  "categories": [
+    {
+      "id": "basic",
+      "name": {
+        "en": "Basics",
+        "pt_BR": "Básico"
+      }
+    },
+    {
+      "id": "analog",
+      "name": {
+        "en": "Analog and power",
+        "pt_BR": "Analógico e fontes"
+      }
+    },
+    {
+      "id": "digital",
+      "name": {
+        "en": "Digital logic",
+        "pt_BR": "Lógica digital"
+      }
+    },
+    {
+      "id": "memory",
+      "name": {
+        "en": "Memory",
+        "pt_BR": "Memória"
+      }
+    },
+    {
+      "id": "ir",
+      "name": {
+        "en": "Infrared and audio",
+        "pt_BR": "Infravermelho e áudio"
+      }
+    },
+    {
+      "id": "avr",
+      "name": {
+        "en": "ATmega and Arduino",
+        "pt_BR": "ATmega e Arduino"
+      }
+    },
+    {
+      "id": "stm32",
+      "name": {
+        "en": "STM32",
+        "pt_BR": "STM32"
+      }
+    },
+    {
+      "id": "host",
+      "name": {
+        "en": "Host Interfaces",
+        "pt_BR": "Interfaces com o computador"
+      }
+    },
+    {
+      "id": "systems",
+      "name": {
+        "en": "Integrated systems",
+        "pt_BR": "Sistemas integrados"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "led_resistor",
+      "category": "basic",
+      "title": {
+        "en": "LED and resistor",
+        "pt_BR": "LED e resistor"
+      },
+      "description": {
+        "en": "5 V, a current-limiting resistor and an LED.",
+        "pt_BR": "Fonte de 5 V, resistor limitador e LED."
+      },
+      "project": "01_basico/led_resistor/standard_library_led.kicad_pro",
+      "schematic": "01_basico/led_resistor/standard_library_led.kicad_sch",
+      "readme": "01_basico/led_resistor/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "rc_chave_led",
+      "category": "basic",
+      "title": {
+        "en": "RC, switch and LED",
+        "pt_BR": "RC, chave e LED"
+      },
+      "description": {
+        "en": "Click SW1 to charge or discharge the capacitor.",
+        "pt_BR": "Clique em SW1 para carregar ou descarregar o capacitor."
+      },
+      "project": "01_basico/rc_chave_led/interactive_rc_led.kicad_pro",
+      "schematic": "01_basico/rc_chave_led/interactive_rc_led.kicad_sch",
+      "readme": "01_basico/rc_chave_led/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "medicoes",
+      "category": "basic",
+      "title": {
+        "en": "Voltage, current and power probes",
+        "pt_BR": "Medições de tensão, corrente e potência"
+      },
+      "description": {
+        "en": "Inspect V/A/W and oscilloscope measurements.",
+        "pt_BR": "Inspecione as medições V/A/W e o osciloscópio."
+      },
+      "project": "01_basico/medicoes/measurement_probes.kicad_pro",
+      "schematic": "01_basico/medicoes/measurement_probes.kicad_sch",
+      "readme": "01_basico/medicoes/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "osciloscopio_rc",
+      "category": "analog",
+      "title": {
+        "en": "RC oscilloscope",
+        "pt_BR": "Osciloscópio RC"
+      },
+      "description": {
+        "en": "Observe capacitor charge and discharge.",
+        "pt_BR": "Observe a carga e descarga do capacitor."
+      },
+      "project": "02_analogico/osciloscopio_rc/scope_rc.kicad_pro",
+      "schematic": "02_analogico/osciloscopio_rc/scope_rc.kicad_sch",
+      "readme": "02_analogico/osciloscopio_rc/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "retificador",
+      "category": "analog",
+      "title": {
+        "en": "Rectifier and capacitor",
+        "pt_BR": "Retificador e capacitor"
+      },
+      "description": {
+        "en": "Sine source, 1N4007 and a smoothing capacitor.",
+        "pt_BR": "Fonte senoidal, 1N4007 e capacitor de filtragem."
+      },
+      "project": "02_analogico/retificador/analog_rectifier.kicad_pro",
+      "schematic": "02_analogico/retificador/analog_rectifier.kicad_sch",
+      "readme": "02_analogico/retificador/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "ne555",
+      "category": "analog",
+      "title": {
+        "en": "NE555 astable",
+        "pt_BR": "NE555 astável"
+      },
+      "description": {
+        "en": "Inspect the oscillator output and timing capacitor.",
+        "pt_BR": "Inspecione a saída do oscilador e seu capacitor de temporização."
+      },
+      "project": "02_analogico/ne555/ne555_astable.kicad_pro",
+      "schematic": "02_analogico/ne555/ne555_astable.kicad_sch",
+      "readme": "02_analogico/ne555/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "reguladores",
+      "category": "analog",
+      "title": {
+        "en": "Linear regulators",
+        "pt_BR": "Reguladores lineares"
+      },
+      "description": {
+        "en": "Compare regulation and electrical loading.",
+        "pt_BR": "Compare regulação e carga elétrica."
+      },
+      "project": "02_analogico/reguladores/linear_regulators.kicad_pro",
+      "schematic": "02_analogico/reguladores/linear_regulators.kicad_sch",
+      "readme": "02_analogico/reguladores/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "portas_nand",
+      "category": "digital",
+      "title": {
+        "en": "74HC00 logic gates",
+        "pt_BR": "Portas lógicas 74HC00"
+      },
+      "description": {
+        "en": "Use SW1/SW2 and the digital pin indicators.",
+        "pt_BR": "Use SW1/SW2 e os indicadores digitais dos pinos."
+      },
+      "project": "03_digital/portas_nand/digital_74hc00.kicad_pro",
+      "schematic": "03_digital/portas_nand/digital_74hc00.kicad_sch",
+      "readme": "03_digital/portas_nand/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "pipeline",
+      "category": "digital",
+      "title": {
+        "en": "NE555 and 74HC74 pipeline",
+        "pt_BR": "Pipeline NE555 e 74HC74"
+      },
+      "description": {
+        "en": "Clocked two-stage register with scope probes.",
+        "pt_BR": "Registrador de dois estágios com clock e probes de osciloscópio."
+      },
+      "project": "03_digital/pipeline/digital_74hc74_pipeline.kicad_pro",
+      "schematic": "03_digital/pipeline/digital_74hc74_pipeline.kicad_sch",
+      "readme": "03_digital/pipeline/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "eprom_sram",
+      "category": "memory",
+      "title": {
+        "en": "EPROM and SRAM images",
+        "pt_BR": "Imagens de EPROM e SRAM"
+      },
+      "description": {
+        "en": "Inspect and export memory; SW1 changes the EPROM bank.",
+        "pt_BR": "Inspecione e exporte a memória; SW1 muda o banco da EPROM."
+      },
+      "project": "04_memoria/eprom_sram/memory_images.kicad_pro",
+      "schematic": "04_memoria/eprom_sram/memory_images.kicad_sch",
+      "readme": "04_memoria/eprom_sram/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "ir_audio",
+      "category": "ir",
+      "title": {
+        "en": "IR link, display and audio",
+        "pt_BR": "Enlace IR, display e áudio"
+      },
+      "description": {
+        "en": "Optical transmitter/receiver link, display and simulated audio.",
+        "pt_BR": "Enlace óptico entre emissor e receptor, display e áudio simulado."
+      },
+      "project": "05_infravermelho/ir_audio/simulation_outputs_ir_audio.kicad_pro",
+      "schematic": "05_infravermelho/ir_audio/simulation_outputs_ir_audio.kicad_sch",
+      "readme": "05_infravermelho/ir_audio/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.0005
+    },
+    {
+      "id": "uno_adc",
+      "category": "avr",
+      "title": {
+        "en": "ATmega328P ADC and LED",
+        "pt_BR": "ATmega328P: ADC e LED"
+      },
+      "description": {
+        "en": "Preloaded real AVR firmware reads A0; adjust RV1 to control D13.",
+        "pt_BR": "Firmware AVR real lê A0; ajuste RV1 para controlar D13."
+      },
+      "project": "06_atmega/uno_adc/uno_adc.kicad_pro",
+      "schematic": "06_atmega/uno_adc/uno_adc.kicad_sch",
+      "readme": "06_atmega/uno_adc/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.0005
+    },
+    {
+      "id": "arduino_ide",
+      "category": "avr",
+      "title": {
+        "en": "Arduino IDE upload and Serial Monitor",
+        "pt_BR": "Arduino IDE: upload e Monitor Serial"
+      },
+      "description": {
+        "en": "Upload a real sketch from Arduino IDE to the simulated Uno R3.",
+        "pt_BR": "Grave um sketch real pela Arduino IDE diretamente no Uno R3 simulado."
+      },
+      "project": "06_atmega/arduino_ide/arduino_ide.kicad_pro",
+      "schematic": "06_atmega/arduino_ide/arduino_ide.kicad_sch",
+      "readme": "06_atmega/arduino_ide/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "stm32f103_gpio",
+      "category": "stm32",
+      "title": {
+        "en": "STM32F103 GPIO and interrupts",
+        "pt_BR": "STM32F103: GPIO e interrupções"
+      },
+      "description": {
+        "en": "Real ST HAL firmware: PC13, PA0 input, EXTI and TIM2.",
+        "pt_BR": "Firmware ST HAL real: PC13, entrada PA0, EXTI e TIM2."
+      },
+      "project": "07_stm32/stm32f103_gpio/stm32f103_gpio.kicad_pro",
+      "schematic": "07_stm32/stm32f103_gpio/stm32f103_gpio.kicad_sch",
+      "readme": "07_stm32/stm32f103_gpio/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.0025
+    },
+    {
+      "id": "stm32f427_gpio",
+      "category": "stm32",
+      "title": {
+        "en": "STM32F427 GPIO and interrupts",
+        "pt_BR": "STM32F427: GPIO e interrupções"
+      },
+      "description": {
+        "en": "Real ST HAL firmware: PC13, PA0 input, EXTI and TIM2.",
+        "pt_BR": "Firmware ST HAL real: PC13, entrada PA0, EXTI e TIM2."
+      },
+      "project": "07_stm32/stm32f427_gpio/stm32f427_gpio.kicad_pro",
+      "schematic": "07_stm32/stm32f427_gpio/stm32f427_gpio.kicad_sch",
+      "readme": "07_stm32/stm32f427_gpio/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.0025
+    },
+    {
+      "id": "stm32f427_dac",
+      "category": "stm32",
+      "title": {
+        "en": "STM32F427 DAC output",
+        "pt_BR": "STM32F427: saída DAC"
+      },
+      "description": {
+        "en": "HAL DAC drives a resistive load and an RC filter.",
+        "pt_BR": "DAC HAL aciona carga resistiva e filtro RC."
+      },
+      "project": "07_stm32/stm32f427_dac/stm32f427_dac.kicad_pro",
+      "schematic": "07_stm32/stm32f427_dac/stm32f427_dac.kicad_sch",
+      "readme": "07_stm32/stm32f427_dac/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.0025
+    },
+    {
+      "id": "terminal_tcp",
+      "category": "host",
+      "title": {
+        "en": "STM32 UART terminal (TCP)",
+        "pt_BR": "Terminal UART STM32 (TCP)"
+      },
+      "description": {
+        "en": "Bidirectional UART echo from real STM32 firmware.",
+        "pt_BR": "Eco UART bidirecional executado pelo firmware STM32 real."
+      },
+      "project": "08_host_interfaces/terminal_tcp/terminal_tcp.kicad_pro",
+      "schematic": "08_host_interfaces/terminal_tcp/terminal_tcp.kicad_sch",
+      "readme": "08_host_interfaces/terminal_tcp/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "terminal_pty",
+      "category": "host",
+      "title": {
+        "en": "STM32 UART terminal (Linux PTY)",
+        "pt_BR": "Terminal UART STM32 (PTY Linux)"
+      },
+      "description": {
+        "en": "Bidirectional UART echo from real STM32 firmware.",
+        "pt_BR": "Eco UART bidirecional executado pelo firmware STM32 real."
+      },
+      "project": "08_host_interfaces/terminal_pty/terminal_pty.kicad_pro",
+      "schematic": "08_host_interfaces/terminal_pty/terminal_pty.kicad_sch",
+      "readme": "08_host_interfaces/terminal_pty/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "stm32_http",
+      "category": "host",
+      "title": {
+        "en": "STM32 HTTP over UART bridge",
+        "pt_BR": "STM32: HTTP pela ponte UART"
+      },
+      "description": {
+        "en": "A real browser receives an HTTP response generated by STM32 firmware. Host OS owns TCP/IP.",
+        "pt_BR": "Um navegador real recebe a resposta HTTP produzida pelo firmware STM32. TCP/IP pertence ao sistema operacional."
+      },
+      "project": "08_host_interfaces/stm32_http/stm32_http.kicad_pro",
+      "schematic": "08_host_interfaces/stm32_http/stm32_http.kicad_sch",
+      "readme": "08_host_interfaces/stm32_http/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "wifi_at_http",
+      "category": "host",
+      "title": {
+        "en": "Virtual Wi-Fi AT: STM32 HTTP server",
+        "pt_BR": "Wi-Fi AT virtual: servidor HTTP STM32"
+      },
+      "description": {
+        "en": "STM32 firmware commands a virtual AT module and serves a browser through the host TCP/IP stack.",
+        "pt_BR": "Firmware STM32 comanda o módulo AT virtual e atende um navegador pela pilha TCP/IP do computador."
+      },
+      "project": "08_host_interfaces/wifi_at_http/wifi_at_http.kicad_pro",
+      "schematic": "08_host_interfaces/wifi_at_http/wifi_at_http.kicad_sch",
+      "readme": "08_host_interfaces/wifi_at_http/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "usb_diagnostico",
+      "category": "host",
+      "title": {
+        "en": "USB diagnostic: firmware without a USB stack",
+        "pt_BR": "Diagnóstico USB: firmware sem pilha USB"
+      },
+      "description": {
+        "en": "GPIO-only firmware does not provide USB descriptors. The bridge waits without exporting a device.",
+        "pt_BR": "Firmware somente GPIO não fornece descritores USB. A ponte aguarda sem exportar um dispositivo."
+      },
+      "project": "08_host_interfaces/usb_diagnostico/usb_diagnostico.kicad_pro",
+      "schematic": "08_host_interfaces/usb_diagnostico/usb_diagnostico.kicad_sch",
+      "readme": "08_host_interfaces/usb_diagnostico/README.md",
+      "host_access": true,
+      "status": "diagnostic",
+      "test_duration": 0.002
+    },
+    {
+      "id": "stm32_duplo",
+      "category": "systems",
+      "title": {
+        "en": "Two STM32s: UART, SPI, ADC/DMA and PWM",
+        "pt_BR": "Dois STM32: UART, SPI, ADC/DMA e PWM"
+      },
+      "description": {
+        "en": "F103 master and F427 slave exchange UART/SPI data; ADC DMA and hard-float result LEDs show completion.",
+        "pt_BR": "F103 mestre e F427 escravo trocam UART/SPI; LEDs indicam ADC DMA e cálculo com FPU."
+      },
+      "project": "09_sistemas/stm32_duplo/stm32_duplo.kicad_pro",
+      "schematic": "09_sistemas/stm32_duplo/stm32_duplo.kicad_sch",
+      "readme": "09_sistemas/stm32_duplo/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.009
+    },
+    {
+      "id": "stm32f103_usb_cdc",
+      "category": "host",
+      "title": {
+        "en": "STM32F103: USB CDC over USB/IP",
+        "pt_BR": "STM32F103: USB CDC por USB/IP"
+      },
+      "description": {
+        "en": "Real ST HAL PCD firmware owns USB descriptors and echoes CDC endpoint data. Requires an installed USB/IP client driver.",
+        "pt_BR": "Firmware ST HAL PCD real fornece os descritores USB e ecoa os dados CDC. Requer driver cliente USB/IP instalado."
+      },
+      "project": "08_host_interfaces/stm32f103_usb_cdc/stm32f103_usb_cdc.kicad_pro",
+      "schematic": "08_host_interfaces/stm32f103_usb_cdc/stm32f103_usb_cdc.kicad_sch",
+      "readme": "08_host_interfaces/stm32f103_usb_cdc/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "stm32f427_usb_cdc",
+      "category": "host",
+      "title": {
+        "en": "STM32F427: USB CDC over USB/IP",
+        "pt_BR": "STM32F427: USB CDC por USB/IP"
+      },
+      "description": {
+        "en": "Real ST HAL PCD firmware owns USB descriptors and echoes CDC endpoint data. Requires an installed USB/IP client driver.",
+        "pt_BR": "Firmware ST HAL PCD real fornece os descritores USB e ecoa os dados CDC. Requer driver cliente USB/IP instalado."
+      },
+      "project": "08_host_interfaces/stm32f427_usb_cdc/stm32f427_usb_cdc.kicad_pro",
+      "schematic": "08_host_interfaces/stm32f427_usb_cdc/stm32f427_usb_cdc.kicad_sch",
+      "readme": "08_host_interfaces/stm32f427_usb_cdc/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.002
+    },
+    {
+      "id": "stm32f427_ethernet_http",
+      "category": "host",
+      "title": {
+        "en": "STM32F427: Ethernet lwIP HTTP / UDP",
+        "pt_BR": "STM32F427: Ethernet lwIP HTTP / UDP"
+      },
+      "description": {
+        "en": "ST HAL ETH and lwIP run ARP, IPv4, TCP/HTTP, UDP and ICMP in firmware. A virtual RMII PHY forwards a localhost port through libslirp.",
+        "pt_BR": "ST HAL ETH e lwIP executam ARP, IPv4, TCP/HTTP, UDP e ICMP no firmware. Um PHY RMII virtual encaminha uma porta local usando libslirp."
+      },
+      "project": "08_host_interfaces/stm32f427_ethernet_http/stm32f427_ethernet_http.kicad_pro",
+      "schematic": "08_host_interfaces/stm32f427_ethernet_http/stm32f427_ethernet_http.kicad_sch",
+      "readme": "08_host_interfaces/stm32f427_ethernet_http/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.003
+    }
+  ]
+}

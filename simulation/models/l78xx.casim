@@ -1,0 +1,614 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "l78xx",
+  "name": "L78XX — shared Linear regulators",
+  "description": "Shared functional core and pin contract. Symbol identity selects its electrical profile; see model_notes and profile sources.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "in",
+      "label": "in",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "out",
+      "label": "out",
+      "role": "output",
+      "default_pin": "3"
+    },
+    {
+      "id": "gnd",
+      "label": "gnd",
+      "role": "reference",
+      "default_pin": "2"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "vout",
+      "label": "Vout",
+      "default": "5",
+      "unit": "V",
+      "min": 0.1,
+      "max": 40
+    },
+    {
+      "id": "dropout",
+      "label": "Dropout",
+      "default": "2",
+      "unit": "V",
+      "min": 0,
+      "max": 10
+    },
+    {
+      "id": "imax",
+      "label": "Imax",
+      "default": "1.5",
+      "unit": "A",
+      "min": 1e-06,
+      "max": 10
+    },
+    {
+      "id": "rout",
+      "label": "Rout",
+      "default": "0.05",
+      "unit": "Ohm",
+      "min": 0.001,
+      "max": 1000
+    },
+    {
+      "id": "response",
+      "label": "Response",
+      "default": "5u",
+      "unit": "s",
+      "min": 1e-09,
+      "max": 1
+    },
+    {
+      "id": "iq",
+      "label": "Iq",
+      "default": "5m",
+      "unit": "A",
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "matches": {
+    "library_ids": [
+      "Regulator_Linear:L7805",
+      "Regulator_Linear:L7806",
+      "Regulator_Linear:L7808",
+      "Regulator_Linear:L7809",
+      "Regulator_Linear:L7812",
+      "Regulator_Linear:L7815",
+      "Regulator_Linear:L7818",
+      "Regulator_Linear:L7824"
+    ],
+    "symbol_names": [
+      "L7805",
+      "L7806",
+      "L7808",
+      "L7809",
+      "L7812",
+      "L7815",
+      "L7818",
+      "L7824"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "spice": {
+    "instance": [
+      "Btarget_${id} target_${id} 0 V={max(0,min(${param:vout},v(${pin:in},${pin:gnd})-${param:dropout}))}",
+      "Rresponse_${id} target_${id} response_${id} {${param:response}/1n}",
+      "Cresponse_${id} response_${id} 0 1n ic=0",
+      "Bpass_${id} ${pin:in} ${pin:out} I={v(${pin:in},${pin:gnd}) > 0 ? max(0,min(${param:imax},(v(response_${id})-v(${pin:out},${pin:gnd}))/${param:rout})) : 0}",
+      "Biq_${id} ${pin:in} ${pin:gnd} I={v(${pin:in},${pin:gnd}) > 0 ? ${param:iq} : 0}"
+    ]
+  },
+  "measurement_ports": {
+    "positive": "in",
+    "negative": "gnd"
+  },
+  "category": "Power/Linear regulators",
+  "family": "L78XX",
+  "aliases": [
+    "l7805",
+    "l7806",
+    "l7808",
+    "l7809",
+    "l7812",
+    "l7815",
+    "l7818",
+    "l7824"
+  ],
+  "symbol_variants": {
+    "builtin:l7805": {
+      "description": "Configurable behavioral approximation; see docs/circuitalive/COMPLEX_MODELS.md for fidelity and limits.",
+      "family": "LM78xx",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "name": "7805 fixed regulator",
+      "default_footprint": "",
+      "pin_labels": {
+        "in": "in",
+        "out": "out",
+        "gnd": "gnd"
+      },
+      "parameter_defaults": {
+        "vout": "5",
+        "dropout": "2",
+        "imax": "1.5",
+        "rout": "0.05",
+        "response": "5u",
+        "iq": "5m"
+      },
+      "parameter_labels": {
+        "vout": "Vout",
+        "dropout": "Dropout",
+        "imax": "Imax",
+        "rout": "Rout",
+        "response": "Response",
+        "iq": "Iq"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 10
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "Regulator_Linear:L7805": {
+      "inherits": "builtin:l7805"
+    },
+    "builtin:l7806": {
+      "description": "Configurable behavioral approximation; see docs/circuitalive/COMPLEX_MODELS.md for fidelity and limits.",
+      "family": "LM78xx",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "name": "7806 fixed regulator",
+      "default_footprint": "",
+      "pin_labels": {
+        "in": "in",
+        "out": "out",
+        "gnd": "gnd"
+      },
+      "parameter_defaults": {
+        "vout": "6",
+        "dropout": "2",
+        "imax": "1.5",
+        "rout": "0.05",
+        "response": "5u",
+        "iq": "5m"
+      },
+      "parameter_labels": {
+        "vout": "Vout",
+        "dropout": "Dropout",
+        "imax": "Imax",
+        "rout": "Rout",
+        "response": "Response",
+        "iq": "Iq"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 10
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "Regulator_Linear:L7806": {
+      "inherits": "builtin:l7806"
+    },
+    "builtin:l7808": {
+      "description": "Configurable behavioral approximation; see docs/circuitalive/COMPLEX_MODELS.md for fidelity and limits.",
+      "family": "LM78xx",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "name": "7808 fixed regulator",
+      "default_footprint": "",
+      "pin_labels": {
+        "in": "in",
+        "out": "out",
+        "gnd": "gnd"
+      },
+      "parameter_defaults": {
+        "vout": "8",
+        "dropout": "2",
+        "imax": "1.5",
+        "rout": "0.05",
+        "response": "5u",
+        "iq": "5m"
+      },
+      "parameter_labels": {
+        "vout": "Vout",
+        "dropout": "Dropout",
+        "imax": "Imax",
+        "rout": "Rout",
+        "response": "Response",
+        "iq": "Iq"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 10
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "Regulator_Linear:L7808": {
+      "inherits": "builtin:l7808"
+    },
+    "builtin:l7809": {
+      "description": "Configurable behavioral approximation; see docs/circuitalive/COMPLEX_MODELS.md for fidelity and limits.",
+      "family": "LM78xx",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "name": "7809 fixed regulator",
+      "default_footprint": "",
+      "pin_labels": {
+        "in": "in",
+        "out": "out",
+        "gnd": "gnd"
+      },
+      "parameter_defaults": {
+        "vout": "9",
+        "dropout": "2",
+        "imax": "1.5",
+        "rout": "0.05",
+        "response": "5u",
+        "iq": "5m"
+      },
+      "parameter_labels": {
+        "vout": "Vout",
+        "dropout": "Dropout",
+        "imax": "Imax",
+        "rout": "Rout",
+        "response": "Response",
+        "iq": "Iq"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 10
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "Regulator_Linear:L7809": {
+      "inherits": "builtin:l7809"
+    },
+    "builtin:l7812": {
+      "description": "Configurable behavioral approximation; see docs/circuitalive/COMPLEX_MODELS.md for fidelity and limits.",
+      "family": "LM78xx",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "name": "7812 fixed regulator",
+      "default_footprint": "",
+      "pin_labels": {
+        "in": "in",
+        "out": "out",
+        "gnd": "gnd"
+      },
+      "parameter_defaults": {
+        "vout": "12",
+        "dropout": "2",
+        "imax": "1.5",
+        "rout": "0.05",
+        "response": "5u",
+        "iq": "5m"
+      },
+      "parameter_labels": {
+        "vout": "Vout",
+        "dropout": "Dropout",
+        "imax": "Imax",
+        "rout": "Rout",
+        "response": "Response",
+        "iq": "Iq"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 10
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "Regulator_Linear:L7812": {
+      "inherits": "builtin:l7812"
+    },
+    "builtin:l7815": {
+      "description": "Configurable behavioral approximation; see docs/circuitalive/COMPLEX_MODELS.md for fidelity and limits.",
+      "family": "LM78xx",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "name": "7815 fixed regulator",
+      "default_footprint": "",
+      "pin_labels": {
+        "in": "in",
+        "out": "out",
+        "gnd": "gnd"
+      },
+      "parameter_defaults": {
+        "vout": "15",
+        "dropout": "2",
+        "imax": "1.5",
+        "rout": "0.05",
+        "response": "5u",
+        "iq": "5m"
+      },
+      "parameter_labels": {
+        "vout": "Vout",
+        "dropout": "Dropout",
+        "imax": "Imax",
+        "rout": "Rout",
+        "response": "Response",
+        "iq": "Iq"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 10
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "Regulator_Linear:L7815": {
+      "inherits": "builtin:l7815"
+    },
+    "builtin:l7818": {
+      "description": "Configurable behavioral approximation; see docs/circuitalive/COMPLEX_MODELS.md for fidelity and limits.",
+      "family": "LM78xx",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "name": "7818 fixed regulator",
+      "default_footprint": "",
+      "pin_labels": {
+        "in": "in",
+        "out": "out",
+        "gnd": "gnd"
+      },
+      "parameter_defaults": {
+        "vout": "18",
+        "dropout": "2",
+        "imax": "1.5",
+        "rout": "0.05",
+        "response": "5u",
+        "iq": "5m"
+      },
+      "parameter_labels": {
+        "vout": "Vout",
+        "dropout": "Dropout",
+        "imax": "Imax",
+        "rout": "Rout",
+        "response": "Response",
+        "iq": "Iq"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 10
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "Regulator_Linear:L7818": {
+      "inherits": "builtin:l7818"
+    },
+    "builtin:l7824": {
+      "description": "Configurable behavioral approximation; see docs/circuitalive/COMPLEX_MODELS.md for fidelity and limits.",
+      "family": "LM78xx",
+      "measurement_ports": {
+        "positive": "in",
+        "negative": "gnd"
+      },
+      "name": "7824 fixed regulator",
+      "default_footprint": "",
+      "pin_labels": {
+        "in": "in",
+        "out": "out",
+        "gnd": "gnd"
+      },
+      "parameter_defaults": {
+        "vout": "24",
+        "dropout": "2",
+        "imax": "1.5",
+        "rout": "0.05",
+        "response": "5u",
+        "iq": "5m"
+      },
+      "parameter_labels": {
+        "vout": "Vout",
+        "dropout": "Dropout",
+        "imax": "Imax",
+        "rout": "Rout",
+        "response": "Response",
+        "iq": "Iq"
+      },
+      "parameter_limits": {
+        "vout": {
+          "min": 0.1,
+          "max": 40
+        },
+        "dropout": {
+          "min": 0,
+          "max": 10
+        },
+        "imax": {
+          "min": 1e-06,
+          "max": 10
+        },
+        "rout": {
+          "min": 0.001,
+          "max": 1000
+        },
+        "response": {
+          "min": 1e-09,
+          "max": 1
+        },
+        "iq": {
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "Regulator_Linear:L7824": {
+      "inherits": "builtin:l7824"
+    }
+  },
+  "sources": [],
+  "model_notes": [
+    "The functional equations, physical terminal numbers and roles are identical across these profiles.",
+    "Electrical values, parameter limits, provenance and model limitations are preserved from the original models in each concrete profile.",
+    "This consolidation does not add electrical accuracy or imply interchangeable packages. Select the real symbol/footprint for manufacturing."
+  ]
+}

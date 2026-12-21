@@ -13,8 +13,10 @@ O nome pode ser preenchido antes da colocação. Se estiver vazio, a sessão usa
 a label da rede; sem label, usa a sequência A, B, C, …, Z, AA, …, conforme a
 ordem de criação. Uma probe nomeada também ocupa sua posição na sequência.
 Nomes repetidos recebem um sufixo numérico. Para renomear uma probe já colocada,
-selecione-a e use **Ctrl+Alt+M**. O nome efetivo aparece junto da seta durante
-a simulação. Componentes medidos pela janela de modelo usam sua referência,
+selecione-a e use **Ctrl+Alt+M**. O nome efetivo aparece junto da seta em Play, Pause e Stop, inclusive antes
+da primeira execução. É o mesmo identificador mostrado no osciloscópio, e acompanha
+a rotação e o espelhamento da probe. A anotação é somente visual; não modifica o
+esquema nem inicia o motor ou conexões externas. Componentes medidos pela janela de modelo usam sua referência,
 por exemplo R1 ou D1.
 
 ## O que cada instrumento mede

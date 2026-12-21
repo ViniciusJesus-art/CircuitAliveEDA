@@ -26,14 +26,12 @@ struct DESIGN_FILES
     {
         fs::create_directories( directory );
         auto dirs = MODEL_REPOSITORY::DefaultDirectories(); const auto blocks = MODEL_DESIGN::BlockDirectories(); dirs.insert( dirs.end(), blocks.begin(), blocks.end() );
-        for( const auto& dir : dirs )
+        MODEL_REPOSITORY repository(dirs);
+        for( const auto& model : repository.List() )
         {
-            std::error_code e; if( !fs::is_directory( dir, e ) ) continue;
-            for( const auto& entry : fs::directory_iterator( dir ) ) if( entry.path().extension() == ".casim" )
-            {
-                std::ifstream in( entry.path() ); std::string text( std::istreambuf_iterator<char>( in ), {} );
-                auto model = MODEL_REPOSITORY::LoadText( text ); templates.try_emplace( model.id, std::move( text ) );
-            }
+            if(!model.catalogError.empty())throw std::runtime_error(model.catalogError);
+            std::ifstream in(model.file);std::string text(std::istreambuf_iterator<char>(in),{});
+            templates.try_emplace(model.id,std::move(text));
         }
     }
     ~DESIGN_FILES() { std::error_code e; fs::remove_all( directory, e ); }
@@ -473,6 +471,43 @@ BOOST_FIXTURE_TEST_CASE( VisibleCoresKeepAllBundledElectricalModelsAndTheirMetad
             auto restored = MODEL_DESIGN::Open(design.Export());
             restored.MakeCoreVisible(); BOOST_CHECK_EQUAL( restored.blocks.size(), count );
             BOOST_CHECK_EQUAL( restored.Export(), design.Export() );
+        }
+    }
+}
+BOOST_FIXTURE_TEST_CASE( VisibleFamilyCoreKeepsCmosAndTtlElectricalProfilesAfterExport, DESIGN_FILES )
+{
+    auto design=MODEL_DESIGN::Open(templates.at("74xx00"));design.MakeCoreVisible();
+    const auto filename=Write(design);
+    const auto family=MODEL_REPOSITORY::LoadText(templates.at("74xx00"));
+    MODEL_REPOSITORY repository;
+    for(const auto* part:{"74HC00","74HCT00","74AC00","74LS00"})
+    {
+        BOOST_TEST_CONTEXT(part)
+        {
+            CIRCUIT_COMPONENT original{"U1",std::string("74xx:")+part,part,{}};
+            auto edited=original;edited.reference="U2";edited.modelFile=filename;
+            for(const auto& pin:family.pins)
+            {
+                const auto net=pin.role=="power"?"supply":pin.role=="reference"?"0":pin.role=="input"?"input":"out_"+pin.id;
+                original.pins[pin.defaultPin]=net;
+                edited.pins[pin.defaultPin]=pin.role=="output"?net+"_edited":net;
+            }
+            const auto before=repository.Resolve(original),after=repository.Resolve(edited);
+            BOOST_CHECK(before.parameters==after.parameters);
+            BOOST_CHECK_EQUAL(before.model.logicThresholdReference,after.model.logicThresholdReference);
+            BOOST_CHECK_EQUAL(before.model.currentWarnings.size(),after.model.currentWarnings.size());
+            auto circuit=BuildCircuitSnapshot({Source("Vcc","supply","5"),Source("Vin","input","2.2"),original,edited});
+            circuit.config.signals={"v("+circuit.pinNodes[2].at("3")+")","v("+circuit.pinNodes[3].at("3")+")"};
+            INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);
+            session.Configure(circuit.netlist,circuit.config);session.AdvanceTo(2e-6);
+            const auto sample=session.Snapshot().latest;
+            BOOST_REQUIRE_EQUAL(sample.values.size(),2);
+            BOOST_CHECK_SMALL(sample.values[0]-sample.values[1],1e-4);
+            // 2.2 V is undefined for these CMOS profiles: their modeled output
+            // sits between rails, while the TTL input is already a valid high.
+            if(std::string(part)=="74HC00"||std::string(part)=="74AC00")
+            {BOOST_CHECK_GT(sample.values[1],2);BOOST_CHECK_LT(sample.values[1],3);}
+            else BOOST_CHECK_LT(sample.values[1],.5);
         }
     }
 }

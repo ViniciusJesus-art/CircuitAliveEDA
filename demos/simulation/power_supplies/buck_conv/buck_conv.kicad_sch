@@ -1832,6 +1832,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:mosfet_irf540n" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"g\":\"1\",\"d\":\"2\",\"s\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -2664,6 +2667,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:pulse_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"low\":\"0\",\"high\":\"15\",\"delay\":\"2e-08\",\"rise\":\"2e-08\",\"fall\":\"2e-08\",\"width\":\"2.4999999999999998e-05\",\"period\":\"4.9999999999999996e-05\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")

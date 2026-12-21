@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "analog_multiplier",
+  "name": "Two-input analog multiplier",
+  "description": "Four-quadrant voltage product with independent gains and offsets.",
+  "license": "GPL-3.0-or-later",
+  "category": "Analog/Signal processing",
+  "family": "Ideal behavioral operators",
+  "ignore_legacy_spice_fields": true,
+  "pins": [
+    {
+      "id": "in1",
+      "label": "Input 1",
+      "default_pin": "1",
+      "role": "input"
+    },
+    {
+      "id": "in2",
+      "label": "Input 2",
+      "default_pin": "2",
+      "role": "input"
+    },
+    {
+      "id": "out",
+      "label": "Output",
+      "default_pin": "3",
+      "role": "output"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "input1_offset",
+      "label": "Input 1 offset",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "input2_offset",
+      "label": "Input 2 offset",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "input1_gain",
+      "label": "Input 1 gain",
+      "default": "1",
+      "unit": "",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "input2_gain",
+      "label": "Input 2 gain",
+      "default": "1",
+      "unit": "",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "output_gain",
+      "label": "Output product gain",
+      "default": "1",
+      "unit": "1/V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "output_offset",
+      "label": "Output offset",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Bmult_${id} ${pin:out} 0 V={${param:output_offset}+${param:output_gain}*${param:input1_gain}*(v(${pin:in1})+${param:input1_offset})*${param:input2_gain}*(v(${pin:in2})+${param:input2_offset})}"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "XSPICE_BasicAnalog:MULTIPLIER"
+    ],
+    "symbol_names": [
+      "MULTIPLIER"
+    ]
+  },
+  "sources": [
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "equations": [
+    "Vout = output_offset + output_gain × input1_gain × (Vin1 + input1_offset) × input2_gain × (Vin2 + input2_offset)."
+  ],
+  "model_notes": [
+    "Ideal mathematical operator equivalent to the two-input ngspice mult code model (manual section 8.2.3), expressed as a behavioral voltage source so the compiled/stateless engine can evaluate it without XSPICE event overhead. Default parameters reproduce mult.lib in the analog-multiplier demo.",
+    "Inputs are voltages relative to simulation ground. Signed inputs implement all four quadrants. No supply terminals, bandwidth, current limit, clipping, noise, temperature or real multiplier-IC transfer characteristics.",
+    "AC analysis linearizes around the operating point; use only one AC-varying input for the intended small-signal interpretation. Transient analysis supports both time-varying inputs."
+  ]
+}

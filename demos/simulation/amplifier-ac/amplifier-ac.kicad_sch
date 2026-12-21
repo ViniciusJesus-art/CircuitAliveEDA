@@ -2128,6 +2128,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_pn2222a" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"2\",\"c\":\"1\",\"e\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Transistor_BJT:Q_NPN_CBE")
@@ -2243,6 +2246,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_pn2222a" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"2\",\"c\":\"1\",\"e\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -3557,6 +3563,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:bjt_pn2222a" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Pins" "{\"b\":\"2\",\"c\":\"1\",\"e\":\"3\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -4700,6 +4709,9 @@
 				)
 			)
 		)
+
+		(property "CA.Model" "builtin:ac_voltage" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "CA.Parameters" "{\"offset\":\"0\",\"amplitude\":\"1\",\"frequency\":\"1000\"}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 	)
 	(sheet_instances
 		(path "/"

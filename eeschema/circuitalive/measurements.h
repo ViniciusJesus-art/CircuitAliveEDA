@@ -49,6 +49,8 @@ struct CURRENT_WARNING
 };
 
 std::string AlphabeticProbeName( std::size_t aSequence );
+/// Shared by channel capture and schematic annotations, including duplicate names.
+std::vector<std::string> MeasurementProbeNames( const std::vector<CIRCUIT_PROBE>& aProbes );
 const char* QuantityUnit( MEASURE_QUANTITY aQuantity );
 double MeasurementValue( const MEASUREMENT_CHANNEL& aChannel, const SIM_SAMPLE& aSample );
 std::string FormatMeasurement( double aValue, MEASURE_QUANTITY aQuantity );

@@ -82,6 +82,19 @@ BOOST_AUTO_TEST_CASE( CompiledExpressionsCacheTracksInputsAndTimeAndAvoidsNameCo
     BOOST_CHECK( !bank.Evaluate( 1, &input, 1, 1, value, partials ) );
 }
 
+BOOST_AUTO_TEST_CASE( CompiledExpressionsFoldedBranchesKeepInputIndicesAndLiveDerivatives )
+{
+    COMPILED_EXPRESSIONS bank;
+    bank.Configure("Test\nB1 out 0 V={1 ? v(a)*3+(0 ? v(unused) : v(b)) : tanh(v(c))}\n.end\n",{});
+    const double inputs[]={2,100,5,-9};double value=0;const double* partials=nullptr;
+    BOOST_REQUIRE(bank.Evaluate(0,inputs,4,0,value,partials));
+    BOOST_CHECK_EQUAL(value,11);
+    for(unsigned i=0;i<4;++i)BOOST_CHECK_EQUAL(partials[i],i==0?3:i==2?1:0);
+    bank.Configure("Test\nB1 out 0 V={0 ? v(a)*v(b) : 42}\n.end\n",{});
+    BOOST_REQUIRE(bank.Evaluate(0,inputs,2,0,value,partials));
+    BOOST_CHECK_EQUAL(value,42);BOOST_CHECK_EQUAL(partials[0],0);BOOST_CHECK_EQUAL(partials[1],0);
+}
+
 BOOST_AUTO_TEST_CASE( CompiledExpressionsElectricalFeedbackMatchesNgspiceBehavioralSources )
 {
     for( const bool initialConditions : { false, true } )

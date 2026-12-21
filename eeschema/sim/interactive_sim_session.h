@@ -44,11 +44,15 @@ struct SIM_SESSION_CONFIG
     double                   horizon = 60.0;
     double                   maxStep = 1e-5;
     bool                     useInitialConditions = true;
+    std::string              spiceCompatibility = "ngspice";
     std::size_t              historyCapacity = 256;
     std::vector<std::string> signals;
     std::vector<MEMORY_REGION_CONFIG> memories;
     std::vector<SIM_ACTIVITY_MONITOR> activityMonitors;
     std::vector<PROGRAMMABLE_DEVICE_CONFIG> programmableDevices;
+    /// Ephemeral consent for exact Host Bridge requests, issued by the caller.
+    /// Never loaded from or persisted in a schematic/model/project.
+    std::vector<std::string> hostAccessGrants;
     std::vector<SIM_AUDIO_CHANNEL> audioChannels;
     /// nullopt retains every signal; an empty list transfers timestamps only.
     std::optional<std::vector<std::size_t>> historySignals;
@@ -65,6 +69,11 @@ struct SIM_SESSION_CONFIG
     bool synchronizeAdvances = false;
     /// Byte ranges of indivisible component expansions in the original deck.
     std::vector<std::pair<std::size_t, std::size_t>> analogCouplings;
+    /// Compiler-only time-step provenance, parallel to analogCouplings. A
+    /// partition may omit another island's limit while retaining the user's
+    /// global limit. Never inferred from an imported deck or serialized to I/O.
+    double partitionMaximumStep = 0;
+    std::vector<double> componentMaximumSteps;
 };
 
 struct SIM_SAMPLE

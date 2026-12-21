@@ -1,0 +1,545 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "74xx00",
+  "name": "74XX00 quad NAND (HC / HCT / AC / LS electrical profiles)",
+  "description": "Shared four-gate NAND core with per-symbol electrical profiles. Nominal functional approximations calibrated to the linked datasheets; no damage/temperature/protection emulation.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "a1",
+      "label": "A1",
+      "role": "input",
+      "default_pin": "1"
+    },
+    {
+      "id": "b1",
+      "label": "B1",
+      "role": "input",
+      "default_pin": "2"
+    },
+    {
+      "id": "y1",
+      "label": "Y1",
+      "role": "output",
+      "default_pin": "3"
+    },
+    {
+      "id": "a2",
+      "label": "A2",
+      "role": "input",
+      "default_pin": "4"
+    },
+    {
+      "id": "b2",
+      "label": "B2",
+      "role": "input",
+      "default_pin": "5"
+    },
+    {
+      "id": "y2",
+      "label": "Y2",
+      "role": "output",
+      "default_pin": "6"
+    },
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "7"
+    },
+    {
+      "id": "y3",
+      "label": "Y3",
+      "role": "output",
+      "default_pin": "8"
+    },
+    {
+      "id": "a3",
+      "label": "A3",
+      "role": "input",
+      "default_pin": "9"
+    },
+    {
+      "id": "b3",
+      "label": "B3",
+      "role": "input",
+      "default_pin": "10"
+    },
+    {
+      "id": "y4",
+      "label": "Y4",
+      "role": "output",
+      "default_pin": "11"
+    },
+    {
+      "id": "a4",
+      "label": "A4",
+      "role": "input",
+      "default_pin": "12"
+    },
+    {
+      "id": "b4",
+      "label": "B4",
+      "role": "input",
+      "default_pin": "13"
+    },
+    {
+      "id": "vcc",
+      "label": "VCC",
+      "role": "power",
+      "default_pin": "14"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "vil",
+      "label": "Low input threshold / VCC",
+      "default": "0.3",
+      "unit": "",
+      "min": 0,
+      "max": 0.49
+    },
+    {
+      "id": "vih",
+      "label": "High input threshold / VCC",
+      "default": "0.7",
+      "unit": "",
+      "min": 0.01,
+      "max": 1
+    },
+    {
+      "id": "vmin",
+      "label": "Minimum supply voltage",
+      "default": "2",
+      "unit": "V",
+      "min": 0.1,
+      "max": 20
+    },
+    {
+      "id": "vmax",
+      "label": "Maximum supply voltage",
+      "default": "6",
+      "unit": "V",
+      "min": 0.1,
+      "max": 20
+    },
+    {
+      "id": "rise_delay",
+      "label": "Low-to-high propagation delay",
+      "default": "7n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "fall_delay",
+      "label": "High-to-low propagation delay",
+      "default": "7n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "transition",
+      "label": "Output transition time",
+      "default": "2n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "rout",
+      "label": "Output resistance (nominal)",
+      "default": "25",
+      "unit": "Ohm",
+      "min": 0.01,
+      "max": 1000000000.0
+    },
+    {
+      "id": "cin",
+      "label": "Input capacitance",
+      "default": "3.5p",
+      "unit": "F",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "iq",
+      "label": "Iq",
+      "default": "1u",
+      "unit": "A",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "high_drop",
+      "label": "High drop",
+      "default": "0",
+      "unit": "V",
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "low_drop",
+      "label": "Low drop",
+      "default": "0",
+      "unit": "V",
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "iil",
+      "label": "Low input current magnitude",
+      "default": "100n",
+      "unit": "A",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "iih",
+      "label": "High input current magnitude",
+      "default": "100n",
+      "unit": "A",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "rout_high",
+      "label": "Rout high",
+      "default": "45",
+      "unit": "Ohm",
+      "min": 0.01,
+      "max": 1000000000.0
+    },
+    {
+      "id": "rout_low",
+      "label": "Rout low",
+      "default": "37.5",
+      "unit": "Ohm",
+      "min": 0.01,
+      "max": 1000000000.0
+    },
+    {
+      "id": "ioh",
+      "label": "Recommended source current per output",
+      "default": "4m",
+      "unit": "A",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "iol",
+      "label": "Recommended sink current per output",
+      "default": "4m",
+      "unit": "A",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "cpd",
+      "label": "Internal switching capacitance per input",
+      "default": "22p",
+      "unit": "F",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "rating_window",
+      "label": "Output current warning averaging time",
+      "default": "1u",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "vref",
+      "label": "Absolute input threshold reference",
+      "default": "5",
+      "unit": "V",
+      "min": 0.1,
+      "max": 20
+    },
+    {
+      "id": "iil_ref",
+      "label": "IIL test voltage",
+      "default": ".4",
+      "unit": "V",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "iih_ref",
+      "label": "IIH test voltage",
+      "default": "2.7",
+      "unit": "V",
+      "min": 0.001,
+      "max": 20
+    },
+    {
+      "id": "iq_low",
+      "label": "Package ICC with outputs LOW",
+      "default": "2.4m",
+      "unit": "A",
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "ignore_legacy_spice_fields": true,
+  "matches": {
+    "library_ids": [
+      "74xx:74HC00",
+      "74xx:74HCT00",
+      "74xx:74LS00",
+      "74xx:74AC00"
+    ],
+    "symbol_names": [
+      "74HC00",
+      "74HCT00",
+      "74LS00",
+      "74AC00"
+    ]
+  },
+  "measurement_ports": {
+    "positive": "vcc",
+    "negative": "gnd"
+  },
+  "category": "Digital/Logic ICs",
+  "family": "74XX00",
+  "behavioral": {
+    "version": 1,
+    "supply": {
+      "vcc": "vcc",
+      "gnd": "gnd"
+    },
+    "blocks": [
+      {
+        "type": "nand",
+        "inputs": [
+          "a1",
+          "b1"
+        ],
+        "out": "q1"
+      },
+      {
+        "type": "nand",
+        "inputs": [
+          "a2",
+          "b2"
+        ],
+        "out": "q2"
+      },
+      {
+        "type": "nand",
+        "inputs": [
+          "a3",
+          "b3"
+        ],
+        "out": "q3"
+      },
+      {
+        "type": "nand",
+        "inputs": [
+          "a4",
+          "b4"
+        ],
+        "out": "q4"
+      }
+    ],
+    "outputs": {
+      "y1": {
+        "signal": "q1"
+      },
+      "y2": {
+        "signal": "q2"
+      },
+      "y3": {
+        "signal": "q3"
+      },
+      "y4": {
+        "signal": "q4"
+      }
+    },
+    "electrical": {
+      "input_low_current": "iil",
+      "input_high_current": "iih",
+      "output_high_resistance": "rout_high",
+      "output_low_resistance": "rout_low",
+      "source_rating": "ioh",
+      "sink_rating": "iol",
+      "switching_capacitance": "cpd",
+      "current_rating_window": "rating_window"
+    }
+  },
+  "sources": [
+    "https://assets.nexperia.com/documents/data-sheet/74HC_HCT00.pdf",
+    "https://www.ti.com/lit/ds/symlink/sn74hct00.pdf",
+    "https://www.ti.com/lit/ds/symlink/sn74ls00.pdf",
+    "https://www.ti.com/lit/ds/symlink/sn74ac00.pdf"
+  ],
+  "model_notes": [
+    "Own behavioral implementation, calibrated to selected datasheet points; no vendor SPICE copied.",
+    "Finite asymmetric output resistance, input DC current/capacitance, per-output source/sink current warnings and powered propagation delays are represented.",
+    "Output current ratings trigger warnings, not artificial hard current clamps. No transistor-level short-circuit or protection model.",
+    "Delay, drive strength and consumption use nominal values near the stated reference supply; full supply-dependent timing/drive curves, damage, input clamp/back-powering and temperature are outside this model. Inputs without an external driver remain unknown.",
+    "Reference: 4.5\u20135 V. HC input thresholds track supply (0.3/0.7 VCC). Input leakage uses a configurable conservative signed 100 nA load, not a complete protection I/V.",
+    "45/37.5 ohm source/sink resistances fit typical VOH=4.32 V, VOL=0.15 V at 4 mA and VCC=4.5 V. The 4 mA warnings are reference operating limits, not hard limits valid at every supply.",
+    "IQ=1 uA is an illustrative static nominal value; CPD=22 pF per switching input implements internal dynamic ICC=CPD*VCC*f. External capacitive load energy is additionally supplied by the physical output stage.",
+    "7 ns internal gate delay and 2 ns code transition plus output RC approximate nominal timing; no separate hard frequency cutoff is invented.",
+    "Per-output current warnings use a first-order 1 us averaging window for DC operating ratings; normal short capacitive charging peaks are not instantaneous overload limits.",
+    "Electrical profiles share one Boolean NAND core. HC and AC follow CMOS supply thresholds; LS uses its fixed TTL reference and asymmetric drive/input currents. HCT preserves the existing TTL-level profile. AC values reference 4.5-5 V; nominal delay is split between gate/transition and the finite output/load RC."
+  ],
+  "aliases": [
+    "74hc00",
+    "74hct00",
+    "74ls00",
+    "74ac00"
+  ],
+  "symbol_variants": {
+    "74xx:74HC00": {
+      "parameter_defaults": {
+        "vil": "0.3",
+        "vih": "0.7",
+        "vmin": "2",
+        "vmax": "6",
+        "rise_delay": "7n",
+        "fall_delay": "7n",
+        "transition": "2n",
+        "rout": "25",
+        "cin": "3.5p",
+        "iq": "1u",
+        "high_drop": "0",
+        "low_drop": "0",
+        "iil": "100n",
+        "iih": "100n",
+        "rout_high": "45",
+        "rout_low": "37.5",
+        "ioh": "4m",
+        "iol": "4m",
+        "cpd": "22p",
+        "rating_window": "1u"
+      },
+      "behavioral_electrical": {
+        "input_low_current": "iil",
+        "input_high_current": "iih",
+        "output_high_resistance": "rout_high",
+        "output_low_resistance": "rout_low",
+        "source_rating": "ioh",
+        "sink_rating": "iol",
+        "switching_capacitance": "cpd",
+        "current_rating_window": "rating_window"
+      }
+    },
+    "74xx:74HCT00": {
+      "parameter_defaults": {
+        "vil": ".16",
+        "vih": ".4",
+        "vmin": "4.5",
+        "vmax": "5.5",
+        "rise_delay": "15n",
+        "fall_delay": "15n",
+        "transition": "3n",
+        "rout": "35",
+        "cin": "3.5p",
+        "iq": "2u",
+        "high_drop": "0",
+        "low_drop": "0"
+      },
+      "behavioral_electrical": {}
+    },
+    "74xx:74LS00": {
+      "parameter_defaults": {
+        "vil": ".16",
+        "vih": ".4",
+        "vmin": "4.75",
+        "vmax": "5.25",
+        "rise_delay": "9n",
+        "fall_delay": "10n",
+        "transition": "2n",
+        "rout": "25",
+        "cin": "3.5p",
+        "iq": "800u",
+        "high_drop": "1.6",
+        "low_drop": ".2",
+        "iil": "400u",
+        "iih": "20u",
+        "rout_high": "150",
+        "rout_low": "18.75",
+        "ioh": "400u",
+        "iol": "8m",
+        "vref": "5",
+        "iil_ref": ".4",
+        "iih_ref": "2.7",
+        "iq_low": "2.4m",
+        "rating_window": "1u"
+      },
+      "behavioral_electrical": {
+        "input_low_current": "iil",
+        "input_high_current": "iih",
+        "output_high_resistance": "rout_high",
+        "output_low_resistance": "rout_low",
+        "source_rating": "ioh",
+        "sink_rating": "iol",
+        "threshold_reference": "vref",
+        "input_low_reference": "iil_ref",
+        "input_high_reference": "iih_ref",
+        "quiescent_low": "iq_low",
+        "current_rating_window": "rating_window"
+      }
+    },
+    "74xx:74AC00": {
+      "parameter_defaults": {
+        "vil": ".3",
+        "vih": ".7",
+        "vmin": "2",
+        "vmax": "6",
+        "rise_delay": "4.5n",
+        "fall_delay": "3n",
+        "transition": "1.5n",
+        "cin": "2.6p",
+        "iq": "2u",
+        "rout_high": "26.7",
+        "rout_low": "15",
+        "ioh": "24m",
+        "iol": "24m",
+        "cpd": "40p",
+        "iil": "100n",
+        "iih": "100n",
+        "high_drop": "0",
+        "low_drop": "0"
+      },
+      "behavioral_electrical": {
+        "input_low_current": "iil",
+        "input_high_current": "iih",
+        "output_high_resistance": "rout_high",
+        "output_low_resistance": "rout_low",
+        "source_rating": "ioh",
+        "sink_rating": "iol",
+        "switching_capacitance": "cpd",
+        "current_rating_window": "rating_window"
+      }
+    },
+    "builtin:74hc00": {
+      "inherits": "74xx:74HC00"
+    },
+    "builtin:74hct00": {
+      "inherits": "74xx:74HCT00"
+    },
+    "builtin:74ls00": {
+      "inherits": "74xx:74LS00"
+    },
+    "builtin:74ac00": {
+      "inherits": "74xx:74AC00"
+    }
+  },
+  "port_aliases": {
+    "i1_0": "a1",
+    "i1_1": "b1",
+    "i2_0": "a2",
+    "i2_1": "b2",
+    "i3_0": "a3",
+    "i3_1": "b3",
+    "i4_0": "a4",
+    "i4_1": "b4"
+  }
+}

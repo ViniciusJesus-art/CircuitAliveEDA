@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "opamp_ad8009_5pin",
+  "name": "AD8009 current-feedback amplifier — five-terminal drawing",
+  "description": "Compact nominal 25 C behavior; see docs/circuitalive/ANALOG_MODEL_CATALOG.md.",
+  "license": "GPL-3.0-or-later",
+  "pins": [
+    {
+      "id": "in1p",
+      "label": "Noninverting input",
+      "default_pin": "1",
+      "role": "input"
+    },
+    {
+      "id": "in1n",
+      "label": "Inverting current input",
+      "default_pin": "2",
+      "role": "input"
+    },
+    {
+      "id": "vp",
+      "label": "Positive supply",
+      "default_pin": "3",
+      "role": "power"
+    },
+    {
+      "id": "vn",
+      "label": "Negative supply",
+      "default_pin": "4",
+      "role": "reference"
+    },
+    {
+      "id": "out1",
+      "label": "Output",
+      "default_pin": "5",
+      "role": "output"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "slew",
+      "label": "Slew rate",
+      "default": "5500Meg",
+      "unit": "V/s",
+      "min": 1,
+      "max": 10000000000.0
+    },
+    {
+      "id": "source_limit",
+      "label": "Output source current limit per channel",
+      "default": "330m",
+      "unit": "A",
+      "min": 1e-06,
+      "max": 10
+    },
+    {
+      "id": "sink_limit",
+      "label": "Output sink current limit per channel",
+      "default": "330m",
+      "unit": "A",
+      "min": 1e-06,
+      "max": 10
+    },
+    {
+      "id": "rout",
+      "label": "Output stage resistance",
+      "default": "2",
+      "unit": "Ohm",
+      "min": 0.01,
+      "max": 1000000.0
+    },
+    {
+      "id": "high_drop",
+      "label": "Upper output headroom",
+      "default": "1.1",
+      "unit": "V",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "low_drop",
+      "label": "Lower output headroom",
+      "default": "1.1",
+      "unit": "V",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "vmin",
+      "label": "Minimum supply difference",
+      "default": "5",
+      "unit": "V",
+      "min": 0.1,
+      "max": 100
+    },
+    {
+      "id": "vmax",
+      "label": "Maximum supply difference",
+      "default": "12",
+      "unit": "V",
+      "min": 0.1,
+      "max": 100
+    },
+    {
+      "id": "offset",
+      "label": "Input offset voltage",
+      "default": "2m",
+      "unit": "V",
+      "min": -0.1,
+      "max": 0.1
+    },
+    {
+      "id": "bias",
+      "label": "Input bias current; negative flows out",
+      "default": "50u",
+      "unit": "A",
+      "min": -0.001,
+      "max": 0.001
+    },
+    {
+      "id": "rin",
+      "label": "Differential input resistance",
+      "default": "110k",
+      "unit": "Ohm",
+      "min": 1,
+      "max": 1000000000000000.0
+    },
+    {
+      "id": "cin",
+      "label": "Input capacitance",
+      "default": "2.6p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 1e-06
+    },
+    {
+      "id": "cout",
+      "label": "Output capacitance",
+      "default": "2p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 1e-06
+    },
+    {
+      "id": "iq",
+      "label": "Package quiescent current",
+      "default": "14m",
+      "unit": "A",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "warning_current",
+      "label": "Output current warning per channel",
+      "default": "175m",
+      "unit": "A",
+      "min": 0,
+      "max": 10
+    },
+    {
+      "id": "transresistance",
+      "label": "Open-loop transresistance",
+      "default": "250k",
+      "unit": "Ohm",
+      "min": 1,
+      "max": 1000000000.0
+    },
+    {
+      "id": "inverting_resistance",
+      "label": "Inverting input resistance",
+      "default": "8",
+      "unit": "Ohm",
+      "min": 0.01,
+      "max": 1000000.0
+    },
+    {
+      "id": "compensation_capacitance",
+      "label": "Transimpedance compensation capacitance",
+      "default": ".72p",
+      "unit": "F",
+      "min": 1e-15,
+      "max": 1e-06
+    }
+  ],
+  "matches": {
+    "library_ids": [
+      "laser_driver_schlib:Generic_Opamp"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "spice": {
+    "instance": [
+      "Bpower_${id} power_${id} 0 V={v(${pin:vp},${pin:vn}) >= ${param:vmin} && v(${pin:vp},${pin:vn}) <= ${param:vmax}}",
+      "Biq_${id} ${pin:vp} ${pin:vn} I={v(power_${id}) > .5 ? ${param:iq} : 0}",
+      "Rin1_${id} ${pin:in1p} ${pin:vn} ${param:rin}",
+      "Cin1p_${id} ${pin:in1p} ${pin:vn} ${param:cin}",
+      "Bib1p_${id} ${pin:in1p} ${pin:vn} I={v(power_${id}) > .5 ? ${param:bias} : 0}",
+      "Bib1n_${id} ${pin:in1n} ${pin:vn} I={v(power_${id}) > .5 ? ${param:bias} : 0}",
+      "Cdom1_${id} state1_${id} 0 ${param:compensation_capacitance}",
+      "Rdom1_${id} state1_${id} 0 ${param:transresistance}",
+      "Berror1_${id} 0 state1_${id} I={v(power_${id}) > .5 ? ${param:compensation_capacitance}*${param:slew}*tanh((v(${pin:in1p},${pin:in1n})+${param:offset})/(${param:inverting_resistance}*${param:compensation_capacitance}*${param:slew})) : 0}",
+      "Bclamp1_${id} state1_${id} 0 I={(max(0,v(state1_${id})-(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop})))-max(0,${param:low_drop}-v(state1_${id})))/20}",
+      "Vout1_${id} ${pin:out1} out1_${id} 0",
+      "Bsource1_${id} out1_${id} ${pin:vp} I={v(power_${id}) > .5 ? -max(0,${param:source_limit}*tanh(((min(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop}),max(${param:low_drop},v(state1_${id}))))-v(out1_${id},${pin:vn}))/(${param:rout}*${param:source_limit}))) : 0}",
+      "Bsink1_${id} out1_${id} ${pin:vn} I={v(power_${id}) > .5 ? max(0,${param:sink_limit}*tanh((v(out1_${id},${pin:vn})-(min(max(${param:low_drop},v(${pin:vp},${pin:vn})-${param:high_drop}),max(${param:low_drop},v(state1_${id})))))/(${param:rout}*${param:sink_limit}))) : 0}",
+      "Cout1_${id} out1_${id} ${pin:vn} ${param:cout}",
+      "Roff1_${id} out1_${id} ${pin:vn} 1G",
+      "Bbuffer_${id} buffer_${id} 0 V={v(${pin:in1p})+${param:offset}}",
+      "Sinput_${id} ${pin:in1n} buffer_${id} power_${id} 0 input_${id}"
+    ],
+    "definitions": [
+      ".model input_${id} SW(Ron=${param:inverting_resistance} Roff=1e12 Vt=.5 Vh=0)",
+      ".options method=gear maxord=2"
+    ]
+  },
+  "nominal_temperature_c": 25,
+  "model_notes": [
+    "Own 25 C current-feedback approximation with an input buffer, 8-ohm inverting input, 250-kohm open-loop transresistance and nominal compensation pole. This is a five-terminal simulation drawing, not a package footprint.",
+    "5500 V/us nominal slew, 330 mA typical short-circuit ceiling, 175 mA current warning, 1.1 V rail headroom, 110 kohm / 2.6 pF noninverting input and 14 mA quiescent consumption at +/-5 V. Operate within the datasheet input common-mode range.",
+    "The 0.72 pF compensation value approximates 700 MHz closed-loop bandwidth with a 301-ohm feedback resistor and gain +2. Feedback resistance affects bandwidth; this is not a constant-GBW voltage-feedback substitution.",
+    "Input buffer loading is approximated; supply currents do not include its exact internal bias redistribution. Noise, distortion, secondary poles, RF parasitics, thermal effects and exact stability are omitted. Valid supply span 5 to 12 V.",
+    "Saturation-state clamp uses finite 20-ohm restoring resistance; compensation capacitor starts from the DC operating point when requested."
+  ],
+  "measurement_ports": {
+    "positive": "vp",
+    "negative": "vn"
+  },
+  "current_warning": {
+    "signal": "abs(i(Vout1_${id}))",
+    "limit_parameter": "warning_current"
+  },
+  "sources": [
+    "https://www.analog.com/media/en/technical-documentation/data-sheets/AD8009.pdf"
+  ],
+  "category": "Analog/Operational amplifiers",
+  "family": "Current-feedback amplifiers",
+  "default_footprint": ""
+}

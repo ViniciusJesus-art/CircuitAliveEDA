@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "backend": "ngspice",
+  "id": "counter_up_down3",
+  "name": "Three-bit binary up/down counter",
+  "description": "Generic modulo-eight counter: rising clock counts up with direction HIGH and down with direction LOW; starts at zero.",
+  "license": "GPL-3.0-or-later",
+  "category": "Analog/Signal processing",
+  "family": "Configurable functional blocks",
+  "pins": [
+    {
+      "id": "clock",
+      "label": "Rising-edge clock",
+      "default_pin": "1",
+      "role": "input"
+    },
+    {
+      "id": "direction",
+      "label": "HIGH up / LOW down",
+      "default_pin": "2",
+      "role": "input"
+    },
+    {
+      "id": "q0",
+      "label": "Bit 0 (LSB)",
+      "default_pin": "3",
+      "role": "output"
+    },
+    {
+      "id": "q1",
+      "label": "Bit 1",
+      "default_pin": "4",
+      "role": "output"
+    },
+    {
+      "id": "q2",
+      "label": "Bit 2 (MSB)",
+      "default_pin": "5",
+      "role": "output"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "low",
+      "label": "Output low",
+      "default": "0",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "high",
+      "label": "Output high",
+      "default": "5",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "vil",
+      "label": "Input LOW threshold",
+      "default": ".3",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "vih",
+      "label": "Input HIGH threshold",
+      "default": "3.5",
+      "unit": "V",
+      "min": -1000000.0,
+      "max": 1000000.0
+    },
+    {
+      "id": "delay",
+      "label": "Clock-to-output delay",
+      "default": "1n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    },
+    {
+      "id": "transition",
+      "label": "Output transition",
+      "default": "1n",
+      "unit": "s",
+      "min": 1e-12,
+      "max": 1
+    }
+  ],
+  "matches": {
+    "library_ids": [
+      "up-down:Up-Down"
+    ]
+  },
+  "ignore_legacy_spice_fields": true,
+  "model_notes": [
+    "Generic modulo-eight counter: rising clock counts up with direction HIGH and down with direction LOW; starts at zero.",
+    "State is stored by three synchronous flip-flops. No external state-machine file is loaded; delay, logic thresholds and output levels are configurable. No physical IC or datasheet is implied."
+  ],
+  "sources": [
+    "https://ngspice.sourceforge.io/docs/ngspice-manual.pdf"
+  ],
+  "spice": {
+    "instance": [
+      "Aadc_${id} [${pin:clock} ${pin:direction}] [clock_${id} direction_${id}] adc_${id}",
+      "Aone_${id} one_${id} one_${id}",
+      "Azero_${id} zero_${id} zero_${id}",
+      "Amatch0_${id} [bit0_${id} direction_${id}] match0_${id} match_${id}",
+      "Amatch1_${id} [bit1_${id} direction_${id}] match1_${id} match_${id}",
+      "Acarry_${id} [match0_${id} match1_${id}] carry_${id} gate_${id}",
+      "Aff0_${id} one_${id} clock_${id} zero_${id} zero_${id} bit0_${id} null flip_${id}",
+      "Aff1_${id} match0_${id} clock_${id} zero_${id} zero_${id} bit1_${id} null flip_${id}",
+      "Aff2_${id} carry_${id} clock_${id} zero_${id} zero_${id} bit2_${id} null flip_${id}",
+      "Adac0_${id} [bit0_${id}] [${pin:q0}] dac_${id}",
+      "Adac1_${id} [bit1_${id}] [${pin:q1}] dac_${id}",
+      "Adac2_${id} [bit2_${id}] [${pin:q2}] dac_${id}"
+    ],
+    "definitions": [
+      ".model adc_${id} adc_bridge(in_low=${param:vil} in_high=${param:vih})",
+      ".model one_${id} d_pullup",
+      ".model zero_${id} d_pulldown",
+      ".model match_${id} d_xnor(rise_delay=1p fall_delay=1p)",
+      ".model gate_${id} d_and(rise_delay=1p fall_delay=1p)",
+      ".model flip_${id} d_tff(ic=0 clk_delay=${param:delay} rise_delay=1p fall_delay=1p)",
+      ".model dac_${id} dac_bridge(out_low=${param:low} out_high=${param:high} out_undef={( ${param:low}+${param:high})/2} t_rise=${param:transition} t_fall=${param:transition})"
+    ]
+  }
+}

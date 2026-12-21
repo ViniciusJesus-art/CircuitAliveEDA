@@ -6,6 +6,7 @@
 #pragma once
 
 #include "programmable_device.h"
+#include "host_bridge_protocols.h"
 #include <memory>
 #include <map>
 
@@ -32,13 +33,30 @@ public:
                     unsigned aMaxWorkers = 0 );
     /// Restore original images and peripheral state; simulated time returns to zero.
     void Reset();
+    /// A functional board programmer; called only at a confirmed frontier.
+    /// begin freezes the target, commit resets into the uploaded application,
+    /// abort restarts its previous image. Session Reset restores the input file.
+    std::vector<std::uint8_t> ProgramFirmware(const std::string& aDevice,
+        const std::string& aOperation,const std::vector<std::uint8_t>& aImage = {});
+    bool ProgrammingReady(const std::string& aDevice) const;
     /// Inputs apply at the previously confirmed runtime time. Events retain backend timestamps.
     /// Cooperative configurations may yield earlier; Time() reports the actual boundary.
     /// Peer windows can be computed ahead, but States()/returned events never
     /// expose times after Time(). Requests must respect the user's batch limit.
+    /// aAllowDeferredIdle requires a memoryless circuit with held independent
+    /// sources and a request capped at native-device deadlines. Quiet peers may
+    /// defer interpreter work; a sole active peer may use prepareHeldWindow().
     std::vector<PROGRAMMABLE_PIN_STATE> AdvanceTo(
-            double aTime, const std::vector<PROGRAMMABLE_PIN_INPUT>& aInputs = {} );
+            double aTime, const std::vector<PROGRAMMABLE_PIN_INPUT>& aInputs = {},
+            bool aInputsHeldWhileIdle = false, bool aAllowDeferredIdle = false );
+    // Common quiet horizon, available only when all private frontiers fit in
+    // overlapping intervals without an internal wake-up or unpublished edge.
+    double SafeIdleUntil() const;
     std::vector<PROGRAMMABLE_PIN_STATE> States() const;
+    /// Transaction I/O at a confirmed frontier; no OS access is exposed to scripts.
+    std::vector<HOST_USB_TRANSFER> ExchangeUSB( const std::string&, const std::vector<HOST_USB_TRANSFER>& );
+    std::vector<HOST_NETWORK_FRAME> ExchangeNetwork( const std::string&,
+            const std::vector<HOST_NETWORK_FRAME>&, const HOST_NETWORK_LINK& );
     double NextEventTime() const;
     double Time() const;
     /// Optional bounded presentation state, read only at a confirmed execution boundary.

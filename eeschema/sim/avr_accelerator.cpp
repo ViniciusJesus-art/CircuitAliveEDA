@@ -68,6 +68,7 @@ struct CPU
     bool plainIOReads = false;
     bool batchGPIO = false;
     bool unchangedTimerControls = false;
+    bool adcStatusRead = false;
     std::vector<GPIO_WRITE> gpioWrites;
     std::array<std::uint8_t,6> gpioBefore{};
     CPU( std::uint8_t* memory, std::size_t memorySize, std::uint8_t* flash, std::size_t flashSize,
@@ -132,6 +133,7 @@ bool PeripheralAccess( CPU& cpu, int opcode )
     const bool counterRead = address == 0x46 && cpu.counterBase >= 0
         && ( ( opcode & 0xf800 ) == 0xb000 || ( opcode & 0xd200 ) == 0x8000 );
     const bool timerFlagRead = address == 0x35 && cpu.counterBase >= 0 && read;
+    const bool adcRead = address == 0x7a && cpu.adcStatusRead && read;
     const bool plainRead=cpu.plainIOReads && read && (address==0x24||address==0x25
         ||address==0x27||address==0x28||address==0x2a||address==0x2b
         ||address==0x44||address==0x80||address==0xb0);
@@ -156,7 +158,7 @@ bool PeripheralAccess( CPU& cpu, int opcode )
         &&(address==0x44||address==0x80||address==0xb0)
         &&cpu.data[(opcode&0x1f0)>>4]==cpu.data[address];
     return address >= 32 && address < 256 && !( address >= 93 && address <= 95 )
-           && !counterRead && !timerFlagRead && !plainRead && !(gpioWrite&&!captureChange)&&!unchangedControl;
+           && !counterRead && !timerFlagRead && !adcRead && !plainRead && !(gpioWrite&&!captureChange)&&!unchangedControl;
 }
 
 bool Instruction( CPU& cpu, int opcode, double deadline = std::numeric_limits<double>::infinity() )
@@ -174,6 +176,17 @@ bool Instruction( CPU& cpu, int opcode, double deadline = std::numeric_limits<do
 // PC and cycle matches the instruction decoder, including signed overflow.
 int DelayLoop( CPU& cpu, int opcode, double limit, int budget )
 {
+    // LDS Rd,ADCSRA; SBRC Rd,ADSC; RJMP back. ADCSRA has no read side
+    // effects and remains constant until the adapter's ADC deadline. Preserve
+    // the last loaded register, PC and SREG while counting complete polls.
+    const int reg=(opcode>>4)&31;
+    if(cpu.adcStatusRead&&(opcode&0xfe0f)==0x9000&&cpu.progMem[cpu.pc+1]==0x7a
+        &&cpu.pc+3<int(cpu.progBytes.length/2)&&cpu.progMem[cpu.pc+2]==(0xfc06|(reg<<4))
+        &&cpu.progMem[cpu.pc+3]==0xcffc&&(cpu.data[0x7a]&0x40))
+    {
+        const int iterations=std::min(budget/3,int((limit-cpu.cycles)/5));
+        if(iterations>1){cpu.data[reg]=cpu.data[0x7a];cpu.cycles+=iterations*5;return iterations*3;}
+    }
     if(opcode==0xcfff) // RJMP to this same instruction; no register/flag changes.
     {
         const int count=std::min(budget,static_cast<int>((limit-cpu.cycles-6)/2));
@@ -184,12 +197,12 @@ int DelayLoop( CPU& cpu, int opcode, double limit, int budget )
     const bool byte=(opcode&0xfe0f)==0x940a; // DEC r0..r31.
     if(!word&&!byte)return 0;
     if(cpu.progMem[cpu.pc+1]!=0xf7f1)return 0; // BRNE back to the previous instruction.
-    const int reg=word?24+((opcode>>3)&6):(opcode>>4)&31;
-    const int value=cpu.data[reg]+(word?(cpu.data[reg+1]<<8):0),cycles=word?4:3;
+    const int delayReg=word?24+((opcode>>3)&6):(opcode>>4)&31;
+    const int value=cpu.data[delayReg]+(word?(cpu.data[delayReg+1]<<8):0),cycles=word?4:3;
     const int iterations=std::min({budget/2,value-1,static_cast<int>((limit-cpu.cycles-6)/cycles)});
     if(iterations<=1)return 0;
     const int beforeLast=value-iterations+1;
-    cpu.data[reg]=beforeLast;if(word)cpu.data[reg+1]=beforeLast>>8;
+    cpu.data[delayReg]=beforeLast;if(word)cpu.data[delayReg+1]=beforeLast>>8;
     cpu.cycles+=(iterations-1)*cycles;
     Instruction(cpu,opcode);Instruction(cpu,0xf7f1);
     return iterations*2;
@@ -229,7 +242,7 @@ JSValue Execute( JSContext* context, JSValueConst, int argc, JSValueConst* args 
         && counterCycle >= 0 && counterCycle <= cycles
         && ( counterBase == -1 || ( counterDivider > 0 && counterDivider <= 1024 ) );
     if(argc>=9)valid=valid&&JS_ToInt32(context,&plainIOReads,args[8])==0&&(plainIOReads==0||plainIOReads==1);
-    if(argc==10)valid=valid&&JS_ToInt32(context,&batchGPIO,args[9])==0&&batchGPIO>=0&&batchGPIO<=7;
+    if(argc==10)valid=valid&&JS_ToInt32(context,&batchGPIO,args[9])==0&&batchGPIO>=0&&batchGPIO<=15;
     JSValue result;
     if( !valid ) result = JS_ThrowTypeError( context, "Invalid AVR execution buffer or deadline" );
     else
@@ -238,6 +251,7 @@ JSValue Execute( JSContext* context, JSValueConst, int argc, JSValueConst* args 
         cpu.counterBase = counterBase; cpu.counterCycle = counterCycle; cpu.counterDivider = counterDivider;
         cpu.plainIOReads=plainIOReads;
         cpu.batchGPIO=batchGPIO&1;cpu.unchangedTimerControls=batchGPIO&2;
+        cpu.adcStatusRead=batchGPIO&8;
         const bool fillDeadline=batchGPIO&4;
         constexpr std::array<int,6> gpioAddresses{0x24,0x25,0x27,0x28,0x2a,0x2b};
         if(batchGPIO)for(unsigned i=0;i<6;++i)cpu.gpioBefore[i]=cpu.data[gpioAddresses[i]];
