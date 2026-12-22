@@ -10,6 +10,7 @@
 #include <gal/graphics_abstraction_layer.h>
 #include <algorithm>
 #include <set>
+#include "lcd_font.h"
 
 namespace CIRCUITALIVE
 {
@@ -128,7 +129,7 @@ void SIMULATION_OVERLAY::Render( const SCHEMATIC_SNAPSHOT& aCircuit,
             const bool powered=state.value("powered",false),on=powered&&state.value("display",false);
             const bool backlight=powered&&state.value("backlight",false);
             SetIsFill(true);SetIsStroke(true);SetLineWidth(schIUScale.mmToIU(.12));
-            SetStrokeColor(KIGFX::COLOR4D(.08,.2,.10,1));SetFillColor(backlight?KIGFX::COLOR4D(.58,.84,.2,1):KIGFX::COLOR4D(.31,.42,.25,1));
+            SetStrokeColor(KIGFX::COLOR4D(.08,.2,.10,1));SetFillColor(backlight?KIGFX::COLOR4D(.66,.80,.29,1):KIGFX::COLOR4D(.31,.42,.25,1));
             SetDepthOffset(1);
             Rectangle(VECTOR2D(box.GetOrigin()),VECTOR2D(box.GetEnd()));
             SetDepthOffset(0);
@@ -136,35 +137,41 @@ void SIMULATION_OVERLAY::Render( const SCHEMATIC_SNAPSHOT& aCircuit,
             if(!on)continue;
             const auto cells=state.at("cells").get<std::vector<int>>();const auto cg=state.at("cgram").get<std::vector<int>>();
             if(cells.size()!=32||cg.size()!=64)continue;
-            const double cw=box.GetWidth()/17.0,ch=box.GetHeight()/2.5;
-            const VECTOR2D origin=VECTOR2D(box.GetOrigin())+VECTOR2D(cw*.5,ch*.25);
-            SetStrokeColor(KIGFX::COLOR4D(.03,.1,.03,1));SetFillColor(KIGFX::COLOR4D(.03,.1,.03,1));
-            SetGlyphSize(VECTOR2I(cw*.65,ch*.65));SetLineWidth(schIUScale.mmToIU(.08));
-            for(int i=0;i<32;++i)
+            // Keep square pixels even when the user resizes the display. A
+            // character occupies 5x8 dots, with a column between characters
+            // and three dot pitches between the two lines.
+            const double pitch = std::min( box.GetWidth() / 99.0, box.GetHeight() / 23.0 );
+            const VECTOR2D origin = VECTOR2D( box.GetOrigin() )
+                    + VECTOR2D( ( box.GetWidth() - 95 * pitch ) / 2,
+                                ( box.GetHeight() - 19 * pitch ) / 2 );
+            const KIGFX::COLOR4D lit( .10, .16, .045, 1 );
+            const KIGFX::COLOR4D unlit = backlight ? KIGFX::COLOR4D( .63, .77, .28, 1 )
+                                                  : KIGFX::COLOR4D( .29, .39, .23, 1 );
+            SetIsFill( true );
+            SetIsStroke( false );
+            for( int i = 0; i < 32; ++i )
             {
-                const VECTOR2D at=origin+VECTOR2D((i%16)*cw,(i/16)*ch);
-                const int code=cells[i];
-                if(code<16)
+                auto rows = LcdRomRows( cells[i] );
+                if( cells[i] >= 0 && cells[i] < 16 )
+                    for( int row = 0; row < 8; ++row )
+                        rows[row] = cg[( cells[i] & 7 ) * 8 + row] & 0x1f;
+                const int address = ( i / 16 ? 64 : 0 ) + ( i % 16 + state.value( "shift", 0 ) ) % 40;
+                if( address == state.value( "address", -1 ) )
                 {
-                    SetIsFill(true);
-                    for(int row=0;row<8;++row)for(int col=0;col<5;++col)if(cg[(code&7)*8+row]&(16>>col))
-                        Rectangle(at+VECTOR2D(col*cw/6.0,row*ch/9.0),at+VECTOR2D((col+.75)*cw/6.0,(row+.75)*ch/9.0));
-                    SetIsFill(false);
+                    if( state.value( "cursor", false ) ) rows[7] = 0x1f;
+                    if( state.value( "blink", false ) ) rows.fill( 0x1f );
                 }
-                else if(code!=32)
-                {
-                    wxString text;
-                    if(code>=32&&code<=126)text=wxString(static_cast<wxChar>(code));
-                    else if(code==0xdf)text=wxString::FromUTF8("°");else if(code==0xff)text=wxString::FromUTF8("█");else text="?";
-                    BitmapText(text,VECTOR2I(at+VECTOR2D(cw*.4,ch*.45)),ANGLE_0);
-                }
-                const int address=(i/16?64:0)+(i%16+state.value("shift",0))%40;
-                if(address==state.value("address",-1))
-                {
-                    if(state.value("cursor",false))Line(at+VECTOR2D(0,ch*.9),at+VECTOR2D(cw*.8,ch*.9));
-                    if(state.value("blink",false)){SetIsFill(true);Rectangle(at,at+VECTOR2D(cw*.8,ch*.9));SetIsFill(false);}
-                }
+                const VECTOR2D at = origin + VECTOR2D( ( i % 16 ) * 6 * pitch, ( i / 16 ) * 11 * pitch );
+                for( int row = 0; row < 8; ++row )
+                    for( int col = 0; col < 5; ++col )
+                    {
+                        SetFillColor( ( rows[row] & ( 0x10 >> col ) ) ? lit : unlit );
+                        const VECTOR2D dot = at + VECTOR2D( col * pitch, row * pitch );
+                        Rectangle( dot, dot + VECTOR2D( .82 * pitch, .82 * pitch ) );
+                    }
             }
+            SetIsFill( false );
+            SetIsStroke( true );
         }
         catch(const std::exception&){} // Invalid optional presentation cannot disrupt editor rendering.
     }

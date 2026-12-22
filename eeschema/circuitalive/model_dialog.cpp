@@ -399,6 +399,10 @@ private:
                 }
                 if(parameter.id=="arduino_ide")
                 {
+                    // A checkbox cannot display the numeric fields' empty
+                    // "inherit default" state. Show the effective value.
+                    m_parameters->SetCellValue(row,1,
+                        ParseComponentValue(value.empty()?parameter.defaultValue:value)==1?"1":"");
                     m_parameters->SetCellRenderer(row,1,new wxGridCellBoolRenderer());
                     m_parameters->SetCellEditor(row,1,new wxGridCellBoolEditor());
                 }
@@ -431,7 +435,7 @@ private:
         }
         else if(m_parameterPages->GetPageCount()>1){m_parameterPages->RemovePage(1);m_appearance->Hide();}
         m_files->Show(m_model && !m_model->resources.empty());
-        m_arduinoSetup->Show(m_model&&m_model->id=="mcu_arduino_uno_r3");
+        m_arduinoSetup->Show(m_model&&m_model->runtime&&m_model->runtime->optionParameters.contains("arduinoIde"));
 #ifdef _WIN32
         m_arduinoSetup->Hide();
 #endif
@@ -463,7 +467,9 @@ private:
         if(m_positive->GetSelection()>=0)selected.positive=m_model->pins.at(m_positive->GetSelection()).id;
         if(m_negative->GetSelection()>=0)selected.negative=m_model->pins.at(m_negative->GetSelection()).id;
         for( std::size_t i = 0; i < m_model->parameters.size(); ++i )
-            if( auto value = m_parameters->GetCellValue( i, 1 ).ToStdString(wxConvUTF8); !value.empty() )
+            if(m_model->parameters[i].id=="arduino_ide")
+                m_component.modelParameters["arduino_ide"]=m_parameters->GetCellValue(i,1)=="1"?"1":"0";
+            else if( auto value = m_parameters->GetCellValue( i, 1 ).ToStdString(wxConvUTF8); !value.empty() )
                 m_component.modelParameters[m_model->parameters[i].id] = value;
     }
     CIRCUIT_COMPONENT m_component;

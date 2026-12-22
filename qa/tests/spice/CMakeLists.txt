@@ -202,6 +202,17 @@ if( TARGET circuitalive_sim_session )
     kicad_add_boost_test( qa_host_access_gui qa_host_access_gui )
     add_dependencies( qa_host_access_gui circuitalive-arduino-discovery )
     setup_qa_env( qa_host_access_gui )
+    # The ordinary SPICE fixture uses wxAppConsole; real model dialogs require
+    # GTK/wxApp initialization and a display, so keep this test in a GUI runner.
+    add_executable( qa_arduino_model_gui test_arduino_model_gui.cpp
+        ${PROJECT_SOURCE_DIR}/qa/mocks/kicad/common_mocks.cpp )
+    target_link_libraries( qa_arduino_model_gui PRIVATE eeschema_kiface_objects common scripting kimath
+        qa_utils qa_schematic_utils markdown_lib ${NGSPICE_LIBRARY} ${GDI_PLUS_LIBRARIES}
+        Boost::headers Boost::unit_test_framework )
+    target_compile_definitions( qa_arduino_model_gui PRIVATE BOOST_TEST_DYN_LINK BOOST_TEST_ALTERNATIVE_INIT_API
+        CIRCUITALIVE_TEST_EXAMPLES="${PROJECT_SOURCE_DIR}/demos/simulation/New-Feature" )
+    kicad_add_boost_test( qa_arduino_model_gui qa_arduino_model_gui )
+    setup_qa_env( qa_arduino_model_gui )
     add_test( NAME qa_interactive_sim COMMAND qa_interactive_sim --log_level=test_suite )
     # Full catalog sweeps launch thousands of isolated workers. Windows runners
     # exceed ten minutes even while every case continues to make progress.

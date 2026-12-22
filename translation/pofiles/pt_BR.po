@@ -85442,3 +85442,27 @@ msgstr "Não foi possível salvar o firmware Arduino: "
 
 msgid "Firmware-driven AVR functional model: GPIO, timers/PWM/capture, ADC/comparator, USART, SPI/TWI, watchdog, sleep and Flash self-programming. Configure clock, fuses, supply range/current and input sampling. Oscillator, calibration and consumption use functional approximations. Arduino IDE upload is enabled by default and exposes a virtual board after Host Bridge authorization (Linux). Firmware files are optional in that mode; successful uploads are saved per board in the project and restored on subsequent runs. Uses a functional STK500v1 programmer and electrical UART, without emulating the ATmega16U2 USB chip. VIN and board regulators are not modeled."
 msgstr "Modelo funcional AVR com firmware: GPIO, temporizadores/PWM/captura, ADC/comparador, USART, SPI/TWI, watchdog, sleep e autoprogramação da Flash. Configure clock, fuses, faixa de alimentação/consumo e amostragem das entradas. Oscilador, calibração e consumo usam aproximações funcionais. Upload pela Arduino IDE vem habilitado e expõe uma placa virtual após autorização do Host Bridge (Linux). Firmware inicial é opcional; uploads concluídos são salvos por placa no projeto e retomados nas próximas simulações. Usa gravador funcional STK500v1 e UART elétrica, sem emular o chip USB ATmega16U2. VIN e reguladores da placa não são modelados."
+
+msgid "Arduino UNO R2 firmware"
+msgstr "Firmware Arduino UNO R2"
+
+msgid "Arduino Nano 3.x firmware"
+msgstr "Firmware Arduino Nano 3.x"
+
+msgid "Arduino Nano 2.x firmware"
+msgstr "Firmware Arduino Nano 2.x"
+
+msgid "Programs the simulated Arduino application flash and resets the MCU."
+msgstr "Grava a Flash de aplicação do Arduino simulado e reinicia a MCU."
+
+msgid "Arduino IDE integration is installed and will be reused automatically. Restart the Arduino IDE if it is open. Select the matching CircuitAlive board and its CircuitAlive port. Arduino AVR Boards must be installed through the IDE Boards Manager."
+msgstr "A integração com a Arduino IDE está instalada e será reutilizada automaticamente. Reinicie a Arduino IDE se estiver aberta. Selecione a placa CircuitAlive correspondente e sua porta CircuitAlive. Arduino AVR Boards deve estar instalado pelo Gerenciador de Placas da IDE."
+
+msgid "Saved Arduino firmware size does not match board: "
+msgstr "O tamanho do firmware Arduino salvo não corresponde à placa: "
+
+msgid "Functional Arduino AVR board using the shared AVR CPU/peripheral engine. Arduino IDE discovery, upload and Serial Monitor are enabled by default after authorization. Uploaded Flash is saved per board in the project. USB bridge silicon and board regulators are not emulated."
+msgstr "Placa Arduino AVR funcional com motor compartilhado de CPU e periféricos. Descoberta pela Arduino IDE, upload e Monitor Serial habilitados por padrão após autorização. O firmware enviado é salvo por placa no projeto. O chip de interface USB e os reguladores da placa não são emulados."
+
+msgid "Arduino Nano classic firmware"
+msgstr "Firmware Arduino Nano clássico"

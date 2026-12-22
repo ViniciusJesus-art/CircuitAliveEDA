@@ -569,7 +569,7 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
                 if( result.config.programmableDevices.size() >= 32 )
                     throw std::runtime_error( "Circuit supports at most 32 programmable devices" );
                 const auto options=nlohmann::json::parse(runtime.optionsJson);
-                if(options.value("arduinoIde",0.)==1&&options.value("arduinoBoard","")=="uno")
+                if(ArduinoIdeUploadEnabled(c,model.model))
                 {
                     // The board's serial RX driver remains independent of the
                     // MCU's PD0 driver, preserving electrical contention.
@@ -592,7 +592,7 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
                         }
                         bridge.bindings.push_back(std::move(binding));
                     }
-                    bridge.optionsJson=nlohmann::json{{"transport","arduino"},{"arduinoBoard","uno"},
+                    bridge.optionsJson=nlohmann::json{{"transport","arduino"},{"arduinoBoard",options.at("arduinoBoard")},
                         {"programmerTarget",runtime.id},{"boardIdentity",c.identity.empty()?runtime.id:c.identity},
                         {"uploadFirmwarePath",PathUtf8(ArduinoFirmwarePath(c.projectDirectory,c.identity.empty()?runtime.id:c.identity))},
                         {"baud",9600},{"supplyMin",options.at("supplyMin")},{"supplyMax",options.at("supplyMax")}}.dump();

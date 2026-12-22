@@ -1,478 +1,485 @@
 {
-  "schema_version": 2,
   "backend": "ngspice+runtime",
-  "id": "mcu_arduino_uno_r3",
-  "name": "Arduino UNO R3 firmware",
-  "description": "Firmware-driven AVR functional model: GPIO, timers/PWM/capture, ADC/comparator, USART, SPI/TWI, watchdog, sleep and Flash self-programming. Configure clock, fuses, supply range/current and input sampling. Oscillator, calibration and consumption use functional approximations. Arduino IDE upload is enabled by default and exposes a virtual board after Host Bridge authorization (Linux). Firmware files are optional in that mode; successful uploads are saved per board in the project and restored on subsequent runs. Uses a functional STK500v1 programmer and electrical UART, without emulating the ATmega16U2 USB chip. VIN and board regulators are not modeled.",
-  "license": "GPL-3.0-or-later",
   "category": "Microcontrollers",
+  "description": "Firmware-driven AVR functional model: GPIO, timers/PWM/capture, ADC/comparator, USART, SPI/TWI, watchdog, sleep and Flash self-programming. Configure clock, fuses, supply range/current and input sampling. Oscillator, calibration and consumption use functional approximations. Arduino IDE upload is enabled by default and exposes a virtual board after Host Bridge authorization (Linux). Firmware files are optional in that mode; successful uploads are saved per board in the project and restored on subsequent runs. Uses a functional STK500v1 programmer and electrical UART, without emulating the ATmega16U2 USB chip. VIN and board regulators are not modeled.",
   "family": "AVR8",
-  "pins": [
-    {
-      "id": "nc",
-      "label": "NC",
-      "role": "passive",
-      "default_pin": "1"
-    },
-    {
-      "id": "ioref",
-      "label": "IOREF",
-      "role": "passive",
-      "default_pin": "2"
-    },
-    {
-      "id": "reset",
-      "label": "~{RESET}",
-      "role": "input",
-      "default_pin": "3"
-    },
-    {
-      "id": "v3v3",
-      "label": "3V3",
-      "role": "passive",
-      "default_pin": "4"
-    },
-    {
-      "id": "vcc",
-      "label": "+5V",
-      "role": "power",
-      "default_pin": "5"
-    },
-    {
-      "id": "gnd",
-      "label": "GND",
-      "role": "reference",
-      "default_pin": "6"
-    },
-    {
-      "id": "gnd_7",
-      "label": "GND",
-      "role": "reference",
-      "default_pin": "7"
-    },
-    {
-      "id": "vin",
-      "label": "VIN",
-      "role": "passive",
-      "default_pin": "8"
-    },
-    {
-      "id": "pc0",
-      "label": "A0",
-      "role": "bidirectional",
-      "default_pin": "9"
-    },
-    {
-      "id": "pc1",
-      "label": "A1",
-      "role": "bidirectional",
-      "default_pin": "10"
-    },
-    {
-      "id": "pc2",
-      "label": "A2",
-      "role": "bidirectional",
-      "default_pin": "11"
-    },
-    {
-      "id": "pc3",
-      "label": "A3",
-      "role": "bidirectional",
-      "default_pin": "12"
-    },
-    {
-      "id": "pc4",
-      "label": "SDA/A4",
-      "role": "bidirectional",
-      "default_pin": "13"
-    },
-    {
-      "id": "pc5",
-      "label": "SCL/A5",
-      "role": "bidirectional",
-      "default_pin": "14"
-    },
-    {
-      "id": "pd0",
-      "label": "D0/RX",
-      "role": "bidirectional",
-      "default_pin": "15"
-    },
-    {
-      "id": "pd1",
-      "label": "D1/TX",
-      "role": "bidirectional",
-      "default_pin": "16"
-    },
-    {
-      "id": "pd2",
-      "label": "D2",
-      "role": "bidirectional",
-      "default_pin": "17"
-    },
-    {
-      "id": "pd3",
-      "label": "D3",
-      "role": "bidirectional",
-      "default_pin": "18"
-    },
-    {
-      "id": "pd4",
-      "label": "D4",
-      "role": "bidirectional",
-      "default_pin": "19"
-    },
-    {
-      "id": "pd5",
-      "label": "D5",
-      "role": "bidirectional",
-      "default_pin": "20"
-    },
-    {
-      "id": "pd6",
-      "label": "D6",
-      "role": "bidirectional",
-      "default_pin": "21"
-    },
-    {
-      "id": "pd7",
-      "label": "D7",
-      "role": "bidirectional",
-      "default_pin": "22"
-    },
-    {
-      "id": "pb0",
-      "label": "D8",
-      "role": "bidirectional",
-      "default_pin": "23"
-    },
-    {
-      "id": "pb1",
-      "label": "D9",
-      "role": "bidirectional",
-      "default_pin": "24"
-    },
-    {
-      "id": "pb2",
-      "label": "D10",
-      "role": "bidirectional",
-      "default_pin": "25"
-    },
-    {
-      "id": "pb3",
-      "label": "D11",
-      "role": "bidirectional",
-      "default_pin": "26"
-    },
-    {
-      "id": "pb4",
-      "label": "D12",
-      "role": "bidirectional",
-      "default_pin": "27"
-    },
-    {
-      "id": "pb5",
-      "label": "D13",
-      "role": "bidirectional",
-      "default_pin": "28"
-    },
-    {
-      "id": "gnd_29",
-      "label": "GND",
-      "role": "reference",
-      "default_pin": "29"
-    },
-    {
-      "id": "aref",
-      "label": "AREF",
-      "role": "input",
-      "default_pin": "30"
-    },
-    {
-      "id": "sda",
-      "label": "SDA/A4",
-      "role": "bidirectional",
-      "default_pin": "31"
-    },
-    {
-      "id": "scl",
-      "label": "SCL/A5",
-      "role": "bidirectional",
-      "default_pin": "32"
-    }
-  ],
+  "id": "mcu_arduino_uno_r3",
+  "license": "GPL-3.0-or-later",
+  "matches": {
+    "excluded_library_ids": [],
+    "library_ids": [
+      "MCU_Module:Arduino_UNO_R3"
+    ]
+  },
+  "name": "Arduino UNO R3 firmware",
   "parameters": [
     {
+      "default": "1",
       "id": "arduino_ide",
       "label": "Enable Arduino IDE upload (0 / 1)",
-      "default": "1",
-      "min": 0,
       "max": 1,
+      "min": 0,
       "unit": ""
     },
     {
+      "default": "16Meg",
       "id": "clock_hz",
       "label": "CPU clock",
-      "unit": "Hz",
-      "default": "16Meg",
+      "max": 20000000.0,
       "min": 1000,
-      "max": 20000000.0
+      "unit": "Hz"
     },
     {
+      "default": "1u",
       "id": "sample_period",
       "label": "Electrical input sampling period",
-      "unit": "s",
-      "default": "1u",
+      "max": 0.001,
       "min": 1e-09,
-      "max": 0.001
+      "unit": "s"
     },
     {
+      "default": "1.8",
       "id": "supply_min",
       "label": "Minimum operating supply voltage",
-      "unit": "V",
-      "default": "1.8",
+      "max": 100,
       "min": 0.1,
-      "max": 100
+      "unit": "V"
     },
     {
+      "default": "5.5",
       "id": "supply_max",
       "label": "Maximum operating supply voltage",
-      "unit": "V",
-      "default": "5.5",
+      "max": 100,
       "min": 0.1,
-      "max": 100
+      "unit": "V"
     },
     {
+      "default": "5m",
       "id": "supply_current",
       "label": "Approximate supply current",
-      "unit": "A",
-      "default": "5m",
+      "max": 10,
       "min": 0,
-      "max": 10
+      "unit": "A"
     },
     {
+      "default": "226",
       "id": "fuse_low",
       "label": "Low fuse byte (decimal)",
-      "unit": "",
-      "default": "226",
+      "max": 255,
       "min": 0,
-      "max": 255
+      "unit": ""
     },
     {
+      "default": "223",
       "id": "fuse_high",
       "label": "High fuse byte (decimal)",
-      "unit": "",
-      "default": "223",
+      "max": 255,
       "min": 0,
-      "max": 255
+      "unit": ""
     },
     {
+      "default": "255",
       "id": "fuse_extended",
       "label": "Extended fuse byte (decimal)",
-      "unit": "",
-      "default": "255",
+      "max": 255,
       "min": 0,
-      "max": 255
+      "unit": ""
     },
     {
+      "default": "255",
       "id": "lock_bits",
       "label": "Initial lock byte (decimal)",
-      "unit": "",
-      "default": "255",
+      "max": 255,
       "min": 0,
-      "max": 255
+      "unit": ""
     },
     {
+      "default": "32768",
       "id": "timer2_hz",
       "label": "Timer2 asynchronous oscillator",
-      "unit": "Hz",
-      "default": "32768",
+      "max": 20000000,
       "min": 1,
-      "max": 20000000
+      "unit": "Hz"
+    }
+  ],
+  "pins": [
+    {
+      "default_pin": "1",
+      "id": "nc",
+      "label": "NC",
+      "role": "passive"
+    },
+    {
+      "default_pin": "2",
+      "id": "ioref",
+      "label": "IOREF",
+      "role": "passive"
+    },
+    {
+      "default_pin": "3",
+      "id": "reset",
+      "label": "~{RESET}",
+      "role": "input"
+    },
+    {
+      "default_pin": "4",
+      "id": "v3v3",
+      "label": "3V3",
+      "role": "passive"
+    },
+    {
+      "default_pin": "5",
+      "id": "vcc",
+      "label": "+5V",
+      "role": "power"
+    },
+    {
+      "default_pin": "6",
+      "id": "gnd",
+      "label": "GND",
+      "role": "reference"
+    },
+    {
+      "default_pin": "7",
+      "id": "gnd_7",
+      "label": "GND",
+      "role": "reference"
+    },
+    {
+      "default_pin": "8",
+      "id": "vin",
+      "label": "VIN",
+      "role": "passive"
+    },
+    {
+      "default_pin": "9",
+      "id": "pc0",
+      "label": "A0",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "10",
+      "id": "pc1",
+      "label": "A1",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "11",
+      "id": "pc2",
+      "label": "A2",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "12",
+      "id": "pc3",
+      "label": "A3",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "13",
+      "id": "pc4",
+      "label": "SDA/A4",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "14",
+      "id": "pc5",
+      "label": "SCL/A5",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "15",
+      "id": "pd0",
+      "label": "D0/RX",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "16",
+      "id": "pd1",
+      "label": "D1/TX",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "17",
+      "id": "pd2",
+      "label": "D2",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "18",
+      "id": "pd3",
+      "label": "D3",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "19",
+      "id": "pd4",
+      "label": "D4",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "20",
+      "id": "pd5",
+      "label": "D5",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "21",
+      "id": "pd6",
+      "label": "D6",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "22",
+      "id": "pd7",
+      "label": "D7",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "23",
+      "id": "pb0",
+      "label": "D8",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "24",
+      "id": "pb1",
+      "label": "D9",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "25",
+      "id": "pb2",
+      "label": "D10",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "26",
+      "id": "pb3",
+      "label": "D11",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "27",
+      "id": "pb4",
+      "label": "D12",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "28",
+      "id": "pb5",
+      "label": "D13",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "29",
+      "id": "gnd_29",
+      "label": "GND",
+      "role": "reference"
+    },
+    {
+      "default_pin": "30",
+      "id": "aref",
+      "label": "AREF",
+      "role": "input"
+    },
+    {
+      "default_pin": "31",
+      "id": "sda",
+      "label": "SDA/A4",
+      "role": "bidirectional"
+    },
+    {
+      "default_pin": "32",
+      "id": "scl",
+      "label": "SCL/A5",
+      "role": "bidirectional"
     }
   ],
   "resources": [
     {
-      "id": "firmware",
-      "label": "Firmware (Flash)",
-      "kind": "firmware",
       "formats": [
         "ihex",
         "bin"
       ],
-      "required": true,
-      "max_bytes": 196608
+      "id": "firmware",
+      "kind": "firmware",
+      "label": "Firmware (Flash)",
+      "max_bytes": 196608,
+      "required": true
     },
     {
-      "id": "eeprom",
-      "label": "Initial EEPROM image",
-      "kind": "eeprom",
       "formats": [
         "ihex",
         "bin"
       ],
-      "required": false,
-      "max_bytes": 69632
+      "id": "eeprom",
+      "kind": "eeprom",
+      "label": "Initial EEPROM image",
+      "max_bytes": 69632,
+      "required": false
     }
   ],
   "runtime": {
     "api_version": 1,
-    "engine": "javascript",
+    "clock_parameter": "clock_hz",
     "device": "atmega328p",
+    "eeprom_bytes": 1024,
+    "eeprom_resource": "eeprom",
+    "engine": "javascript",
+    "firmware_bytes": 32768,
+    "firmware_resource": "firmware",
+    "gnd": "gnd",
+    "max_supply": 5.5,
+    "max_supply_parameter": "supply_max",
+    "min_supply": 1.8,
+    "min_supply_parameter": "supply_min",
     "modules": [
       "../runtime/avr8js.js"
     ],
-    "clock_parameter": "clock_hz",
-    "firmware_resource": "firmware",
-    "firmware_bytes": 32768,
-    "eeprom_resource": "eeprom",
-    "eeprom_bytes": 1024,
-    "vcc": "vcc",
-    "gnd": "gnd",
-    "min_supply": 1.8,
-    "max_supply": 5.5,
+    "option_parameters": {
+      "arduinoIde": "arduino_ide",
+      "fuseExtended": "fuse_extended",
+      "fuseHigh": "fuse_high",
+      "fuseLow": "fuse_low",
+      "lockBits": "lock_bits",
+      "timer2Hz": "timer2_hz"
+    },
     "options": {
-      "sramBytes": 2048,
-      "arduinoBoard": "uno"
+      "arduinoBoard": "uno",
+      "sramBytes": 2048
     },
     "pins": [
       {
-        "id": "RESET",
-        "port": "reset",
         "drive": true,
-        "drive_when_parameter": "fuse_high",
         "drive_mask": 128,
-        "drive_value": 0
+        "drive_value": 0,
+        "drive_when_parameter": "fuse_high",
+        "id": "RESET",
+        "port": "reset"
       },
       {
+        "drive": false,
         "id": "VCC",
-        "port": "vcc",
-        "drive": false
+        "port": "vcc"
       },
       {
+        "drive": false,
         "id": "GND",
-        "port": "gnd",
-        "drive": false
+        "port": "gnd"
       },
       {
+        "drive": true,
         "id": "PC0",
-        "port": "pc0",
-        "drive": true
+        "port": "pc0"
       },
       {
+        "drive": true,
         "id": "PC1",
-        "port": "pc1",
-        "drive": true
+        "port": "pc1"
       },
       {
+        "drive": true,
         "id": "PC2",
-        "port": "pc2",
-        "drive": true
+        "port": "pc2"
       },
       {
+        "drive": true,
         "id": "PC3",
-        "port": "pc3",
-        "drive": true
+        "port": "pc3"
       },
       {
+        "drive": true,
         "id": "PC4",
-        "port": "pc4",
-        "drive": true
+        "port": "pc4"
       },
       {
+        "drive": true,
         "id": "PC5",
-        "port": "pc5",
-        "drive": true
+        "port": "pc5"
       },
       {
+        "drive": true,
         "id": "PD0",
-        "port": "pd0",
-        "drive": true
+        "port": "pd0"
       },
       {
+        "drive": true,
         "id": "PD1",
-        "port": "pd1",
-        "drive": true
+        "port": "pd1"
       },
       {
+        "drive": true,
         "id": "PD2",
-        "port": "pd2",
-        "drive": true
+        "port": "pd2"
       },
       {
+        "drive": true,
         "id": "PD3",
-        "port": "pd3",
-        "drive": true
+        "port": "pd3"
       },
       {
+        "drive": true,
         "id": "PD4",
-        "port": "pd4",
-        "drive": true
+        "port": "pd4"
       },
       {
+        "drive": true,
         "id": "PD5",
-        "port": "pd5",
-        "drive": true
+        "port": "pd5"
       },
       {
+        "drive": true,
         "id": "PD6",
-        "port": "pd6",
-        "drive": true
+        "port": "pd6"
       },
       {
+        "drive": true,
         "id": "PD7",
-        "port": "pd7",
-        "drive": true
+        "port": "pd7"
       },
       {
+        "drive": true,
         "id": "PB0",
-        "port": "pb0",
-        "drive": true
+        "port": "pb0"
       },
       {
+        "drive": true,
         "id": "PB1",
-        "port": "pb1",
-        "drive": true
+        "port": "pb1"
       },
       {
+        "drive": true,
         "id": "PB2",
-        "port": "pb2",
-        "drive": true
+        "port": "pb2"
       },
       {
+        "drive": true,
         "id": "PB3",
-        "port": "pb3",
-        "drive": true
+        "port": "pb3"
       },
       {
+        "drive": true,
         "id": "PB4",
-        "port": "pb4",
-        "drive": true
+        "port": "pb4"
       },
       {
+        "drive": true,
         "id": "PB5",
-        "port": "pb5",
-        "drive": true
+        "port": "pb5"
       },
       {
+        "drive": false,
         "id": "AREF",
-        "port": "aref",
-        "drive": false
+        "port": "aref"
       }
     ],
-    "min_supply_parameter": "supply_min",
-    "max_supply_parameter": "supply_max",
     "supply_current_parameter": "supply_current",
-    "option_parameters": {
-      "fuseLow": "fuse_low",
-      "fuseHigh": "fuse_high",
-      "fuseExtended": "fuse_extended",
-      "lockBits": "lock_bits",
-      "timer2Hz": "timer2_hz",
-      "arduinoIde": "arduino_ide"
-    }
+    "vcc": "vcc"
   },
+  "schema_version": 2,
   "spice": {
+    "definitions": [],
     "instance": [
       "Rsupply_${id} ${pin:vcc} ${pin:gnd} 1e12",
       "Runused_nc_${id} ${pin:nc} ${pin:gnd} 1e12",
@@ -483,12 +490,68 @@
       "Ralias_gnd_29_${id} ${pin:gnd_29} ${pin:gnd} 1m",
       "Ralias_sda_${id} ${pin:sda} ${pin:pc4} 1m",
       "Ralias_scl_${id} ${pin:scl} ${pin:pc5} 1m"
-    ],
-    "definitions": []
-  },
-  "matches": {
-    "library_ids": [
-      "MCU_Module:Arduino_UNO_R3"
     ]
+  },
+  "symbol_variants": {
+    "MCU_Module:Arduino_UNO_R3": {
+      "parameter_defaults": {
+        "arduino_ide": "1",
+        "clock_hz": "16Meg",
+        "fuse_extended": "255",
+        "fuse_high": "223",
+        "fuse_low": "226",
+        "lock_bits": "255",
+        "sample_period": "1u",
+        "supply_current": "5m",
+        "supply_max": "5.5",
+        "supply_min": "1.8",
+        "timer2_hz": "32768"
+      },
+      "pin_map": {
+        "aref": "30",
+        "gnd": "6",
+        "gnd_29": "29",
+        "gnd_7": "7",
+        "ioref": "2",
+        "nc": "1",
+        "pb0": "23",
+        "pb1": "24",
+        "pb2": "25",
+        "pb3": "26",
+        "pb4": "27",
+        "pb5": "28",
+        "pc0": "9",
+        "pc1": "10",
+        "pc2": "11",
+        "pc3": "12",
+        "pc4": "13",
+        "pc5": "14",
+        "pd0": "15",
+        "pd1": "16",
+        "pd2": "17",
+        "pd3": "18",
+        "pd4": "19",
+        "pd5": "20",
+        "pd6": "21",
+        "pd7": "22",
+        "reset": "3",
+        "scl": "32",
+        "sda": "31",
+        "v3v3": "4",
+        "vcc": "5",
+        "vin": "8"
+      },
+      "settings": {
+        "excluded": false,
+        "measurements": {
+          "current": false,
+          "negative": "gnd",
+          "positive": "vcc",
+          "power": false,
+          "voltage": false
+        },
+        "resources": {}
+      }
+    }
   }
 }

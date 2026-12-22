@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "host_bridge_access.h"
 #include "arduino_firmware.h"
+#include "arduino_board.h"
 
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -46,14 +47,15 @@ std::vector<HOST_CONNECTION_CONFIG> HostConnectionRequests(
         if(c.transport=="arduino")
         {
             ValidateArduinoFirmwarePath(std::filesystem::u8path(options.value("uploadFirmwarePath","")));
+            const auto* board=ArduinoBoard(options.value("arduinoBoard",""));
             const auto target=options.value("programmerTarget","");
             if(!programmers.insert(target).second)throw std::runtime_error("A simulated MCU can have only one board programmer");
             const auto firmware=std::find_if(devices.begin(),devices.end(),[&](const auto& d){return d.id==target;});
-            if(device.device!="host_uart"||options.value("arduinoBoard","")!="uno"||firmware==devices.end()
-                ||firmware->engine!="javascript"||firmware->device!="atmega328p")
+            if(device.device!="host_uart"||!board||firmware==devices.end()
+                ||firmware->engine!="javascript"||firmware->device!=board->device)
                 throw std::runtime_error("Invalid Arduino programming target");
             const auto fwOptions=nlohmann::json::parse(firmware->optionsJson);
-            if(fwOptions.value("arduinoBoard","")!="uno"||fwOptions.value("arduinoIde",0.)!=1)
+            if(fwOptions.value("arduinoBoard","")!=board->id||fwOptions.value("arduinoIde",0.)!=1)
                 throw std::runtime_error("Arduino IDE programming is not enabled for this target");
         }
         if(device.device=="host_ethernet"&&(c.transport!="nat"&&c.transport!="tap"))

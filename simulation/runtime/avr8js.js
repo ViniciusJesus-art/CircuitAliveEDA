@@ -6864,7 +6864,7 @@ global.AVR8js=load('index');
     }
     return {
       programFirmware:function(request){
-        if(options.arduinoBoard!=='uno'||options.arduinoIde!==1||device.flash!==32768)
+        if(!['uno','uno_r2','nano','nano168'].includes(options.arduinoBoard)||options.arduinoIde!==1)
           throw new Error('This device has no enabled Arduino programmer');
         if(request.time!==confirmed)throw new Error('Programming requires confirmed simulated time');
         if(request.operation==='begin'){
@@ -6876,7 +6876,7 @@ global.AVR8js=load('index');
         if(!programming)return [];
         if(request.operation==='commit'){
           const bytes=request.image;
-          if(bytes.length!==32768)throw new Error('Invalid UNO flash image');
+          if(bytes.length!==device.flash)throw new Error('Invalid Arduino flash image');
           for(let i=0;i<program.length;i++)program[i]=bytes[2*i]|(bytes[2*i+1]<<8);
           waitingForUpload=false;
         }else if(request.operation!=='abort')throw new Error('Invalid programming operation');

@@ -11,6 +11,6 @@ namespace CIRCUITALIVE
 std::filesystem::path ArduinoFirmwarePath(const std::string& projectDirectory,
                                           const std::string& identity);
 void ValidateArduinoFirmwarePath(const std::filesystem::path&);
-bool LoadArduinoFirmware(const std::filesystem::path&,std::vector<std::uint8_t>&);
+bool LoadArduinoFirmware(const std::filesystem::path&,std::vector<std::uint8_t>&,std::size_t bytes=32768);
 void SaveArduinoFirmware(const std::filesystem::path&,const std::vector<std::uint8_t>&);
 }

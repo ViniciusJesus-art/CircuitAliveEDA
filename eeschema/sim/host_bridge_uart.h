@@ -67,7 +67,7 @@ private:
     std::vector<NETWORK> m_network;
     struct ARDUINO
     {
-        std::string id,target,firmwarePath;
+        std::string id,target,firmwarePath,profile;
         std::uint32_t generation=0;
         std::unique_ptr<ARDUINO_PROGRAMMER> programmer;
         std::deque<std::vector<std::uint8_t>> replies;

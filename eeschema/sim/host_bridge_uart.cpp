@@ -73,7 +73,7 @@ void HOST_INTERFACE_RUNTIME::Configure(const std::vector<PROGRAMMABLE_DEVICE_CON
         if(config.transport=="arduino")
         {
             ARDUINO board;board.id=device.id;board.target=options.at("programmerTarget");
-            board.firmwarePath=options.value("uploadFirmwarePath","");m_arduinos.push_back(std::move(board));
+            board.profile=options.at("arduinoBoard");board.firmwarePath=options.value("uploadFirmwarePath","");m_arduinos.push_back(std::move(board));
         }
         UART uart{};uart.config=config;uart.minimum=options.value("supplyMin",1.8);uart.maximum=options.value("supplyMax",5.5);
         if(!std::isfinite(uart.minimum)||!std::isfinite(uart.maximum)||uart.minimum<=0||uart.maximum<uart.minimum)throw std::runtime_error("Invalid Host UART supply range");
@@ -178,7 +178,7 @@ void HOST_INTERFACE_RUNTIME::ExchangeProgramming(PROGRAMMABLE_PIPELINE& runtime,
                 // process, after the exact connection/save path was authorized.
                 if(operation=="commit")SaveArduinoFirmware(std::filesystem::u8path(path),image);
                 return runtime.ProgramFirmware(target,operation,image);
-            });
+            },board.profile);
         const auto found=std::find_if(m_uarts.begin(),m_uarts.end(),[&](const auto& u){return u.config.id==board.id;});
         auto& uart=*found;
         for(unsigned count=0;count<16;++count)

@@ -1,9 +1,11 @@
 # Arduino IDE integration
 
-Linux implementation for `MCU_Module:Arduino_UNO_R3`. The virtual board reuses
-the existing ATmega328P engine. Bare AVR chips retain file-based firmware loading.
+Linux support for `MCU_Module:Arduino_UNO_R3`, `Arduino_UNO_R2`,
+`Arduino_Nano_v3.x` and `Arduino_Nano_v2.x`. The boards share the existing AVR
+CPU/peripheral engine, with separate connector maps and programmer profiles. Bare AVR chips retain file-based firmware loading.
 Other Arduino modules require their own CPU, board pin map and upload protocol;
-Leonardo, Nano Every, ESP32 and RP2040 are not aliases of the Uno.
+Leonardo, Nano Every, ESP32 and RP2040 remain unsupported; they require their own
+CPU/peripheral and upload implementation.
 
 1. Press Play with a supported Arduino board. IDE upload is enabled by default;
    turn it off in the component properties for an entirely offline simulation.
@@ -18,7 +20,7 @@ Leonardo, Nano Every, ESP32 and RP2040 are not aliases of the Uno.
 3. Arduino AVR Boards must be installed through Arduino Boards Manager. Restart
    the IDE after the first integration installation. This dependency is reused,
    not duplicated or automatically downloaded.
-4. Select **CircuitAlive Uno R3 (simulation)** and its **CircuitAlive** port in
+4. Select the matching **CircuitAlive … (simulation)** board and its **CircuitAlive** port in
    Arduino IDE 2. Upload normally; no manual HEX/BIN export is needed. The board
    must be powered. Serial Monitor uses the same port through the bundled adapter.
 
@@ -50,8 +52,11 @@ wall-clock upload timeouts cannot be met by arbitrarily slow simulation.
 
 This is a **functional STK500v1 application programmer plus an electrical UART**.
 The real Arduino `avrdude` performs upload and verification. The adapter stages
-flash until LEAVE_PROGMODE, reserves the top 512 bytes, and only programs the
-simulated ATmega328P. It does not emulate the ATmega16U2 USB controller, USB VID/PID
+flash until LEAVE_PROGMODE, reserves the board-specific bootloader area, and only programs the
+selected simulated AVR. Uno R2/R3 use 32 KiB Flash (31.5 KiB application); Nano 3.x
+uses 32 KiB Flash (30 KiB application); Nano 2.x uses 16 KiB Flash (14 KiB
+application) and the ATmega168 programmer signature. The Nano models include
+A6/A7 as analog-only inputs and both reset contacts. It does not emulate the ATmega16U2 USB controller, USB VID/PID
 enumeration, Optiboot instructions, DTR/RTS reset, fuse/lock programming, EEPROM
 upload or Burn Bootloader. UART defaults to 8N1. No physical serial/programmer
 device is opened, no system driver is installed, and the listener binds only to
@@ -92,7 +97,7 @@ configurá-la novamente. A instalação também pode ser feita pelo botão **Con
 Arduino IDE…** nas propriedades do componente.
 
 Instale **Arduino AVR Boards** pelo gerenciador de placas e reinicie a IDE após a
-primeira instalação da integração. Selecione **CircuitAlive Uno R3 (simulation)** e
+primeira instalação da integração. Selecione **CircuitAlive … (simulation)** correspondente à placa e
 a porta CircuitAlive. Upload grava e reinicia apenas o Uno simulado. O circuito
 precisa estar alimentado. O Monitor Serial permite transmitir e receber dados.
 
@@ -108,8 +113,15 @@ Stop fecha as conexões; Play volta a criar uma porta detectável. A autorizaç�
 conexões continua sendo solicitada a cada execução por segurança. Desative o upload
 nas propriedades se quiser simular a placa sem integração externa.
 
-Esta versão atende o Uno R3 no Linux. O padrão habilitado aplica-se às placas que
+Esta versão atende Uno R2/R3 e Nano clássicos 2.x/3.x no Linux. O padrão habilitado aplica-se às placas que
 implementarem esse contrato de upload; os demais módulos ainda precisam de seus
 próprios modelos de CPU, mapeamento e protocolo. Chips avulsos continuam recebendo
 firmware por arquivo. O gravador usa STK500v1 funcional; não emula o chip USB, o
 bootloader completo, fuses ou reset por DTR. STM32 terá uma integração específica.
+
+Board mapping references: [Arduino Nano](https://store.arduino.cc/products/arduino-nano),
+[Uno revisions](https://support.arduino.cc/hc/en-us/articles/7901453165724-An-overview-of-different-UNO-boards).
+
+The classic Nano revisions share `mcu_arduino_nano.casim`; board profiles select
+CPU, Flash, EEPROM and SRAM sizes without duplicating the connector model or
+CPU implementation. Legacy Nano filenames are explicit redirects.

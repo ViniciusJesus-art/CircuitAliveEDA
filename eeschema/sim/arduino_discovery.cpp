@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "host_bridge_arduino.h"
+#include "arduino_board.h"
 #include "arduino_monitor.h"
 #include <nlohmann/json.hpp>
 #include <chrono>
@@ -48,7 +49,8 @@ PORTS Ports()
 #endif
                 const auto port=record.at("port");const auto address=port.at("address").get<std::string>();
                 const auto target=port.at("properties").at("programmer").get<std::string>();
-                if(port.at("protocol")!="serial"||port.at("properties").at("board")!="circuitalive_uno"
+                const auto board=port.at("properties").at("board").get<std::string>();
+                if(port.at("protocol")!="serial"||!board.starts_with("circuitalive_")||!CIRCUITALIVE::ArduinoBoard(board.substr(13))
                     ||!address.starts_with("/dev/pts/")||address.size()>256||!target.starts_with("127.0.0.1:"))continue;
                 std::size_t used=0;const auto number=std::stoul(target.substr(10),&used);
                 if(!number||number>65535||used!=target.size()-10)continue;
@@ -65,9 +67,12 @@ void Upload(int argc,char** argv)
     if(argc!=6)throw std::runtime_error("Usage: --upload PORT AVRDUDE AVRDUDE_CONFIG FIRMWARE_HEX");
     const auto ports=Ports();const auto found=ports.find(argv[2]);
     if(found==ports.end())throw std::runtime_error("Virtual board is offline. Start/resume the authorized CircuitAlive simulation.");
+    const auto profile=found->second.at("properties").at("board").get<std::string>();
+    const auto* board=CIRCUITALIVE::ArduinoBoard(profile.substr(13));
+    if(!board)throw std::runtime_error("Unsupported Arduino board profile");
     const std::string endpoint="net:"+found->second.at("properties").at("programmer").get<std::string>();
 #ifndef _WIN32
-    const char* arguments[]={argv[3],"-C",argv[4],"-p","atmega328p","-c","stk500v1","-P",endpoint.c_str(),
+    const char* arguments[]={argv[3],"-C",argv[4],"-p",board->avrdude.c_str(),"-c","stk500v1","-P",endpoint.c_str(),
         "-b","115200","-D",nullptr,nullptr};
     const std::string image="-Uflash:w:"+std::string(argv[5])+":i";arguments[12]=image.c_str();
     execv(argv[3],const_cast<char* const*>(arguments));

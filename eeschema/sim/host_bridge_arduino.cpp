@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "host_bridge_arduino.h"
+#include "arduino_board.h"
 #include "platform_runtime.h"
 #include <nlohmann/json.hpp>
 #include <array>
@@ -80,7 +81,8 @@ public:
 #else
         const auto context=nlohmann::json::parse(c.contextJson);
         const auto options=context.at("options");
-        if(options.value("arduinoBoard","")!="uno"||options.value("programmerTarget","").empty())
+        const auto* board=ArduinoBoard(options.value("arduinoBoard",""));
+        if(!board||options.value("programmerTarget","").empty())
             throw std::runtime_error("Invalid Arduino board programmer profile");
         auto serial=c;serial.transport="pty";serial.baud=m_baud=9600;m_serial->Open(serial);
         m_listener=socket(AF_INET,SOCK_STREAM,0);
@@ -104,10 +106,10 @@ public:
         if(output<0)throw std::runtime_error("Cannot publish Arduino discovery record");
         const auto identity=options.value("boardIdentity",c.id);
         const auto record=nlohmann::json{{"pid",ProcessId()},{"port",{
-            {"address",m_serial->Endpoint()},{"label","CircuitAlive Uno R3 ("+c.id+")"},
+            {"address",m_serial->Endpoint()},{"label","CircuitAlive "+board->name+" ("+c.id+")"},
             {"protocol","serial"},{"protocolLabel","CircuitAlive virtual serial"},
             {"hardwareId","circuitalive:"+std::to_string(ProcessId())+":"+identity},
-            {"properties",{{"board","circuitalive_uno"},{"programmer",programmer}}}}}}.dump();
+            {"properties",{{"board","circuitalive_"+board->id},{"programmer",programmer}}}}}}.dump();
         const auto written=write(output,record.data(),record.size());close(output);
         if(written!=static_cast<ssize_t>(record.size())||rename(temporary.c_str(),m_registry.c_str()))
         {unlink(temporary.c_str());throw std::runtime_error("Cannot publish Arduino discovery record");}

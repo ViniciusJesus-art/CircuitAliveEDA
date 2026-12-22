@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "programmable_runtime.h"
+#include "arduino_board.h"
 #include "avr_accelerator.h"
 #include "cortex_accelerator.h"
 
@@ -670,10 +671,11 @@ std::vector<std::uint8_t> PROGRAMMABLE_RUNTIME::ProgramFirmware(const std::strin
     if(found==m_impl->byId.end())throw std::runtime_error("Unknown programming target");
     auto& d=*found->second;
     const auto options=JSON::parse(d.config.optionsJson);
-    if(d.frontier!=m_impl->time||d.config.device!="atmega328p"
-        ||options.value("arduinoBoard","")!="uno"||options.value("arduinoIde",0.)!=1
+    const auto* board=ArduinoBoard(options.value("arduinoBoard",""));
+    if(!board||d.frontier!=m_impl->time||d.config.device!=board->device
+        ||options.value("arduinoIde",0.)!=1
         ||(operation!="begin"&&operation!="commit"&&operation!="abort")
-        ||(operation=="commit"?image.size()!=32768:!image.empty()))
+        ||(operation=="commit"?image.size()!=board->flash:!image.empty()))
         d.Error("Invalid board programming operation or unconfirmed frontier");
     d.FlushDeferred();d.idleUntil=d.frontier;
     VALUE arg(d.context,d.Parse(JSON{{"operation",operation},{"image",image},{"time",m_impl->time}}));
@@ -682,7 +684,7 @@ std::vector<std::uint8_t> PROGRAMMABLE_RUNTIME::ProgramFirmware(const std::strin
     const auto text=String(d.context,encoded.value);
     if(text.size()>150000)d.Error("Programmer response exceeds flash bounds");
     const auto output=JSON::parse(text);
-    if(!output.is_array()||output.size()!=(operation=="begin"?32768u:0u))d.Error("Invalid programmer response");
+    if(!output.is_array()||output.size()!=(operation=="begin"?board->flash:0u))d.Error("Invalid programmer response");
     std::vector<std::uint8_t> bytes;
     for(const auto& byte:output){if(!byte.is_number_unsigned()||byte.get<unsigned>()>255)d.Error("Invalid flash byte");bytes.push_back(byte.get<unsigned>());}
     return bytes;

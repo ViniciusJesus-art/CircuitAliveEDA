@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 CircuitAliveEDA contributors. SPDX-License-Identifier: GPL-3.0-or-later */
 #include "simulation_model.h"
 #include <sim/arduino_firmware.h>
+#include <sim/arduino_board.h>
 #include "circuit_snapshot.h"
 #include "behavioral_model.h"
 #include "control_visual_json.h"
@@ -872,6 +873,20 @@ SIMULATION_MODEL SIMULATION_MODEL::ForSymbol(const std::string& libraryId) const
         result.symbolVariants=symbolVariants;result.behavioralSource=behavioralSource;
     }
     result.variantBase=std::make_shared<const SIMULATION_MODEL>(*this);
+    if(variant.contains("arduino_board"))
+    {
+        const auto* board=ArduinoBoard(variant.at("arduino_board").get<std::string>());
+        if(!board||!result.runtime||result.runtime->engine!="javascript"
+            ||!ArduinoBoard(JSON::parse(result.runtime->optionsJson).value("arduinoBoard","")))
+            throw std::runtime_error("Invalid Arduino board variant");
+        // Connector-compatible revisions share one .casim. The profile selects
+        // the already-supported CPU/memory contract, never another runtime script.
+        result.runtime->device=board->device;result.runtime->firmwareBytes=board->flash;
+        result.runtime->eepromBytes=board->flash==16384?512:1024;
+        auto options=JSON::parse(result.runtime->optionsJson);
+        options["arduinoBoard"]=board->id;options["sramBytes"]=board->flash==16384?1024:2048;
+        result.runtime->optionsJson=options.dump();
+    }
     ApplySymbolParameterDefaults(result.parameters,variant);
     result.selectedVariant=found->first;
     for(const auto& [key,target]:std::vector<std::pair<std::string,std::string*>>{
@@ -946,9 +961,10 @@ SIMULATION_MODEL SIMULATION_MODEL::ForSymbol(const std::string& libraryId) const
 
 bool ArduinoIdeUploadEnabled(const CIRCUIT_COMPONENT& component,const SIMULATION_MODEL& model)
 {
-    if(!model.runtime||model.runtime->engine!="javascript"||model.runtime->device!="atmega328p")return false;
+    if(!model.runtime||model.runtime->engine!="javascript")return false;
     const auto options=JSON::parse(model.runtime->optionsJson);
-    if(options.value("arduinoBoard","")!="uno")return false;
+    const auto* board=ArduinoBoard(options.value("arduinoBoard",""));
+    if(!board||board->device!=model.runtime->device)return false;
     const auto mapped=model.runtime->optionParameters.find("arduinoIde");
     if(mapped==model.runtime->optionParameters.end())return options.value("arduinoIde",0.)==1;
     const auto spec=std::find_if(model.parameters.begin(),model.parameters.end(),[&](const auto& p){return p.id==mapped->second;});
@@ -1253,13 +1269,13 @@ PROGRAMMABLE_DEVICE_CONFIG InitialModelRuntime( const CIRCUIT_COMPONENT& compone
         if( required && !loaded ) throw std::runtime_error( "Firmware image contains no data" );
         return contents.data;
     };
-    const bool arduinoUpload=options.value("arduinoBoard","")=="uno"
-        &&options.value("arduinoIde",0.)==1&&descriptor.device=="atmega328p";
+    const auto* board=ArduinoBoard(options.value("arduinoBoard",""));
+    const bool arduinoUpload=board&&board->device==descriptor.device&&options.value("arduinoIde",0.)==1;
     const auto firmware=component.resources.find(descriptor.firmwareResource);
     bool saved=false;
     if(arduinoUpload)
         saved=LoadArduinoFirmware(ArduinoFirmwarePath(component.projectDirectory,
-            component.identity.empty()?component.reference:component.identity),config.firmware);
+            component.identity.empty()?component.reference:component.identity),config.firmware,descriptor.firmwareBytes);
     options["waitForUpload"]=arduinoUpload&&!saved&&(firmware==component.resources.end()||firmware->second.path.empty());
     config.optionsJson=options.dump();
     if( descriptor.firmwareBytes && !saved ) config.firmware = image( descriptor.firmwareResource, descriptor.firmwareBytes, !arduinoUpload, descriptor.firmwareBase );

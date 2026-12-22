@@ -6,12 +6,12 @@
 
 namespace CIRCUITALIVE
 {
-namespace { constexpr std::size_t FLASH_BYTES=32768, APP_BYTES=32256, PAGE_BYTES=128; }
+namespace { constexpr std::size_t PAGE_BYTES=128; }
 void ARDUINO_PROGRAMMER::Enter()
 {
     if(Programming())return;
     m_flash=m_exchange("begin",{});
-    if(m_flash.size()!=FLASH_BYTES)throw std::runtime_error("UNO programmer requires 32768 flash bytes");
+    if(m_flash.size()!=m_board.flash)throw std::runtime_error("Arduino programmer flash size does not match board");
 }
 void ARDUINO_PROGRAMMER::Disconnect()
 {
@@ -59,19 +59,19 @@ std::vector<std::uint8_t> ARDUINO_PROGRAMMER::Input(const std::vector<std::uint8
         case 0x50:Enter();break;
         case 0x51:
             if(Programming()){m_exchange("commit",m_flash);m_flash.clear();}break;
-        case 0x52:Enter();std::fill_n(m_flash.begin(),APP_BYTES,255);break;
+        case 0x52:Enter();std::fill_n(m_flash.begin(),m_board.application,255);break;
         case 0x53:result={1};break;
         case 0x55:m_address=2*(std::size_t(m_input[1])+(std::size_t(m_input[2])<<8));break;
         case 0x56:
             result={std::uint8_t(m_input[1]==0x30&&m_input[2]==0&&m_input[3]<3
-                ?std::array<std::uint8_t,3>{0x1e,0x95,0x0f}[m_input[3]]:0)};break;
-        case 0x75:result={0x1e,0x95,0x0f};break;
+                ?m_board.signature[m_input[3]]:0)};break;
+        case 0x75:result.assign(m_board.signature.begin(),m_board.signature.end());break;
         case 0x76:result={0};break;
         case 0x64:
         {
             const auto length=size-5;
-            ok=Programming()&&m_input[3]=='F'&&length&&m_address<APP_BYTES
-                &&length<=APP_BYTES-m_address&&(m_address%PAGE_BYTES)+length<=PAGE_BYTES;
+            ok=Programming()&&m_input[3]=='F'&&length&&m_address<m_board.application
+                &&length<=m_board.application-m_address&&(m_address%PAGE_BYTES)+length<=PAGE_BYTES;
             if(ok){std::copy_n(m_input.begin()+4,length,m_flash.begin()+m_address);m_address+=length;}
             break;
         }
@@ -79,7 +79,7 @@ std::vector<std::uint8_t> ARDUINO_PROGRAMMER::Input(const std::vector<std::uint8
         {
             const auto length=(std::size_t(m_input[1])<<8)+m_input[2];
             ok=Programming()&&m_input[3]=='F'&&length&&length<=PAGE_BYTES
-                &&m_address<FLASH_BYTES&&length<=FLASH_BYTES-m_address;
+                &&m_address<m_board.flash&&length<=m_board.flash-m_address;
             if(ok){result.assign(m_flash.begin()+m_address,m_flash.begin()+m_address+length);m_address+=length;}
             break;
         }

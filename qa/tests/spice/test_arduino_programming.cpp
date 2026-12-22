@@ -183,6 +183,43 @@ BOOST_AUTO_TEST_CASE(BoardUploadIsEnabledByDefaultAndDoesNotGiveBareChipsHostCon
     BOOST_CHECK_NO_THROW(ValidateHostAccess(requests,HostAccessGrantsFor(requests)));
     board.optionsJson="{}";BOOST_CHECK_THROW(HostConnectionRequests({board,bridge}),std::runtime_error);
 }
+BOOST_FIXTURE_TEST_CASE(ArduinoBoardProfilesHaveOneCanonicalModelAndTheirOwnPinsAndFlash,ARDUINO_FILES)
+{
+    for(const auto& pair:std::vector<std::pair<std::string,std::string>>{
+        {"uno","Arduino_UNO_R3"},{"uno_r2","Arduino_UNO_R2"},{"nano","Arduino_Nano_v3.x"},{"nano168","Arduino_Nano_v2.x"}})
+    {
+        const auto* profile=ArduinoBoard(pair.first);BOOST_REQUIRE(profile);
+        CIRCUIT_COMPONENT symbol{"A1","MCU_Module:"+pair.second,pair.second,{}};
+        MODEL_REPOSITORY repository;
+        unsigned matches=0;
+        for(const auto& entry:repository.List())
+            matches+=std::find(entry.libraryIds.begin(),entry.libraryIds.end(),symbol.libraryId)!=entry.libraryIds.end();
+        BOOST_CHECK_EQUAL(matches,1);
+        const auto model=repository.SelectModel(symbol);BOOST_CHECK(ArduinoIdeUploadEnabled(symbol,model));
+        BOOST_CHECK_EQUAL(model.pins.size(),pair.first=="uno"?32:30);
+        for(const auto& pin:model.pins)symbol.pins.try_emplace(pin.defaultPin,"");
+        auto config=InitialModelRuntime(symbol,repository.Resolve(symbol));
+        BOOST_CHECK_EQUAL(config.device,profile->device);BOOST_CHECK_EQUAL(config.firmware.size(),profile->flash);
+        if(pair.first=="nano"||pair.first=="nano168")
+        {
+            BOOST_CHECK(std::find(config.pins.begin(),config.pins.end(),"ADC6")!=config.pins.end());
+            BOOST_CHECK(std::find(config.pins.begin(),config.pins.end(),"ADC7")!=config.pins.end());
+        }
+        PROGRAMMABLE_RUNTIME runtime;runtime.Configure({config});runtime.AdvanceTo(0,{});
+        ARDUINO_PROGRAMMER programmer([&](const auto& operation,const auto& image)
+            {return runtime.ProgramFirmware("A1",operation,image);},pair.first);
+        const auto signature=programmer.Input({0x75,0x20});
+        BOOST_REQUIRE_EQUAL(signature.size(),5);BOOST_CHECK_EQUAL(signature[2],profile->signature[1]);
+        programmer.Input({0x50,0x20});
+        const auto reserved=profile->application/2;
+        programmer.Input({0x55,std::uint8_t(reserved),std::uint8_t(reserved>>8),0x20});
+        BOOST_CHECK(programmer.Input({0x64,0,2,'F',0,0,0x20})==std::vector<std::uint8_t>({0x14,0x11}));
+        programmer.Disconnect();
+        const auto path=ArduinoFirmwarePath(PathUtf8(root),pair.first);
+        SaveArduinoFirmware(path,config.firmware);std::vector<std::uint8_t> saved;
+        BOOST_REQUIRE(LoadArduinoFirmware(path,saved,profile->flash));BOOST_CHECK(saved==config.firmware);
+    }
+}
 BOOST_AUTO_TEST_CASE(HeldInputWindowsYieldForGpioFeedbackAndPreserveEdgeTimes)
 {
     auto device=Uno();device.autonomousWindowSeconds=.001;
@@ -284,8 +321,13 @@ BOOST_AUTO_TEST_CASE(ArduinoIdeEndToEnd,*boost::unit_test::disabled())
     const auto* directory=std::getenv("CIRCUITALIVE_ARDUINO_E2E");
     if(!directory){BOOST_TEST_MESSAGE("Set CIRCUITALIVE_ARDUINO_E2E to run the external IDE toolchain fixture");return;}
     const std::filesystem::path path(directory);std::filesystem::create_directories(path);
-    CIRCUIT_COMPONENT uno{"A1","MCU_Module:Arduino_UNO_R3","Arduino_UNO_R3",
-        {{"5","vcc"},{"6","0"},{"7","0"},{"29","0"},{"3","vcc"},{"30","vcc"},{"28","led"}}};
+    const std::string profile=std::getenv("CIRCUITALIVE_ARDUINO_BOARD")?std::getenv("CIRCUITALIVE_ARDUINO_BOARD"):"uno";
+    const auto* board=ArduinoBoard(profile);BOOST_REQUIRE(board);
+    const bool nano=profile=="nano"||profile=="nano168";
+    const auto symbol=profile=="uno"?"Arduino_UNO_R3":profile=="uno_r2"?"Arduino_UNO_R2":profile=="nano"?"Arduino_Nano_v3.x":"Arduino_Nano_v2.x";
+    CIRCUIT_COMPONENT uno{"A1",std::string("MCU_Module:")+symbol,symbol,
+        nano?std::map<std::string,std::string>{{"27","vcc"},{"4","0"},{"29","0"},{"3","vcc"},{"28","vcc"},{"18","vcc"},{"16","led"}}
+            :std::map<std::string,std::string>{{"5","vcc"},{"6","0"},{"7","0"},{"29","0"},{"3","vcc"},{"30","vcc"},{"28","led"}}};
     uno.projectDirectory=directory;
     for(const auto& pin:MODEL_REPOSITORY().SelectModel(uno).pins)uno.pins.try_emplace(pin.defaultPin,"");
     auto circuit=BuildCircuitSnapshot({{"V1","Simulation_SPICE:VDC","5",{{"1","vcc"},{"2","0"}}},uno,
@@ -293,7 +335,7 @@ BOOST_AUTO_TEST_CASE(ArduinoIdeEndToEnd,*boost::unit_test::disabled())
     BOOST_REQUIRE_EQUAL(circuit.config.programmableDevices.size(),2);
     const auto requests=HostConnectionRequests(circuit.config.programmableDevices);
     BOOST_REQUIRE_EQUAL(requests.size(),1);circuit.config.hostAccessGrants=HostAccessGrantsFor(requests);
-    const auto signal="v("+circuit.pinNodes[1].at("28")+")";
+    const auto signal="v("+circuit.pinNodes[1].at(nano?"16":"28")+")";
     const auto found=std::find(circuit.config.signals.begin(),circuit.config.signals.end(),signal);
     BOOST_REQUIRE(found!=circuit.config.signals.end());const auto index=found-circuit.config.signals.begin();
     SESSION_RUNNER runner(CIRCUITALIVE_TEST_WORKER);runner.Start(circuit);
@@ -321,7 +363,7 @@ BOOST_AUTO_TEST_CASE(ArduinoIdeEndToEnd,*boost::unit_test::disabled())
     }
     runner.Stop();BOOST_CHECK(ready);BOOST_CHECK(finished);
     std::vector<std::uint8_t> saved;
-    BOOST_REQUIRE(LoadArduinoFirmware(ArduinoFirmwarePath(uno.projectDirectory,uno.reference),saved));
+    BOOST_REQUIRE(LoadArduinoFirmware(ArduinoFirmwarePath(uno.projectDirectory,uno.reference),saved,board->flash));
     const auto restarted=InitialModelRuntime(uno,MODEL_REPOSITORY().Resolve(uno));
     BOOST_CHECK(restarted.firmware==saved);
     BOOST_CHECK(!nlohmann::json::parse(restarted.optionsJson).at("waitForUpload").get<bool>());

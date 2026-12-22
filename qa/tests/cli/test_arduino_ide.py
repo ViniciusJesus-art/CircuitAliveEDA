@@ -24,7 +24,9 @@ def main():
     parser.add_argument('--discovery', type=Path, required=True)
     parser.add_argument('--config', type=Path, required=True)
     parser.add_argument('--artifacts', type=Path, required=True)
+    parser.add_argument("--board", choices=("uno", "uno_r2", "nano", "nano168"), default="uno")
     args = parser.parse_args()
+    fqbn = "circuitalive:avr:" + args.board
     root = Path(__file__).resolve().parents[3]
     artifacts = args.artifacts.resolve()
     artifacts.mkdir(parents=True, exist_ok=True)
@@ -62,12 +64,12 @@ def main():
         (sketch / (sketch.name + '.ino')).write_text(
             f'void setup(){{pinMode(LED_BUILTIN,OUTPUT);digitalWrite(LED_BUILTIN,{state});Serial.begin(9600);}}\n'
             'void loop(){if(Serial.available())Serial.write(Serial.read());}\n')
-        run(['compile', '--fqbn', 'circuitalive:avr:uno', '--output-dir', str(artifacts / state), str(sketch)], 'compile-' + state)
+        run(['compile', '--fqbn', fqbn, '--output-dir', str(artifacts / state), str(sketch)], 'compile-' + state)
     session = artifacts / 'session'
     session.mkdir(exist_ok=True)
     for name in ('ready.json', 'sample.json', 'finish', 'pause', 'resume'):
         (session / name).unlink(missing_ok=True)
-    environment = dict(os.environ, CIRCUITALIVE_ARDUINO_E2E=str(session))
+    environment = dict(os.environ, CIRCUITALIVE_ARDUINO_E2E=str(session), CIRCUITALIVE_ARDUINO_BOARD=args.board)
     with (artifacts / 'editor-session.log').open('w') as output:
         editor = subprocess.Popen([str(args.qa.resolve()), '--run_test=ArduinoProgramming/ArduinoIdeEndToEnd',
                                    '--report_level=detailed'], env=environment, stdout=output, stderr=output)
@@ -90,10 +92,10 @@ def main():
             port = ready['endpoint'].split(';')[0]
             boards = json.loads(run(['board', 'list', '--json', '--discovery-timeout', '2s'], 'board-list'))
             selected = next(p for p in boards['detected_ports'] if p['port']['address'] == port)
-            assert any(b['fqbn'] == 'circuitalive:avr:uno' for b in selected['matching_boards']), selected
+            assert any(b['fqbn'] == fqbn for b in selected['matching_boards']), selected
             levels = {}
             for state in ('HIGH', 'LOW'):
-                run(['upload', '--fqbn', 'circuitalive:avr:uno', '--port', port,
+                run(['upload', '--fqbn', fqbn, '--port', port,
                      '--input-dir', str(artifacts / state)], 'upload-' + state)
                 sample = wait_value(session / 'sample.json', lambda s: s['led'] > 4.5 if state == 'HIGH' else s['led'] < .1)
                 levels[state] = sample['led']
@@ -102,7 +104,7 @@ def main():
             (session / 'pause').touch()
             wait_value(session / 'sample.json', lambda s: s['paused'])
             with (artifacts / 'monitor-errors.log').open('w') as errors:
-                monitor = subprocess.Popen(cli + ['monitor', '--fqbn', 'circuitalive:avr:uno', '--port', port,
+                monitor = subprocess.Popen(cli + ['monitor', '--fqbn', fqbn, '--port', port,
                     '--config', 'baudrate=9600', '--raw'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors)
                 def read_output():
                     while True:
@@ -155,7 +157,7 @@ def main():
     remaining = json.loads(subprocess.check_output([str(args.discovery.resolve()), '--list'], text=True))
     assert not any(p.get('hardwareId') == selected['port']['hardware_id'] for p in remaining), remaining
     persistence = json.loads((session / 'persistence.json').read_text())
-    assert persistence == dict(saved_bytes=32768, reopened=True), persistence
+    assert persistence == dict(saved_bytes=16384 if args.board == "nano168" else 32768, reopened=True), persistence
     result['firmware_persisted_and_reopened'] = True
     result['discovery_removed_on_stop'] = True
     (artifacts / 'result.json').write_text(json.dumps(result, indent=2) + '\n')

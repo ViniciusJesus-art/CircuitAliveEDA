@@ -30,14 +30,14 @@ void ValidateArduinoFirmwarePath(const fs::path& path)
         if(fs::is_symlink(fs::symlink_status(p)))
             throw std::runtime_error("Arduino firmware storage must not contain symbolic links: "+PathUtf8(p));
 }
-bool LoadArduinoFirmware(const fs::path& path,std::vector<std::uint8_t>& image)
+bool LoadArduinoFirmware(const fs::path& path,std::vector<std::uint8_t>& image,std::size_t bytes)
 {
     if(path.empty())return false;
     ValidateArduinoFirmwarePath(path);
     if(!fs::exists(path))return false;
-    if(fs::file_size(path)!=32768)throw std::runtime_error("Saved Arduino firmware must contain exactly 32768 bytes: "+PathUtf8(path));
+    if((bytes!=16384&&bytes!=32768)||fs::file_size(path)!=bytes)throw std::runtime_error("Saved Arduino firmware size does not match board: "+PathUtf8(path));
     std::ifstream stream(path,std::ios::binary);
-    std::vector<std::uint8_t> data(32768);
+    std::vector<std::uint8_t> data(bytes);
     if(!stream.read(reinterpret_cast<char*>(data.data()),data.size()))
         throw std::runtime_error("Cannot read saved Arduino firmware: "+PathUtf8(path));
     image=std::move(data);return true;
@@ -46,7 +46,7 @@ void SaveArduinoFirmware(const fs::path& path,const std::vector<std::uint8_t>& i
 {
     if(path.empty())return;
     ValidateArduinoFirmwarePath(path);
-    if(image.size()!=32768)throw std::runtime_error("Invalid Arduino firmware image size");
+    if(image.size()!=16384&&image.size()!=32768)throw std::runtime_error("Invalid Arduino firmware image size");
     fs::create_directories(path.parent_path());
     // An exclusively-created staging directory avoids truncating pre-existing
     // files or following a symlink at a predictable temporary filename.

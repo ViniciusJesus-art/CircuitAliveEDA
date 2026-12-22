@@ -64,7 +64,7 @@ bool EnsureArduinoIntegration(wxWindow* parent,bool showSuccess)
     });
     if(!result)return false;
     if(result==2||showSuccess)
-        wxMessageBox(_("Arduino IDE integration is installed and will be reused automatically. Restart the Arduino IDE if it is open. Select CircuitAlive Uno R3 (simulation) and its CircuitAlive port. Arduino AVR Boards must be installed through the IDE Boards Manager."),_("Arduino IDE"),wxOK|wxICON_INFORMATION,parent);
+        wxMessageBox(_("Arduino IDE integration is installed and will be reused automatically. Restart the Arduino IDE if it is open. Select the matching CircuitAlive board and its CircuitAlive port. Arduino AVR Boards must be installed through the IDE Boards Manager."),_("Arduino IDE"),wxOK|wxICON_INFORMATION,parent);
     return true;
 }
 }

@@ -114,7 +114,7 @@ HOST_ACCESS_DIALOG::HOST_ACCESS_DIALOG( wxWindow* parent,
         details += Literal( c.id ) + " — " + operation + "\n" + endpoint + "\n";
         if(c.transport=="arduino")
         {
-            details+=_("Programs the simulated Uno application flash and resets the MCU.")+"\n";
+            details+=_("Programs the simulated Arduino application flash and resets the MCU.")+"\n";
             const auto options=nlohmann::json::parse(c.contextJson.empty()?"{}":c.contextJson).value("options",nlohmann::json::object());
             const auto saved=options.value("uploadFirmwarePath","");
             if(!saved.empty())
