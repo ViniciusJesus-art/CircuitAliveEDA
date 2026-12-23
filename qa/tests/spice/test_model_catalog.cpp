@@ -101,6 +101,14 @@ BOOST_AUTO_TEST_CASE( BundledCatalogResolvesAllDeclaredAssociationsWithoutAmbigu
         c.modelFile = "builtin:" + model.id;
         if( model.runtime && !model.runtime->firmwareResource.empty() )
         {
+            // Boards with IDE upload enabled can start without an image. File
+            // loading must still require firmware when that feature is disabled.
+            if( std::any_of( model.parameters.begin(), model.parameters.end(),
+                            []( const auto& p ) { return p.id == "arduino_ide"; } ) )
+            {
+                BOOST_CHECK_NO_THROW( repository.Resolve( c ) );
+                c.modelParameters["arduino_ide"] = "0";
+            }
             BOOST_CHECK_THROW( repository.Resolve( c ), std::runtime_error );
             c.resources[model.runtime->firmwareResource] = { PathUtf8( firmware.path ), "bin", 0 };
         }

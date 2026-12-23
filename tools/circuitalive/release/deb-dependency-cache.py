@@ -28,6 +28,8 @@ def profile(root=ROOT, run=subprocess.check_output):
         digest.update(name.encode() + b'\0')
         digest.update((root / 'tools/circuitalive/release' / name).read_bytes())
     digest.update((root/'thirdparty/ngspice-xspice/sharedspice-callback-vectors.patch').read_bytes())
+    for name in ('apply-ngspice-patch.sh', 'verify-ngspice-runtime.py'):
+        digest.update((root / 'tools/circuitalive' / name).read_bytes())
     digest.update(platform.machine().encode())
     # Include installed development headers, runtime libraries, compiler and build
     # tools, rather than assuming every ubuntu-24.04 runner image has the same ABI.

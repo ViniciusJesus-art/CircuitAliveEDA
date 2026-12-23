@@ -455,7 +455,10 @@ BOOST_FIXTURE_TEST_CASE( VisibleCoresKeepAllBundledElectricalModelsAndTheirMetad
             const auto count = design.blocks.size();
             BOOST_REQUIRE_GE( count, 1 );
             const auto original = MODEL_REPOSITORY::LoadText(text);
-            const auto compiled = MODEL_REPOSITORY::LoadText(design.Export());
+            std::string exported;
+            try { exported = design.Export(); }
+            catch( const std::exception& error ) { BOOST_FAIL( error.what() ); }
+            const auto compiled = MODEL_REPOSITORY::LoadText(exported);
             BOOST_CHECK_GE( compiled.instance.size(), original.instance.size() );
             BOOST_CHECK_EQUAL( original.definitions.size(), compiled.definitions.size() );
             BOOST_CHECK_EQUAL( original.parameters.size(), compiled.parameters.size() );

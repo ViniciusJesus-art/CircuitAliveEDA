@@ -20,7 +20,9 @@ try {
         if ($stage -eq 'complete' -and ($manifest | ConvertTo-Json -Depth 30) -ne ($original | ConvertTo-Json -Depth 30)) { throw 'The complete manifest lost features/dependencies' }
         $arguments = @(Get-WindowsDependencyArguments -Root $root -ManifestDirectory $directory)
         if ($arguments[0] -ne 'install' -or '--clean-buildtrees-after-build' -notin $arguments -or
-            '--clean-packages-after-build' -notin $arguments -or "--x-install-root=$root/build/windows-msvc/vcpkg_installed" -notin $arguments) { throw 'Invalid explicit installation arguments' }
+            '--clean-packages-after-build' -notin $arguments -or
+            "--overlay-ports=$root/tools/circuitalive/release/ports" -notin $arguments -or
+            "--x-install-root=$root/build/windows-msvc/vcpkg_installed" -notin $arguments) { throw 'Invalid explicit installation arguments' }
         $previous = $names
     }
     Write-Output 'PASS: cumulative dependency manifests preserve all final features, pins, registries and installed path'
@@ -45,6 +47,8 @@ try {
 
     # A stale marker cannot silently bypass dependency installation.
     $profileRoot = "$temporary/profile"
+    New-Item -ItemType Directory -Force "$profileRoot/tools/circuitalive/release" | Out-Null
+    Copy-Item "$root/tools/circuitalive/release/ports" "$profileRoot/tools/circuitalive/release/ports" -Recurse
     foreach ($relative in @('vcpkg.json','vcpkg-configuration.json',
         'tools/circuitalive/release/windows-toolchain.json','tools/circuitalive/release/triplets/x64-windows.cmake',
         'tools/circuitalive/release/limit-windows-toolchain.ps1','tools/circuitalive/release/windows-dependencies-data.ps1',
@@ -54,6 +58,12 @@ try {
         Copy-Item (Join-Path $root $relative) $target
     }
     $profile = Get-WindowsDependencyProfile $profileRoot
+    $portfile = "$profileRoot/tools/circuitalive/release/ports/cairo/portfile.cmake"
+    $portContents = Get-Content $portfile -Raw
+    Add-Content $portfile '# dependency source changed'
+    if ((Get-WindowsDependencyProfile $profileRoot) -eq $profile) { throw 'Overlay port changes did not invalidate the dependency cache' }
+    [IO.File]::WriteAllText($portfile, $portContents)
+    if ((Get-WindowsDependencyProfile $profileRoot) -ne $profile) { throw 'Restored port contents changed the dependency profile' }
     $rejected = $false
     try { Assert-WindowsDependenciesComplete $profileRoot } catch { $rejected = $true }
     if (!$rejected) { throw 'Missing dependency proof was accepted' }

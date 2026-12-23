@@ -78,6 +78,7 @@
         "VCPKG_TARGET_TRIPLET": "x64-windows",
         "VCPKG_HOST_TRIPLET": "x64-windows",
         "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/tools/circuitalive/release/triplets",
+        "VCPKG_OVERLAY_PORTS": "${sourceDir}/tools/circuitalive/release/ports",
         "VCPKG_MANIFEST_MODE": true,
         "VCPKG_MANIFEST_INSTALL": false,
         "VCPKG_INSTALLED_DIR": "${sourceDir}/build/windows-msvc/vcpkg_installed",

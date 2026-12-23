@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'tools/circuitalive/release'))
-from release_inputs import (NGSPICE_PATCH, copy_project_licenses,
+from release_inputs import (NGSPICE_PATCH, REQUIRED_SOURCE_FILES, copy_project_licenses,
                             project_license_path, validate_release_inputs)
 
 
@@ -17,14 +17,15 @@ class ReleaseInputsTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name) / 'checkout'
         self.root.mkdir()
-        patch = self.root / NGSPICE_PATCH
-        patch.parent.mkdir(parents=True)
-        patch.write_text('fixture source patch')
+        for name in REQUIRED_SOURCE_FILES:
+            source = self.root / name
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_text('fixture source input')
         (self.root / 'Licenses').mkdir()
         (self.root / 'Licenses/LICENSE.GPLv3').write_text('fixture GPL')
 
     def test_complete_source_inputs_are_accepted(self):
-        self.assertEqual(len(validate_release_inputs(self.root)), 2)
+        self.assertEqual(len(validate_release_inputs(self.root)), len(REQUIRED_SOURCE_FILES) + 1)
         validate_release_inputs(ROOT)
 
     def test_missing_and_empty_patch_fail_before_building(self):
@@ -37,9 +38,19 @@ class ReleaseInputsTests(unittest.TestCase):
             validate_release_inputs(self.root)
 
     def test_required_patch_is_visible_to_git_add_instead_of_ignored(self):
-        result = subprocess.run(['git', 'check-ignore', '--no-index', '--', NGSPICE_PATCH],
+        result = subprocess.run(['git', 'check-ignore', '--no-index', '--', *REQUIRED_SOURCE_FILES],
                                 cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+
+    def test_missing_runtime_helper_or_port_input_fails_before_dependencies(self):
+        for name in REQUIRED_SOURCE_FILES:
+            with self.subTest(source=name):
+                source = self.root / name
+                contents = source.read_bytes()
+                source.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    validate_release_inputs(self.root)
+                source.write_bytes(contents)
 
     def test_current_license_layout_and_root_authors_are_packaged(self):
         (self.root / 'Licenses/LICENSE.MIT').write_text('fixture MIT')

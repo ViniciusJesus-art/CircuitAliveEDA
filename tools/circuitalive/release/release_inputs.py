@@ -4,6 +4,14 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[3]
 NGSPICE_PATCH = 'thirdparty/ngspice-xspice/sharedspice-callback-vectors.patch'
+REQUIRED_SOURCE_FILES = (NGSPICE_PATCH,
+                        'tools/circuitalive/apply-ngspice-patch.sh',
+                        'tools/circuitalive/verify-ngspice-runtime.py',
+                        'tools/circuitalive/release/ports/cairo/portfile.cmake',
+                        'tools/circuitalive/release/ports/cairo/vcpkg.json',
+                        'tools/circuitalive/release/ports/cairo/msvc-convenience.diff',
+                        'tools/circuitalive/release/ports/cairo/fix_clang-cl_build.patch',
+                        'tools/circuitalive/release/ports/cairo/LICENSE.vcpkg')
 PROJECT_LICENSES = ('LICENSE', 'LICENSE.README', 'LICENSE.GPLv3', 'LICENSE.GPLv2',
                     'LICENSE.3-CLAUSE-BSD', 'LICENSE.APACHE-2.0', 'LICENSE.BOOSTv1_0',
                     'LICENSE.CC-BY-SA-4.0', 'LICENSE.CC0', 'LICENSE.ISC', 'LICENSE.MIT',
@@ -31,7 +39,8 @@ def copy_project_licenses(root, destination):
 
 
 def validate_release_inputs(root=ROOT):
-    required = [Path(root) / NGSPICE_PATCH, project_license_path(root, 'LICENSE.GPLv3')]
+    required = [Path(root) / name for name in REQUIRED_SOURCE_FILES]
+    required.append(project_license_path(root, 'LICENSE.GPLv3'))
     for path in required:
         if not path.is_file() or not path.stat().st_size:
             raise FileNotFoundError(f'Missing release source input: {path}. Include it in the source commit.')

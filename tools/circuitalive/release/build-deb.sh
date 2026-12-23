@@ -72,7 +72,8 @@ PY
     cmake --install .circuitalive/nng-build
     (
         cd .circuitalive/ngspice-ngspice-47
-        patch --batch -p1 < "$PWD/../../thirdparty/ngspice-xspice/sharedspice-callback-vectors.patch"
+        bash ../../tools/circuitalive/apply-ngspice-patch.sh "$PWD" \
+            ../../thirdparty/ngspice-xspice/sharedspice-callback-vectors.patch
         ./autogen.sh
         # Match Fedora's predictor solver. Without it, ngspice 47 produces an
         # invalid avalanche voltage after a live DC source change (1N4148/generic D).
@@ -95,6 +96,7 @@ if ! python3 "$cache_helper" verify "$ngroot" "$dependency_profile"; then
     printf 'Prepare the matching Ubuntu native dependencies before building.\n' >&2
     exit 1
 fi
+python3 tools/circuitalive/verify-ngspice-runtime.py "$ngroot/lib/libngspice.so"
 export PATH="$ngroot/bin:$PATH"
 export LD_LIBRARY_PATH="$ngroot/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export PKG_CONFIG_PATH="$ngroot/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"

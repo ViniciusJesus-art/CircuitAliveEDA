@@ -15,6 +15,10 @@ function Get-WindowsDependencyProfile {
             # Git's CRLF conversion must not change this profile between platforms.
             $hash.AppendData([Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText((Join-Path $Root $file)).Replace("`r`n", "`n")))
         }
+        foreach ($port in (Get-ChildItem "$Root/tools/circuitalive/release/ports" -File -Recurse | Sort-Object FullName)) {
+            $hash.AppendData([Text.Encoding]::UTF8.GetBytes($port.FullName.Substring($Root.Length).Replace('\', '/') + "`n"))
+            $hash.AppendData([Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText($port.FullName).Replace("`r`n", "`n")))
+        }
         [Convert]::ToHexString($hash.GetHashAndReset()).ToLowerInvariant()
     } finally { $hash.Dispose() }
 }
@@ -44,6 +48,7 @@ function Get-WindowsDependencyArguments {
     param([string]$Root, [string]$ManifestDirectory, [switch]$Plan)
     $arguments = @('install', '--triplet=x64-windows', '--host-triplet=x64-windows',
         "--overlay-triplets=$Root/tools/circuitalive/release/triplets",
+        "--overlay-ports=$Root/tools/circuitalive/release/ports",
         "--x-manifest-root=$ManifestDirectory", "--x-install-root=$Root/build/windows-msvc/vcpkg_installed")
     if ($Plan) { $arguments += '--dry-run' }
     else { $arguments += @('--clean-buildtrees-after-build', '--clean-packages-after-build') }

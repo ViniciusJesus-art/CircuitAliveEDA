@@ -825,6 +825,9 @@ std::string MODEL_DESIGN::Export() const
             || std::any_of( compiled.definitions.begin(), compiled.definitions.end(), [&]( const auto& s ) { return s.find( token ) != std::string::npos; } );
         if( !used )
         {
+            // Package adapters intentionally omit unused NC/NULL pads. Adding
+            // a leakage anchor would connect them and invalidate those profiles.
+            if( p.role == "passive" ) continue;
             anchor = true;
             j["spice"]["instance"].push_back( "Rbuilder_unused_" + p.id + "_${id} " + token + " builder_anchor_${id} 1e12" );
         }

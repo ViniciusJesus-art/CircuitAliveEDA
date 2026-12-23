@@ -54,6 +54,7 @@ jobs:
         run: |
           python3 tools/circuitalive/release/release_inputs.py
           python3 qa/tests/cli/test_release_inputs.py
+          python3 qa/tests/cli/test_ngspice_source_patch.py
           python3 qa/tests/cli/test_programmable_assets.py
           python3 qa/tests/cli/test_release_artifacts.py
           python3 qa/tests/cli/test_release_versions.py

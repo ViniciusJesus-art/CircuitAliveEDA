@@ -923,7 +923,9 @@ SIMULATION_MODEL SIMULATION_MODEL::ForSymbol(const std::string& libraryId) const
     {
         const auto pin=std::find_if(result.pins.begin(),result.pins.end(),[&](const auto& p){return p.id==id;});
         bool connected=pin==result.pins.end()||!omitted.insert(id).second;
-        connected=connected||result.runtime.has_value()||!result.behavioralSource.empty()
+        // Authoring metadata also sets behavioralSource. The compiled instance
+        // below determines whether a passive pad is actually used by the core.
+        connected=connected||result.runtime.has_value()
             ||id==result.referencePin
             ||id==result.measurePositive||id==result.measureNegative
             ||result.internalDrive.contains(id)||result.driverEnable.contains(id);

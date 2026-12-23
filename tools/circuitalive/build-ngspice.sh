@@ -28,9 +28,7 @@ if [[ ! -f "$source_dir/configure" && ! -f "$source_dir/autogen.sh" ]]; then
     tar -xzf "$archive" -C "$source_dir" --strip-components=1
 fi
 cd -- "$source_dir"
-if ! patch --batch --dry-run --reverse -p1 < "$patch_file" >/dev/null 2>&1; then
-    patch --batch -p1 < "$patch_file"
-fi
+bash "$CIRCUITALIVE_WORK/tools/circuitalive/apply-ngspice-patch.sh" "$source_dir" "$patch_file"
 if [[ ! -f configure ]]; then ./autogen.sh; fi
 # Never mix object files compiled with different CKT structure layouts.
 if [[ -f Makefile ]]; then make clean; fi
@@ -39,6 +37,7 @@ if [[ -f Makefile ]]; then make clean; fi
     --without-x --with-readline=no CFLAGS=-O2
 make -j "$jobs"
 make install
+python3 "$CIRCUITALIVE_WORK/tools/circuitalive/verify-ngspice-runtime.py" "$prefix/lib/libngspice.so"
 install -Dm644 COPYING "$prefix/share/licenses/ngspice47/COPYING"
 install -Dm644 AUTHORS "$prefix/share/licenses/ngspice47/AUTHORS"
 install -Dm644 "$patch_file" "$prefix/share/licenses/ngspice47/sharedspice-callback-vectors.patch"

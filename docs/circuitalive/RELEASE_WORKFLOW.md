@@ -143,3 +143,35 @@ Após corrigir uma falha de origem, envie um novo commit e inicie **Run workflow
 na `main` atualizada. **Re-run jobs** da execução anterior usa o commit antigo e
 não incorpora as correções locais. As verificações prévias não substituem a
 compilação, os testes e a instalação em cada plataforma.
+
+## Dependências e testes equivalentes ao release
+
+O build local incremental não comprova que um checkout limpo produzirá o mesmo
+runtime. Fedora e Ubuntu aplicam o patch com
+`tools/circuitalive/apply-ngspice-patch.sh`: a verificação distingue fonte original,
+patch completo e árvore incompatível. Não use apenas `patch --batch -R --dry-run`
+para detectar aplicação anterior: GNU patch pode ignorar `-R` e retornar sucesso
+numa árvore ainda sem patch. Os testes em `test_ngspice_source_patch.py` verificam
+aplicação, repetição e recusa de aplicação parcial.
+
+Antes de compilar os modelos internos, o runtime Linux passa por
+`tools/circuitalive/verify-ngspice-runtime.py <caminho/libngspice.so>`, que exige os
+marcadores do callback corrigido e das opções CIDER/PREDICTOR. O CMake invalida as
+sondagens de ABI quando o conteúdo dessa biblioteca muda, mesmo no mesmo caminho.
+O cache Ubuntu também considera os auxiliares de aplicação e verificação.
+
+O passo `ctest -R '^qa_interactive_sim$'` executa a suíte completa do motor. Uma
+falha aí impede o empacotamento, mesmo quando a compilação C++ terminou. Testes
+selecionados durante o desenvolvimento não substituem essa etapa. Para reproduzir
+o runtime do Fedora, use `build-ngspice.sh` com fonte e prefixo separados dos usados
+pelo desenvolvimento e configure um diretório de build Release novo com essa
+biblioteca. Garanta que `LD_LIBRARY_PATH` e `SPICE_SCRIPTS` apontem para ela e seus
+code models antes do CTest.
+
+No Windows, o overlay `tools/circuitalive/release/ports/cairo` mantém Cairo 1.18.4
+e seus patches do vcpkg, usando o arquivo oficial `cairographics.org/releases`.
+Isso evita depender do conteúdo inesperado recebido do endpoint de arquivos
+gerados pelo GitLab; a verificação SHA-512 continua obrigatória. Tanto a preparação
+explícita quanto o preset CMake usam esse overlay. Mudanças em qualquer arquivo
+do overlay invalidam o perfil/cache de dependências. A licença e a procedência
+do port estão incluídas no diretório.

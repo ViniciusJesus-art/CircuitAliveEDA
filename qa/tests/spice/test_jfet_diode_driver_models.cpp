@@ -335,6 +335,8 @@ BOOST_AUTO_TEST_CASE( JunctionCatalogCompositeWarningsRunWithAllDefaultSnapshotS
         BOOST_REQUIRE(selected!=c.currentWarnings.end());
         INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);session.Configure(c.netlist,c.config);
         session.AdvanceTo(50e-6);
-        BOOST_CHECK_CLOSE(session.Snapshot().latest.values.at(selected->signal),expected[i],5);
+        // Native current vectors retain the sensor's orientation; warnings
+        // compare their magnitude without adding abs() to the solver equations.
+        BOOST_CHECK_CLOSE(std::abs(session.Snapshot().latest.values.at(selected->signal)),expected[i],5);
     }
 }
