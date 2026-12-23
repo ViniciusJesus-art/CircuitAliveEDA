@@ -6,6 +6,10 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 prefix="${1:-$CIRCUITALIVE_WORK/.circuitalive/ngspice-runtime}"
 source_dir="${2:-$CIRCUITALIVE_WORK/.circuitalive/sources/ngspice-47}"
 patch_file="$CIRCUITALIVE_WORK/thirdparty/ngspice-xspice/sharedspice-callback-vectors.patch"
+if [[ ! -s "$patch_file" ]]; then
+    printf 'Missing required ngspice patch: %s. Include it in the source commit.\n' "$patch_file" >&2
+    exit 1
+fi
 jobs="${CIRCUITALIVE_JOBS:-4}"
 if [[ ! $jobs =~ ^[1-9][0-9]*$ ]]; then printf 'Invalid build job count.\n' >&2; exit 1; fi
 if [[ ! -f "$source_dir/configure" && ! -f "$source_dir/autogen.sh" ]]; then

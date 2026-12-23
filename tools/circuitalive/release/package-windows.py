@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 from release_version import parse_version
 from programmable_assets import validate_programmable_assets
+from release_inputs import copy_project_licenses, project_license_path
 from component_libraries import LIBRARIES, validate_component_libraries, validate_installed_assets, verify_first_start, install_custom_component_libraries
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -85,9 +86,7 @@ def prepare_runtime(stage, prefix, version, root=ROOT):
         raise ValueError('Missing MSVC v143 redistributable DLLs')
     for dll in redist.glob('*.dll'):
         copy_dependency(dll, stage / 'bin' / dll.name)
-    for license in ('LICENSE', 'LICENSE.README', 'LICENSE.GPLv3', 'LICENSE.GPLv2', 'AUTHORS.txt'):
-        if (root / license).is_file():
-            shutil.copy2(root / license, stage / license)
+    copy_project_licenses(root, stage)
     for executable in ('CircuitAliveEDA.exe', 'kicad-cli.exe', 'circuitalive-sim-worker.exe', 'python.exe'):
         if not (stage / 'bin' / executable).is_file():
             raise ValueError(f'Missing installed runtime executable: {executable}')
@@ -146,7 +145,7 @@ DefaultDirName={{localappdata}}\\Programs\\CircuitAliveEDA
 DefaultGroupName=CircuitAliveEDA
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
-LicenseFile="{inno_quote(root / 'LICENSE.GPLv3')}"
+LicenseFile="{inno_quote(project_license_path(root, 'LICENSE.GPLv3'))}"
 OutputDir="{inno_quote(dist)}"
 OutputBaseFilename=CircuitAliveEDA-{version}
 Compression=lzma2/max

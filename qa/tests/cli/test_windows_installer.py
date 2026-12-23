@@ -30,17 +30,18 @@ class WindowsInstallerTests(unittest.TestCase):
         (self.stage / 'bin').mkdir(parents=True)
         (self.stage / 'bin/CircuitAliveEDA.exe').write_bytes(b'MZ desktop fixture')
         assets = self.stage / 'share/circuitalive'
-        (assets / 'models').mkdir(parents=True)
-        for name in ('mcu_arduino_uno_r3', 'mcu_atmega48p_p', 'mcu_atmega88p_p',
-                     'mcu_atmega168p_p', 'mcu_atmega328p_p', 'mcu_pic16f84a_p',
-                     'ir_receiver_tsop', 'lcd1602_parallel'):
-            shutil.copy2(ROOT / 'simulation/models' / (name + '.casim'), assets / 'models')
-        shutil.copytree(ROOT / 'simulation/runtime', assets / 'runtime')
-        shutil.copytree(ROOT / 'simulation/blocks', assets / 'blocks')
-        for name in ('quickjs-ng', 'avr8js'):
+        for folder in ('models', 'runtime', 'blocks', 'arduino'):
+            shutil.copytree(ROOT / 'simulation' / folder, assets / folder)
+        (self.stage / 'bin/circuitalive-arduino-discovery.exe').write_bytes(b'MZ helper fixture')
+        for name in ('quickjs-ng', 'avr8js', 'stm32-pin-data'):
             target = assets / 'licenses' / name
             target.mkdir(parents=True)
             shutil.copy2(ROOT / 'thirdparty' / name / 'LICENSE', target)
+        target = assets / 'licenses/libslirp'
+        target.mkdir(parents=True)
+        shutil.copy2(ROOT / 'thirdparty/libslirp/COPYRIGHT', target)
+        self.runtime_count = sum('runtime' in json.loads(file.read_text(encoding='utf-8'))
+                                 for file in (assets / 'models').glob('*.casim'))
         (self.stage / 'PACKAGE-INFO.json').write_text(json.dumps({
             'version': self.version, 'commit': 'a' * 40}), encoding='utf-8')
         self.libraries = self.root / '.circuitalive/libraries'
@@ -49,7 +50,8 @@ class WindowsInstallerTests(unittest.TestCase):
             path.mkdir(parents=True)
             (path / 'data.txt').write_text('library data', encoding='utf-8')
         create_library_fixture(self.libraries / 'share/kicad')
-        (self.root / 'LICENSE.GPLv3').write_text('fixture license', encoding='utf-8')
+        (self.root / 'Licenses').mkdir()
+        (self.root / 'Licenses/LICENSE.GPLv3').write_text('fixture license', encoding='utf-8')
         icon = self.root / 'resources/bitmaps_png/icons/icon_kicad.ico'
         icon.parent.mkdir(parents=True)
         shutil.copy2(ROOT / 'resources/bitmaps_png/icons/icon_kicad.ico', icon)
@@ -61,6 +63,17 @@ class WindowsInstallerTests(unittest.TestCase):
         checkpoint = package.validate_runtime(self.stage, self.version)
         self.assertEqual(checkpoint['commit'], 'a' * 40)
         self.assertIn('bin/CircuitAliveEDA.exe', checkpoint['files'])
+
+    def test_installer_fixture_includes_the_current_stm32_host_and_board_assets(self):
+        self.assertEqual(package.validate_programmable_assets(self.stage), self.runtime_count)
+        for name in ('mcu_stm32f103c8tx', 'host_usb', 'connector_usb_micro_b', 'ethernet_lan8742a'):
+            with self.subTest(model=name):
+                path = self.stage / 'share/circuitalive/models' / (name + '.casim')
+                contents = path.read_bytes()
+                path.unlink()
+                with self.assertRaisesRegex(FileNotFoundError, name):
+                    package.validate_programmable_assets(self.stage)
+                path.write_bytes(contents)
 
     def test_corrupted_missing_and_extra_binaries_are_rejected_before_packaging(self):
         exe = self.stage / 'bin/CircuitAliveEDA.exe'
@@ -150,7 +163,7 @@ class WindowsInstallerTests(unittest.TestCase):
         root = self.root / 'ci runner path with spaces'
         dist = self.root / 'dist path with spaces'
         script = package.installer_script(self.stage, self.libraries, self.version, dist, root)
-        self.assertIn(f'LicenseFile="{package.inno_quote(root / "LICENSE.GPLv3")}"', script)
+        self.assertIn(f'LicenseFile="{package.inno_quote(root / "Licenses/LICENSE.GPLv3")}"', script)
         self.assertIn(f'OutputDir="{package.inno_quote(dist)}"', script)
 
     def test_failed_compilation_and_failed_installation_do_not_get_a_checksum(self):
@@ -231,7 +244,7 @@ class WindowsInstallerTests(unittest.TestCase):
                 self.assertEqual((installed / 'data.txt').read_text(), 'library data')
                 self.assertFalse((installed / '.git').exists())
             self.assertFalse((destination / package.CHECKPOINT).exists())
-            self.assertEqual(package.validate_programmable_assets(destination), 8)
+            self.assertEqual(package.validate_programmable_assets(destination), self.runtime_count)
         finally:
             subprocess.run([str(destination / 'unins000.exe'), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'],
                            check=True, timeout=120)

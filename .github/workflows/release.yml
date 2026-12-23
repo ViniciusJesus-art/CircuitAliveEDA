@@ -49,6 +49,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
+      - name: Check required release source inputs
+        run: python tools/circuitalive/release/release_inputs.py
       - name: Identify dependency profile
         id: profile
         run: |
@@ -68,8 +70,11 @@ jobs:
         run: |
           ./qa/tests/cli/test_windows_toolchain.ps1
           python qa/tests/cli/test_programmable_assets.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python qa/tests/cli/test_windows_installer.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python qa/tests/cli/test_component_libraries.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check real x64 installer before the expensive application build
         run: ./tools/circuitalive/release/prepare-inno.ps1
       - name: Test installer generation and extraction
@@ -155,8 +160,11 @@ jobs:
       - name: Verify runtime integrity and packaging regression tests
         run: |
           python qa/tests/cli/test_windows_installer.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python qa/tests/cli/test_component_libraries.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/circuitalive/release/package-windows.py stage/windows-msvc --version $env:RELEASE_VERSION --verify-only
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Prepare pinned native x64 Inno Setup
         run: ./tools/circuitalive/release/prepare-inno.ps1
       - name: Exercise real installer and extraction before acquiring large libraries

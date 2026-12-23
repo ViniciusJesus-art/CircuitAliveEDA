@@ -115,3 +115,31 @@ Os testes do módulo estão em `test_release_artifacts.py`, `test_incremental_re
 `test_release_workflow.py`, `test_release_versions.py` e `test_windows_installer.py`,
 em `qa/tests/cli/`. Eles não substituem os builds e testes nativos executados
 pelos empacotadores de cada plataforma.
+
+## Verificação dos arquivos de origem antes do build
+
+O job de preparação e o workflow Windows verificam os arquivos obrigatórios com:
+
+```bash
+python3 tools/circuitalive/release/release_inputs.py
+```
+
+O patch `thirdparty/ngspice-xspice/sharedspice-callback-vectors.patch` precisa fazer
+parte do commit. Ele tem uma exceção explícita à regra `*.patch` do `.gitignore`;
+um arquivo presente apenas no workspace não existe no checkout do Actions.
+Fedora e Ubuntu usam esse patch para o runtime ngspice e para identificar o cache.
+O build do ngspice também verifica sua presença antes de baixar fontes.
+
+As licenças do projeto são obtidas de `Licenses/` e copiadas para os pacotes.
+`AUTHORS.txt` continua podendo estar na raiz. Checkouts antigos com licenças na
+raiz continuam aceitos. O instalador Inno Setup usa o mesmo resolvedor de caminhos.
+
+Os testes do instalador montam o catálogo atual de modelos, runtimes, plataforma
+Arduino e licenças de dependências, sem fixar uma quantidade antiga de modelos.
+Nos passos PowerShell com vários testes Python, cada código de saída é conferido
+imediatamente para que uma falha não seja escondida pelo comando seguinte.
+
+Após corrigir uma falha de origem, envie um novo commit e inicie **Run workflow**
+na `main` atualizada. **Re-run jobs** da execução anterior usa o commit antigo e
+não incorpora as correções locais. As verificações prévias não substituem a
+compilação, os testes e a instalação em cada plataforma.

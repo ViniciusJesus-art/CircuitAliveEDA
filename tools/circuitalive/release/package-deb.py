@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 from release_version import parse_version
 from programmable_assets import validate_programmable_assets
+from release_inputs import copy_project_licenses
 from component_libraries import LIBRARIES, validate_component_libraries, validate_installed_assets, verify_first_start, install_custom_component_libraries
 
 
@@ -131,8 +132,7 @@ def package(stage, libraries, ngspice, version, commit, output):
         if not alias.exists():
             alias.symlink_to(os.path.relpath(target, alias.parent), target_is_directory=True)
     prepare_launcher(app)
-    for license in ('LICENSE', 'LICENSE.README', 'LICENSE.GPLv3', 'AUTHORS.txt'):
-        shutil.copy2(root / license, app / license)
+    copy_project_licenses(root, app)
     shutil.copy2(libraries / 'component-commits.json', app / 'component-commits.json')
     (app / 'PACKAGE-INFO.json').write_text(json.dumps(
         {'product': 'CircuitAliveEDA', 'version': version, 'commit': commit,

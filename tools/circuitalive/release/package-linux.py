@@ -4,6 +4,7 @@ import argparse,hashlib,importlib.util,json,os,re,shutil,subprocess,sys
 from pathlib import Path
 from release_version import parse_version
 from programmable_assets import validate_programmable_assets
+from release_inputs import copy_project_licenses
 from component_libraries import LIBRARIES, validate_component_libraries, validate_installed_assets, verify_first_start, install_custom_component_libraries
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--prefix',type=Path,required=True);p.add_argument('--libraries',type=Path,required=True)
@@ -55,8 +56,7 @@ else:
     if component_licenses.exists():shutil.copytree(component_licenses,app/'share/licenses/component-libraries',dirs_exist_ok=True)
     local_licenses=root/'.circuitalive/deps/usr/share/licenses'
     if local_licenses.exists():shutil.copytree(local_licenses,app/'share/licenses/local-dependencies',dirs_exist_ok=True)
-    for license in ('LICENSE.README','LICENSE.GPLv2','LICENSE.GPLv3','AUTHORS.txt'):
-     if (root/license).exists():shutil.copy2(root/license,app/license)
+    copy_project_licenses(root,app)
     # Resolve complete ELF dependency trees while the checkout's matching wx/ngspice runtime is selected.
     exclude=('ld-linux','libc.so','libm.so','libdl.so','libpthread.so','librt.so','libresolv.so','libGL.','libGLX','libEGL.','libOpenGL.','libGLdispatch.','libgbm.','libdrm','libLLVM')
     packages=set();copied=set();env=dict(os.environ)

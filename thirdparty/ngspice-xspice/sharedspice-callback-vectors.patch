@@ -1,0 +1,101 @@
+--- a/src/sharedspice.c
++++ b/src/sharedspice.c
+@@ -2197,6 +2197,9 @@
+ 
+ static int len = 0;
+ static pvecvaluesall curvecvalsall;
++/* Keep the output vectors declared by sh_vecinit. Frontend expression
++ * evaluation may insert temporary vectors into the plot between data points. */
++static struct dvec **callback_vectors;
+ 
+ #ifdef olld
+ static pvecvalues* curvecvals;
+@@ -2266,23 +2269,40 @@
+ #endif
+ 
+ /* called each time a new data set is written to the output vectors */
++/* CircuitAlive's optional build markers keep private code-model headers in
++ * sync even when ngspice hides its internal feature symbols. */
++IMPEXP int CircuitAliveNgspiceCallbacksV1(void) { return 1; }
++#ifdef KLU
++IMPEXP int CircuitAliveNgspiceKLU(void) { return 1; }
++#endif
++#ifdef CIDER
++IMPEXP int CircuitAliveNgspiceCIDER(void) { return 1; }
++#endif
++#ifdef PREDICTOR
++IMPEXP int CircuitAliveNgspicePREDICTOR(void) { return 1; }
++#endif
++
+ int sh_ExecutePerLoop(void)
+ {
+     struct dvec *d;
+     int i, veclen;
+ //  double testval;
+-    struct plot *pl = plot_cur;
++
+     /* return immediately if callback not wanted */
+     if (nodatawanted)
+         return 2;
+ 
+     /* get the data of the last entry to the plot vector */
+-    veclen = pl->pl_dvecs->v_length - 1;
++    veclen = callback_vectors[0]->v_length - 1;
+     /* safeguard against vectors with 0 length (e.g. @c1[i] during ac simulation) */
+     if (veclen < 0)
+         return 2;
+     curvecvalsall->vecindex = veclen;
+-    for (d = pl->pl_dvecs, i = 0; d; d = d->v_next, i++) {
++    for (i = 0; i < curvecvalsall->veccount; i++) {
++        d = callback_vectors[i];
++        veclen = d->v_length - 1;
++        if (veclen < 0)
++            return 2;
+         /* test if real */
+         if (d->v_flags & VF_REAL) {
+             curvecvalsall->vecsa[i]->is_complex = FALSE;
+@@ -2338,7 +2358,8 @@
+ 
+     pvc = TMALLOC(pvecinfo, veccount);
+     ds = cur_run->runPlot->pl_scale;
+-    for (i = 0, d = cur_run->runPlot->pl_dvecs; i < veccount; i++, d = d->v_next) {
++    for (i = 0; i < veccount; i++) {
++        d = cur_run->data[i].vec;
+         pvc[i] = TMALLOC(vecinfo, 1);
+         pvc[i]->number = i;
+         pvc[i]->pdvec = (void*)d;
+@@ -2369,10 +2390,14 @@
+         tfree(curvecvalsall->vecsa);
+     }
+ 
++    tfree(callback_vectors);
++    callback_vectors = TMALLOC(struct dvec *, veccount);
+     curvecvalsall->veccount = veccount;
+     curvecvalsall->vecsa = TMALLOC(pvecvalues, veccount);
+ 
+-    for (i = 0, d = cur_run->runPlot->pl_dvecs; i < veccount; i++, d = d->v_next) {
++    for (i = 0; i < veccount; i++) {
++        d = cur_run->data[i].vec;
++        callback_vectors[i] = d;
+         curvecvalsall->vecsa[i] = TMALLOC(vecvalues,1);
+         curvecvalsall->vecsa[i]->name = d->v_name;
+         if (cieq(d->v_plot->pl_scale->v_name, d->v_name))
+--- a/src/xspice/icm/GNUmakefile.in
++++ b/src/xspice/icm/GNUmakefile.in
+@@ -49,13 +49,13 @@
+ NGSRCBUILDDIR = $(CURDIR)/../..
+ 
+ dstring.o: $(NGSRCDIR)/misc/dstring.c $(NGSRCDIR)/include/ngspice/dstring.h
+-	$(CC) $(CFLAGS) -I$(NGSRCDIR)/include -I$(NGSRCBUILDDIR)/include -fPIC -o $@ -c $<
++	$(CC) $(CFLAGS) -I$(NGSRCDIR)/include "-I$(NGSRCBUILDDIR)/include" -fPIC -o $@ -c $<
+ 
+ msline_common.o: $(srcdir)/../tlines/msline_common.c $(srcdir)/../tlines/msline_common.h
+-	$(CC) $(CFLAGS) -I$(srcdir)/../tlines -I$(NGSRCDIR)/include -I$(NGSRCBUILDDIR)/include -fPIC -o $@ -c $<
++	$(CC) $(CFLAGS) -I$(srcdir)/../tlines -I$(NGSRCDIR)/include "-I$(NGSRCBUILDDIR)/include" -fPIC -o $@ -c $<
+ 
+ tline_common.o: $(srcdir)/../tlines/tline_common.c $(srcdir)/../tlines/tline_common.h
+-	$(CC) $(CFLAGS) -I$(srcdir)/../tlines -I$(NGSRCDIR)/include -I$(NGSRCBUILDDIR)/include -fPIC -o $@ -c $<
++	$(CC) $(CFLAGS) -I$(srcdir)/../tlines -I$(NGSRCDIR)/include "-I$(NGSRCBUILDDIR)/include" -fPIC -o $@ -c $<
+ 
+ ifdef cm
+ 

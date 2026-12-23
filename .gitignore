@@ -100,6 +100,8 @@ pcbnew/Info.plist
 *.gch
 *.orig
 *.patch
+# Required source patch used by Linux release builds and dependency cache keys.
+!thirdparty/ngspice-xspice/sharedspice-callback-vectors.patch
 
 # _clang-format is used, .clang-format is not
 .clang-format
