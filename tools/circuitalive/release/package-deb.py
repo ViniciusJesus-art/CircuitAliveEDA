@@ -12,6 +12,7 @@ import tempfile
 from release_version import parse_version
 from programmable_assets import validate_programmable_assets
 from release_inputs import copy_project_licenses
+from host_elf import runtime_elf_files
 from component_libraries import LIBRARIES, validate_component_libraries, validate_installed_assets, verify_first_start, install_custom_component_libraries
 
 
@@ -137,12 +138,8 @@ def package(stage, libraries, ngspice, version, commit, output):
     (app / 'PACKAGE-INFO.json').write_text(json.dumps(
         {'product': 'CircuitAliveEDA', 'version': version, 'commit': commit,
          'platform': 'ubuntu24.04-amd64', 'ngspice': '47', 'nng': '1.9.0'}, indent=2) + '\n')
-    for binary in app.rglob('*'):
-        if binary.is_file() and not binary.is_symlink():
-            with binary.open('rb') as stream:
-                elf = stream.read(4) == b'\x7fELF'
-            if elf:
-                subprocess.run(['strip', '--strip-unneeded', str(binary)], check=True)
+    for binary in runtime_elf_files(app):
+        subprocess.run(['strip', '--strip-unneeded', str(binary)], check=True)
     (stage / 'usr/bin').mkdir(parents=True, exist_ok=True)
     (stage / 'usr/bin/circuitalive-eda').symlink_to('/opt/circuitaliveeda/CircuitAliveEDA')
     desktop = stage / 'usr/share/applications/circuitaliveeda.desktop'
@@ -161,12 +158,7 @@ def package(stage, libraries, ngspice, version, commit, output):
         (work / 'debian/control').write_text(
             'Source: circuitaliveeda\nMaintainer: CircuitAliveEDA contributors <noreply@github.com>\n\n'
             'Package: circuitaliveeda\nArchitecture: amd64\nDescription: CircuitAliveEDA\n')
-        elf_files = []
-        for file in app.rglob('*'):
-            if file.is_file() and not file.is_symlink():
-                with file.open('rb') as stream:
-                    if stream.read(4) == b'\x7fELF':
-                        elf_files.append(file)
+        elf_files = list(runtime_elf_files(app))
         result = subprocess.check_output(
             ['dpkg-shlibdeps', '-O', '--ignore-missing-info', '-l' + str(app / 'lib'),
              *('-e' + str(file) for file in elf_files)], cwd=work, text=True)

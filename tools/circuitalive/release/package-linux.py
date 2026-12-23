@@ -5,6 +5,7 @@ from pathlib import Path
 from release_version import parse_version
 from programmable_assets import validate_programmable_assets
 from release_inputs import copy_project_licenses
+from host_elf import runtime_elf_files
 from component_libraries import LIBRARIES, validate_component_libraries, validate_installed_assets, verify_first_start, install_custom_component_libraries
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--prefix',type=Path,required=True);p.add_argument('--libraries',type=Path,required=True)
@@ -61,12 +62,7 @@ else:
     exclude=('ld-linux','libc.so','libm.so','libdl.so','libpthread.so','librt.so','libresolv.so','libGL.','libGLX','libEGL.','libOpenGL.','libGLdispatch.','libgbm.','libdrm','libLLVM')
     packages=set();copied=set();env=dict(os.environ)
     env['LD_LIBRARY_PATH']=str(args.prefix/'lib64')+':'+env.get('LD_LIBRARY_PATH','')
-    elf=[]
-    for file in app.rglob('*'):
-     if file.is_file():
-      with file.open('rb') as stream:
-       if stream.read(4)==b'\x7fELF':elf.append(file)
-    for file in elf:
+    for file in runtime_elf_files(app):
      result=subprocess.run(['ldd',str(file)],text=True,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,env=env)
      for line in result.stdout.splitlines():
       if '=> not found' in line:raise SystemExit(f'Missing dependency for {file}: {line}')
@@ -151,11 +147,12 @@ EOF
 printf 'CircuitAliveEDA installed in %s\\n' "$destination"
 ''');install.chmod(0o755)
 # Strip only packaged ELF copies; retain dynamic exports used by plugins/Python.
-for binary in app.rglob('*'):
-    if binary.is_file() and not binary.is_symlink():
-        with binary.open('rb') as stream:is_elf=stream.read(4)==b'\x7fELF'
-        if is_elf and os.access(binary,os.W_OK):subprocess.run(['strip','--strip-unneeded',str(binary)],check=True)
+
+for binary in runtime_elf_files(app):
+    if os.access(binary,os.W_OK):subprocess.run(['strip','--strip-unneeded',str(binary)],check=True)
 # Smoke-test relocated compiled binaries with the same launcher shipped to users.
+
+
 smoke_env=dict(os.environ)
 for name in ('LD_LIBRARY_PATH','PYTHONPATH','PYTHONHOME','KICAD_RUN_FROM_BUILD_DIR'):smoke_env.pop(name,None)
 smoke_env.update(XDG_CACHE_HOME=str(work/'smoke/cache'),XDG_DATA_HOME=str(work/'smoke/data'),KICAD_CONFIG_HOME=str(work/'smoke/config'),KICAD_CACHE_HOME=str(work/'smoke/cache'),KICAD_DOCUMENTS_HOME=str(work/'smoke/documents'),PATH='/usr/bin:/bin')

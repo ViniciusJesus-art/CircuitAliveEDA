@@ -5,6 +5,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[3]
 NGSPICE_PATCH = 'thirdparty/ngspice-xspice/sharedspice-callback-vectors.patch'
 REQUIRED_SOURCE_FILES = (NGSPICE_PATCH,
+                        'tools/circuitalive/release/host_elf.py',
                         'tools/circuitalive/apply-ngspice-patch.sh',
                         'tools/circuitalive/verify-ngspice-runtime.py',
                         'tools/circuitalive/release/ports/cairo/portfile.cmake',

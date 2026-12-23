@@ -93,23 +93,24 @@ BOOST_FIXTURE_TEST_CASE(ArduinoSketchbookDetectionRemembersManualChoicesAndHandl
 {
     BOOST_CHECK(FindArduinoSketchbook(root).empty());
     const auto manual=root/"User sketches";std::filesystem::create_directory(manual);
-    RememberArduinoSketchbook(root,manual);BOOST_CHECK(FindArduinoSketchbook(root)==manual);
-    const auto configured=root/"Configured sketches";std::filesystem::create_directory(configured);
+    RememberArduinoSketchbook(root,manual);BOOST_CHECK(std::filesystem::equivalent(FindArduinoSketchbook(root),manual));
+    // Normalization can also expand Windows short (8.3) temporary paths.
+    const auto configured=root/"Configured sketches"/".";std::filesystem::create_directories(configured);
     std::filesystem::create_directory(root/".arduinoIDE");
     const auto config=root/".arduinoIDE/arduino-cli.yaml";
     std::ofstream(config)<<"directories:\n  user: '"<<PathUtf8(configured)<<"'\n";
-    BOOST_CHECK(FindArduinoSketchbook(root)==configured);
+    BOOST_CHECK(std::filesystem::equivalent(FindArduinoSketchbook(root),configured));
     std::ofstream(config)<<nlohmann::json{{"directories",{{"user",PathUtf8(manual)}}}};
-    BOOST_CHECK(FindArduinoSketchbook(root)==manual);
+    BOOST_CHECK(std::filesystem::equivalent(FindArduinoSketchbook(root),manual));
     const auto flat=root/".var/app/cc.arduino.IDE2/.arduinoIDE";
     std::filesystem::create_directories(flat);
     std::ofstream(flat/"arduino-cli.yaml")<<"directories:\n  user: "<<PathUtf8(configured)<<"\n";
     // A manual choice resolves multiple installations and persists across starts.
-    BOOST_CHECK(FindArduinoSketchbook(root)==manual);
+    BOOST_CHECK(std::filesystem::equivalent(FindArduinoSketchbook(root),manual));
     std::filesystem::remove(root/".circuitalive/arduino-integration.json");
     BOOST_CHECK(FindArduinoSketchbook(root).empty());
     std::filesystem::remove(config);
-    BOOST_CHECK(FindArduinoSketchbook(root)==configured);
+    BOOST_CHECK(std::filesystem::equivalent(FindArduinoSketchbook(root),configured));
 }
 BOOST_FIXTURE_TEST_CASE(ArduinoIntegrationIsPersistentRepairableAndProtectsUnrelatedPlatforms,ARDUINO_FILES)
 {
