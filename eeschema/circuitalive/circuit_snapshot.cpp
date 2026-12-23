@@ -1068,6 +1068,39 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
     // 1 Tohm numerical leakage keeps genuinely open/capacitive nodes solvable.
     // It is not a wire or logic pull-down; floating islands remain identified in the snapshot.
     deck << ".options rshunt=1e12\n.end\n";
+    // Transaction interfaces follow direct wires and ordinary series damping
+    // resistors. Preserve the real electrical nodes: this map is only for
+    // controller routing, never a solver short or a replacement for firmware.
+    std::map<std::string, std::string> interfaceRoots;
+    auto interfaceRoot = [&]( std::string node )
+    {
+        while( interfaceRoots.contains( node ) ) node = interfaceRoots.at( node );
+        return node;
+    };
+    for( std::size_t i = 0; i < aComponents.size(); ++i )
+        if( models[i].model.id == "resistor" && models[i].parameters.at( "resistance" ) <= 100 )
+        {
+            const auto a = interfaceRoot( topology.nodes[i].at( models[i].pins.at( "p" ) ) );
+            const auto b = interfaceRoot( topology.nodes[i].at( models[i].pins.at( "n" ) ) );
+            if( a != b ) interfaceRoots[std::max( a, b )] = std::min( a, b );
+        }
+    for( auto& runtime : result.config.programmableDevices )
+    {
+        auto options = nlohmann::json::parse( runtime.optionsJson );
+        if( runtime.device != "host_usb" && runtime.device != "host_ethernet"
+            && !options.contains( "usb" ) && !options.contains( "ethernet" ) ) continue;
+        auto nodes = nlohmann::json::object();
+        for( const auto& binding : runtime.bindings )
+            if( binding.signal.starts_with( "v(" ) && binding.signal.ends_with( ")" ) )
+            {
+                const auto node = binding.signal.substr( 2, binding.signal.size() - 3 );
+                const auto root = interfaceRoot( node );
+                // Ground cannot serve as a transaction signal.
+                nodes[binding.id] = root == "0" ? "" : "v(" + root + ")";
+            }
+        options["interfaceNodes"] = std::move( nodes );
+        runtime.optionsJson = options.dump();
+    }
     result.netlist = deck.str();
     return result;
 }

@@ -27,10 +27,19 @@ def entry(area, identity, stem, en, pt, description, descricao, host=False, diag
     directory = DEST/folder/identity
     directory.mkdir(parents=True, exist_ok=True)
     prefix = directory.relative_to(DEST).as_posix()+'/'
+    advanced = area == 'host' and identity in ('terminal_tcp','terminal_pty','stm32_http','wifi_at_http')
+    if advanced:
+        en = 'Advanced test: ' + en
+        pt = 'Teste avançado: ' + pt
+        description = 'Explicit protocol abstraction. ' + description
+        descricao = 'Abstração explícita de protocolo. ' + descricao
+        notes = ('Este exemplo é um adaptador de teste. Para comportamento de hardware, use os exemplos com conector USB ou PHY físico. '
+                 'Não implementa um controlador Ethernet, um chip USB–UART ou CPU/rádio ESP.\n\n' + notes)
     item = dict(id=identity, category=area, title=dict(en=en,pt_BR=pt),
                 description=dict(en=description,pt_BR=descricao), project=prefix+stem+'.kicad_pro',
                 schematic=prefix+stem+'.kicad_sch', readme=prefix+'README.md', host_access=host,
-                status='diagnostic' if diagnostic else 'ready', test_duration=duration)
+                status='diagnostic' if diagnostic else 'ready', test_duration=duration,
+                connection_kind='test-abstraction' if advanced else 'physical-component' if area == 'host' and identity != 'usb_diagnostico' else 'diagnostic' if diagnostic else 'none')
     EXAMPLES.append(item)
     access_pt = ('Play pede autorização antes de abrir recursos externos. Negar cancela a simulação. '
                  'Os destinos padrão são locais; Pause mantém conexões e Stop fecha e revoga a permissão.' if host else
@@ -108,13 +117,14 @@ def usb_examples():
     for f4 in (False, True):
         family='F427' if f4 else 'F103';name='f427-usb' if f4 else 'f103-usb'
         identity='stm32'+family.lower()+'_usb_cdc'
-        directory=entry('host',identity,identity,f'STM32{family}: USB CDC over USB/IP',f'STM32{family}: USB CDC por USB/IP',
-            'Real ST HAL PCD firmware owns USB descriptors and echoes CDC endpoint data. Requires an installed USB/IP client driver.',
-            'Firmware ST HAL PCD real fornece os descritores USB e ecoa os dados CDC. Requer driver cliente USB/IP instalado.',host=True,
+        directory=entry('host',identity,identity,f'STM32{family}: USB CDC with Micro-B connector',f'STM32{family}: USB CDC com conector Micro-B',
+            'Physical Micro-B connector automatically routes the firmware USB controller. Firmware owns CDC descriptors and echo. Requires an installed USB/IP client driver.',
+            'Conector Micro-B físico associa automaticamente o controlador USB do firmware. O firmware fornece os descritores CDC e o eco. Requer cliente USB/IP instalado.',host=True,
             notes='Play → autorizar a escuta local 127.0.0.1:3240 → aguarde listening. '
                   'Com USB/IP e vhci_hcd já preparados no Linux, liste com `usbip list -r 127.0.0.1` e anexe com '
                   '`usbip attach -r 127.0.0.1 -b 1-1`. A anexação pode exigir privilégios do sistema. '
                   'Abra a porta CDC criada pelo sistema. Stop desconecta o dispositivo. Execute um exemplo por vez na porta padrão. '
+                  'A primeira inicialização USB pode ser lenta. Se o cliente atingir timeout, aguarde o firmware e repita a conexão. '
                   'O CircuitAlive não instala drivers nem carrega módulos de kernel. Windows requer cliente/controlador USB/IP compatível; não validado aqui. '
                   'Sem driver, use o cliente de teste Python fornecido. Ele valida descritores e eco USB/IP, sem criar uma porta CDC no sistema.\n\n'
                   'Start Play, authorize localhost:3240, wait for listening, then explicitly attach with an installed USB/IP virtual host controller. '
@@ -126,22 +136,25 @@ def usb_examples():
             shutil.copy2(source/file,firmware/file)
         shutil.copy2(ROOT/'tools/circuitalive/examples/usbip_probe.py',directory/'usbip_probe.py')
         s=Schematic(ROOT,directory,identity);supply(s);mcu(s,f4,name+'.elf',{'PA11':'USB_DM','PA12':'USB_DP'},sample_period='20u')
-        host_symbol(s,'host_usb','HST1',{'1':'VBUS_5V','2':'GND','3':'USB_DP','4':'USB_DM'},{'port':'3240'},x=240)
-        s.text(f'STM32{family}: USB FS CDC / firmware HAL PCD');s.text('USB/IP localhost:3240 — requer driver e attach / requires driver and attach.',y=27);s.save()
+        s.symbol('Connector:USB_B_Micro','J1','USB_B_Micro',240,100,
+            {'1':'VBUS_5V','2':'SOCKET_DM','3':'SOCKET_DP','5':'GND','SH':'GND'})
+        s.symbol('Device:R','R1','22',195,85,{'1':'SOCKET_DP','2':'USB_DP'})
+        s.symbol('Device:R','R2','22',215,85,{'1':'SOCKET_DM','2':'USB_DM'})
+        s.text(f'STM32{family}: USB FS CDC / conector Micro-B + resistores 22 ohm');s.text('USB/IP localhost:3240 — requer driver e attach / requires driver and attach.',y=27);s.save()
 
 
 def ethernet_examples():
     identity='stm32f427_ethernet_http'
     directory=entry('host',identity,identity,'STM32F427: Ethernet lwIP HTTP / UDP','STM32F427: Ethernet lwIP HTTP / UDP',
-        'ST HAL ETH and lwIP run ARP, IPv4, TCP/HTTP, UDP and ICMP in firmware. A virtual RMII PHY forwards a localhost port through libslirp.',
-        'ST HAL ETH e lwIP executam ARP, IPv4, TCP/HTTP, UDP e ICMP no firmware. Um PHY RMII virtual encaminha uma porta local usando libslirp.',host=True,
+        'Physical LAN8742A automatically attaches the firmware RMII MAC. ST HAL ETH and lwIP run TCP/HTTP and UDP; libslirp connects the virtual cable to localhost.',
+        'LAN8742A físico associa automaticamente o MAC RMII do firmware. ST HAL ETH e lwIP executam TCP/HTTP e UDP; libslirp conecta o cabo virtual ao computador.',host=True,
         notes='Play → revise e autorize TCP 127.0.0.1:8080 → 10.0.2.15:80. Aguarde o firmware iniciar e abra '
             '`http://127.0.0.1:8080/` em um navegador. A resposta deve conter `CircuitAlive STM32F427 lwIP HTTP`. '
             'É necessário libslirp 4.9 ou superior da série 4; o pacote Linux o inclui quando disponível na compilação. '
             'Não requer root, TAP, driver ou scripts. O firmware possui a pilha TCP/IP; não é o adaptador TCP por UART. '
             'Conexões de saída e encaminhamento DNS ficam bloqueados por padrão. Windows requer libslirp-0.dll compatível e ainda não foi validado. '
             'A execução pode ser lenta e aplicações externas podem atingir seus timeouts; ajuste-os quando possível. '
-            'Para eco UDP: pare, altere HST1 para protocolo udp e porta do firmware 7, Play e autorize novamente; '
+            'Para eco UDP: pare, altere as opções avançadas de U2 para protocolo udp e porta do firmware 7, Play e autorize novamente; '
             'envie um datagrama UDP para 127.0.0.1:8080. Para TAP, prepare a interface e a rede separadamente; não há configuração automática.\n\n'
             'Start Play and authorize TCP localhost:8080 to 10.0.2.15:80, wait for firmware startup, then open '
             '`http://127.0.0.1:8080/`. Requires libslirp >=4.9 and <5; no driver/root is needed. '
@@ -154,7 +167,10 @@ def ethernet_examples():
     s=Schematic(ROOT,directory,identity);supply(s);mcu(s,True,'f427-ethernet.elf',nets,sample_period='20u')
     names=['REF_CLK','MDIO','MDC','CRS_DV','RXD0','RXD1','TX_EN','TXD0','TXD1']
     wiring={'1':'VCC','2':'GND',**{str(i+3):'RMII_'+n for i,n in enumerate(names)}}
-    host_symbol(s,'host_ethernet','HST1',wiring,{'transport':'nat','port':'8080','guest_port':'80','outbound':'0'},x=240,y=130)
+    phy={'1':'VCC','9':'VCC','19':'VCC','25':'GND','15':'VCC','10':'GND',
+         '14':'RMII_REF_CLK','12':'RMII_MDIO','13':'RMII_MDC','11':'RMII_CRS_DV',
+         '8':'RMII_RXD0','7':'RMII_RXD1','16':'RMII_TX_EN','17':'RMII_TXD0','18':'RMII_TXD1'}
+    s.symbol('Interface_Ethernet:LAN8742A','U2','LAN8742A',240,130,phy)
     s.text('STM32F427: HAL ETH + lwIP / servidor HTTP no firmware')
     s.text('Autorizar TCP localhost:8080 → 10.0.2.15:80. Abra http://127.0.0.1:8080/ após Play.',y=27);s.save()
 
@@ -196,7 +212,9 @@ def arduino_ide_example():
 
 def make_collection():
     for license in ('LICENSE.GPLv3','LICENSE.CC-BY-SA-4.0'):
-        shutil.copy2(ROOT/license,DEST/license)
+        source = ROOT/license
+        if not source.is_file(): source = ROOT/'Licenses'/license
+        shutil.copy2(source,DEST/license)
     copied('basic','led_resistor','standard_library_led','LED and resistor','LED e resistor',
            '5 V, a current-limiting resistor and an LED.','Fonte de 5 V, resistor limitador e LED.')
     copied('basic','rc_chave_led','interactive_rc_led','RC, switch and LED','RC, chave e LED',

@@ -61,6 +61,8 @@ Estas são as adições e mudanças de fluxo desenvolvidas no CircuitAliveEDA so
 
 
 
+
+
 <h3 align="center">
   Simulação interativa no esquemático
 </h3>
@@ -90,6 +92,62 @@ Veja [medições e osciloscópio](docs/circuitalive/MEASUREMENTS.md) e [ajustes 
 
 ---
 
+
+<h3 align="center">
+  Programação de MCUs e integração com IDEs externas
+</h3>
+
+<p align="center">
+  <img
+    src="resources/screenshot/Teste_Programação_Diretamente_Arduino_IDE.webp"
+    alt="Programação de MCU atraves da propria IDE original"
+    width="850"
+  >
+</p>
+
+
+O CircuitAliveEDA permite executar firmwares diretamente nos microcontroladores presentes no esquemático, integrando seu comportamento ao restante do circuito durante a simulação. Os periféricos implementados interagem com os componentes eletrônicos, permitindo acompanhar sinais, medir tensões e analisar o funcionamento do firmware em conjunto com o hardware.
+
+Por meio da **Host Bridge**, interfaces de comunicação do hardware simulado podem ser disponibilizadas ao sistema operacional hospedeiro. Isso permite que aplicações externas, terminais seriais e ferramentas de desenvolvimento interajam com o circuito virtual, sem a necessidade de um dispositivo físico conectado ao computador.
+
+Essa integração permite utilizar a própria IDE de desenvolvimento para programar o microcontrolador simulado. No caso do Arduino, por exemplo, é possível utilizar a Arduino IDE para compilar e carregar o firmware diretamente no dispositivo virtual, mantendo o fluxo de desenvolvimento utilizado com uma placa física.
+
+A comunicação também pode ocorrer por interfaces UART, portas seriais virtuais e conexões TCP/UDP, permitindo testar a interação entre firmwares, aplicações externas e serviços de rede.
+
+**A cobertura ainda está em expansão:** a programação diretamente pela IDE original já está implementada para Arduino. A proposta é estender essa integração às demais famílias de microcontroladores, respeitando seus respectivos protocolos de programação, interfaces de comunicação e ferramentas de desenvolvimento.
+
+O objetivo é aproximar o ambiente de simulação do processo real de desenvolvimento de sistemas embarcados, permitindo desenvolver, programar e validar o firmware e o circuito eletrônico antes da fabricação da placa física.
+
+
+---
+
+<h3 align="center">
+  Host Bridge — Integração entre hardware virtual e sistema hospedeiro
+</h3>
+
+<p align="center">
+  <img
+    src="resources/screenshot/Teste_Hospedagem_Pagina_STM32+Modulo.webp"
+    alt="Probes e osciloscópio no esquemático"
+    width="850"
+  >
+</p>
+
+A **Host Bridge** permite estabelecer uma comunicação bidirecional entre os circuitos simulados no CircuitAliveEDA e o sistema operacional hospedeiro, expandindo a simulação para além dos limites do esquemático.
+
+Por meio de interfaces virtuais, o hardware simulado pode interagir com aplicações externas, dispositivos físicos e serviços de rede. A arquitetura oferece suporte a comunicação UART, portas seriais virtuais, portas seriais físicas e conexões TCP/UDP, permitindo tanto o envio quanto o recebimento de dados durante a execução da simulação.
+
+Um exemplo dessa integração é um microcontrolador STM32 conectado a um módulo Ethernet dentro do esquemático, executando um firmware responsável por hospedar uma página web. Através da Host Bridge, essa página pode ser acessada diretamente pelo navegador do computador, estabelecendo uma comunicação real entre uma aplicação externa e o hardware simulado.
+
+As interfaces da Host Bridge são representadas por componentes específicos no esquemático, permitindo configurar suas propriedades e conexões de acordo com as necessidades do projeto. Por serem elementos exclusivos da simulação, não participam do layout da PCB, da associação de footprints ou da lista de materiais (BOM).
+
+A arquitetura foi desenvolvida para permitir a expansão de novas interfaces e protocolos de comunicação, incluindo USB e Wi-Fi, cuja cobertura depende dos dispositivos e comportamentos implementados.
+
+O objetivo é permitir que circuitos virtuais possam interagir com sistemas reais, possibilitando o desenvolvimento e a validação de firmwares, aplicações, protocolos de comunicação e sistemas embarcados antes mesmo da fabricação do hardware físico.
+
+Por questões de segurança, a utilização da **Host Bridge** requer autorização explícita do usuário. O CircuitAliveEDA solicita permissão antes de estabelecer a comunicação entre o circuito simulado e o sistema hospedeiro, evitando que projetos de terceiros utilizem interfaces externas sem o conhecimento e o consentimento do usuário.
+
+---
 
 <h3 align="center">
   Modelos de componentes e vínculos padrão dos símbolos

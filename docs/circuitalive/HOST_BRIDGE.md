@@ -247,3 +247,7 @@ PTY e resposta HTTP produzida pelo firmware via cliente TCP real. O teste
 `HostInterfaceSymbols*` verifica pinos, modelos, referências e exclusões de
 fabricação dos quatro símbolos. Testes locais de sockets/PTY são Linux; não
 constituem validação de Windows, de drivers USB do sistema, ESP ou de todas as funções STM32. O caminho USB/IP e firmware CDC também é testado por `HostUsb*`, sem anexação ao kernel.
+
+## Componentes físicos / Physical components
+
+Veja [Componentes e conexões externas](COMPONENT_HOST_INTERFACES.md) para associação automática de conectores USB e PHY LAN8742A, contratos independentes da MCU e limites dos adaptadores de teste.

@@ -11,6 +11,7 @@ def validate_programmable_assets(stage):
                 'mcu_stm32f103c8tx', 'mcu_stm32f103cbtx', 'mcu_stm32f103r8tx', 'mcu_stm32f103rbtx',
                 'mcu_stm32f427vgtx', 'mcu_stm32f427vitx', 'mcu_stm32f427zgtx', 'mcu_stm32f427zitx',
                 'host_uart', 'host_ethernet', 'host_network_uart', 'host_usb', 'host_wifi',
+                'connector_usb_b', 'connector_usb_micro_b', 'ethernet_lan8742a',
                 'module_uart_host', 'converter_ft232rl_host', 'module_wifi_at_host', 'module_esp32_at_host')
     for name in required:
         if not (models / (name + '.casim')).is_file():

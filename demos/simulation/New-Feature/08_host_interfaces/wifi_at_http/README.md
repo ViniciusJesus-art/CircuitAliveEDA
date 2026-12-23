@@ -1,4 +1,6 @@
-# Wi-Fi AT virtual: servidor HTTP STM32 / Virtual Wi-Fi AT: STM32 HTTP server
+# Teste avançado: Wi-Fi AT virtual: servidor HTTP STM32 / Advanced test: Virtual Wi-Fi AT: STM32 HTTP server
+
+**Adaptador de teste / Test abstraction.** Este exemplo simplifica o transporte; não emula um controlador Ethernet, conversor USB–UART completo ou CPU/rádio ESP. Para a ligação correspondente ao hardware, veja os exemplos com conector USB ou PHY LAN8742A.
 
 Firmware STM32 comanda o módulo AT virtual e atende um navegador pela pilha TCP/IP do computador.
 

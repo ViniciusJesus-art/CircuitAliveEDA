@@ -1,4 +1,6 @@
-# STM32: HTTP pela ponte UART / STM32 HTTP over UART bridge
+# Teste avançado: STM32: HTTP pela ponte UART / Advanced test: STM32 HTTP over UART bridge
+
+**Adaptador de teste / Test abstraction.** Este exemplo simplifica o transporte; não emula um controlador Ethernet, conversor USB–UART completo ou CPU/rádio ESP. Para a ligação correspondente ao hardware, veja os exemplos com conector USB ou PHY LAN8742A.
 
 Um navegador real recebe a resposta HTTP produzida pelo firmware STM32. TCP/IP pertence ao sistema operacional.
 

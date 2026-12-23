@@ -9,6 +9,7 @@
 #include <set>
 #include <stdexcept>
 #include <sim/platform_runtime.h>
+#include <sim/host_bridge_access.h>
 
 namespace CIRCUITALIVE
 {
@@ -240,8 +241,7 @@ void SESSION_RUNNER::run()
                     preferences = command.preferences;
                     session.reset();
                     circuit = std::move( command.circuit );
-                    hostInterfaces=std::any_of(circuit.config.programmableDevices.begin(),circuit.config.programmableDevices.end(),
-                        [](const auto& device){return device.engine=="native"&&device.device.starts_with("host_");});
+                    hostInterfaces=!HostConnectionRequests(circuit.config.programmableDevices).empty();
                     if(hostInterfaces)speed=std::min(1.,speed);
                     controlValues.clear();
                     for(const auto& update:circuit.liveUpdates)for(std::size_t n=0;n<update.sources.size();++n)

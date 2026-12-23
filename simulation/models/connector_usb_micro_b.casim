@@ -1,0 +1,124 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "connector_usb_micro_b",
+  "name": "USB Micro/Mini-B connector — firmware device",
+  "description": "Physical device-side USB connector. Automatically uses the compatible controller wired to D+/D-, including series resistors up to 100 ohms per resistor. Firmware owns descriptors, class and endpoints. The simulated host cable is connected by default and supplies 5 V through a functional 0.5 ohm source. No external I/O is requested without a wired controller or when the cable is disconnected. USB/IP attachment requires an installed host controller and explicit OS attachment. USB FS transactions only; no USB host/OTG, high-speed, signal-integrity or USB power/current-limit emulation. Retains PCB and BOM data.",
+  "license": "GPL-3.0-or-later",
+  "category": "Connectors",
+  "family": "USB device connectors",
+  "simulation_only": false,
+  "pins": [
+    {
+      "id": "vbus",
+      "label": "VBUS",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "dm",
+      "label": "D-",
+      "role": "bidirectional",
+      "default_pin": "2"
+    },
+    {
+      "id": "dp",
+      "label": "D+",
+      "role": "bidirectional",
+      "default_pin": "3"
+    },
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "5"
+    },
+    {
+      "id": "shield",
+      "label": "Shield",
+      "role": "passive",
+      "default_pin": "SH"
+    },
+    {
+      "id": "id",
+      "label": "ID (device only)",
+      "role": "passive",
+      "default_pin": "4"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "host_connected",
+      "label": "Host cable connected (0 or 1)",
+      "default": "1",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "port",
+      "label": "USB/IP port (0 = automatic)",
+      "default": "0",
+      "min": 0,
+      "max": 65535,
+      "advanced": true
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Vhost_${id} host_${id}_5v ${pin:gnd} 5",
+      "Rhost_${id} host_${id}_5v ${pin:vbus} {0.5+1e12*(1-${param:host_connected})}",
+      "Rleak_${id}_vbus ${pin:vbus} ${pin:gnd} 1e12",
+      "Rleak_${id}_dm ${pin:dm} ${pin:gnd} 1e12",
+      "Rleak_${id}_dp ${pin:dp} ${pin:gnd} 1e12",
+      "Rleak_${id}_shield ${pin:shield} ${pin:gnd} 1e12",
+      "Rleak_${id}_id ${pin:id} ${pin:gnd} 1e12"
+    ],
+    "definitions": []
+  },
+  "runtime": {
+    "api_version": 1,
+    "engine": "native",
+    "device": "host_usb",
+    "vcc": "vbus",
+    "gnd": "gnd",
+    "min_supply": 4,
+    "max_supply": 5.5,
+    "options": {
+      "transport": "usb",
+      "address": "127.0.0.1",
+      "attachment": "usb-device"
+    },
+    "option_parameters": {
+      "port": "port",
+      "hostConnected": "host_connected"
+    },
+    "pins": [
+      {
+        "id": "VCC",
+        "port": "vbus",
+        "drive": false
+      },
+      {
+        "id": "GND",
+        "port": "gnd",
+        "drive": false
+      },
+      {
+        "id": "DP",
+        "port": "dp",
+        "drive": false
+      },
+      {
+        "id": "DM",
+        "port": "dm",
+        "drive": false
+      }
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "Connector:USB_B_Micro",
+      "Connector:USB_B_Mini"
+    ]
+  }
+}

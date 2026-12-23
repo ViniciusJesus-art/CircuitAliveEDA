@@ -59,7 +59,7 @@ BOOST_AUTO_TEST_CASE(HostUsbRoutingUsesTheDeclaredPinContractWithoutDependingOnA
     host.optionsJson=R"({"transport":"usb","port":3240})";
     host.bindings={{"DP","plus"},{"DM","minus"},{"VCC","supply"},{"GND",""}};
     HOST_INTERFACE_RUNTIME interfaces;
-    const auto grants=HostAccessGrantsFor(HostConnectionRequests({host}));
+    const auto grants=HostAccessGrantsFor(HostConnectionRequests({firmware,host}));
     interfaces.Configure({firmware,host},{"plus","minus","supply"},grants);
     const auto state=nlohmann::json::parse(interfaces.Presentation().at("HST1"));
     BOOST_CHECK_EQUAL(state.at("controller").get<std::string>(),"MCU_FUTURE");
@@ -67,11 +67,63 @@ BOOST_AUTO_TEST_CASE(HostUsbRoutingUsesTheDeclaredPinContractWithoutDependingOnA
     auto duplicate=firmware;duplicate.id="SECOND";
     BOOST_CHECK_THROW(interfaces.Configure({firmware,duplicate,host},{"plus","minus","supply"},grants),std::runtime_error);
 }
+BOOST_AUTO_TEST_CASE(HostUsbPhysicalConnectorNeedsWiringAndCanBeDisconnectedWithoutConsent)
+{
+    MODEL_REPOSITORY repository;
+    CIRCUIT_COMPONENT connector;connector.reference="J1";connector.libraryId="Connector:USB_B_Micro";
+    connector.pins={{"1","vbus"},{"2","dm"},{"3","dp"},{"4",""},{"5","0"},{"SH","0"}};
+    const auto model=repository.Resolve(connector);
+    BOOST_CHECK_EQUAL(model.model.id,"connector_usb_micro_b");
+    BOOST_CHECK(!model.model.simulationOnly);
+    BOOST_CHECK_EQUAL(repository.SelectModel(CIRCUIT_COMPONENT{"J2","Connector:USB_B_Mini"}).id,model.model.id);
+    auto port=InitialModelRuntime(connector,model);
+    port.bindings={{"VCC","vbus"},{"GND",""},{"DP","dp"},{"DM","dm"}};
+    BOOST_CHECK(HostConnectionRequests({port}).empty());
+    for(const auto& family:{"avr-usb","arm-usb","future-controller"})
+    {
+        PROGRAMMABLE_DEVICE_CONFIG firmware;firmware.id=family;firmware.device=family;
+        firmware.engine="native"; // Routing must not be tied to a CPU engine.
+        firmware.optionsJson=R"({"usb":{"dp":"P","dm":"M"}})";
+        firmware.bindings={{"P","dp"},{"M","dm"},{"GND",""}};
+        auto requests=HostConnectionRequests({firmware,port});
+        BOOST_REQUIRE_EQUAL(requests.size(),1);
+        BOOST_CHECK_EQUAL(requests[0].transport,"usb");
+        BOOST_CHECK_EQUAL(requests[0].port,3240);
+        BOOST_CHECK_THROW(ValidateHostAccess(requests,{}),std::runtime_error);
+        auto reversed=firmware;std::swap(reversed.bindings[0].signal,reversed.bindings[1].signal);
+        BOOST_CHECK(HostConnectionRequests({reversed,port}).empty());
+        auto shorted=firmware;shorted.bindings[1].signal="dp";
+        BOOST_CHECK(HostConnectionRequests({shorted,port}).empty());
+        auto other=firmware;other.id="OTHER";
+        BOOST_CHECK_THROW(HostConnectionRequests({firmware,other,port}),std::runtime_error);
+        auto cableOff=port;auto options=nlohmann::json::parse(cableOff.optionsJson);
+        options["hostConnected"]=0;cableOff.optionsJson=options.dump();
+        BOOST_CHECK(HostConnectionRequests({firmware,cableOff}).empty());
+        auto secondPort=port;secondPort.id="J2";
+        auto secondFirmware=firmware;secondFirmware.id="MCU2";
+        secondFirmware.bindings[0].signal="dp2";secondFirmware.bindings[1].signal="dm2";
+        secondPort.bindings[2].signal="dp2";secondPort.bindings[3].signal="dm2";
+        const auto multiple=HostConnectionRequests({firmware,secondFirmware,port,secondPort});
+        BOOST_REQUIRE_EQUAL(multiple.size(),2);
+        BOOST_CHECK_NE(multiple[0].port,multiple[1].port);
+        auto replacement=firmware;replacement.id="REPLACED";
+        BOOST_CHECK_THROW(ValidateHostAccess(HostConnectionRequests({replacement,port}),HostAccessGrantsFor(requests)),std::runtime_error);
+    }
+    // A connector alone is an electrical component and needs no OS resources.
+    auto circuit=BuildCircuitSnapshot({connector});
+    BOOST_CHECK(HostConnectionRequests(circuit.config.programmableDevices).empty());
+    INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);
+    session.Configure(circuit.netlist,circuit.config);session.AdvanceTo(.001);
+    const auto state=nlohmann::json::parse(session.Snapshot().presentation.at("J1"));
+    BOOST_CHECK_EQUAL(state.at("state").get<std::string>(),"unattached");
+    session.Stop();
+}
 #ifndef _WIN32
 BOOST_AUTO_TEST_CASE(HostUsbIpExportsRealStm32FirmwareDescriptorsAndCdcThroughTheWorker)
 {
-    for(bool f4:{false,true})BOOST_TEST_CONTEXT((f4?"F427 OTG_FS":"F103 USB/PMA"))
+    for(int fixture:{0,1,2})BOOST_TEST_CONTEXT(fixture)
     {
+        const bool f4=fixture==2,physical=fixture!=0;
         CIRCUIT_COMPONENT mcu;mcu.reference="U1";mcu.libraryId=f4?"MCU_ST_STM32F4:STM32F427VITx":"MCU_ST_STM32F1:STM32F103C8Tx";
         mcu.resources["firmware"]={PathUtf8(std::filesystem::path(CIRCUITALIVE_TEST_STM32_DATA).parent_path()/"stm32_usb"/(f4?"f427-usb.elf":"f103-usb.elf")),"auto",0};
         mcu.modelParameters["sample_period"]="20u";
@@ -80,9 +132,13 @@ BOOST_AUTO_TEST_CASE(HostUsbIpExportsRealStm32FirmwareDescriptorsAndCdcThroughTh
             if(pin.label=="VSS"||pin.label=="VSSA"||pin.label=="BOOT0")node="0";
             if(pin.label=="PA11")node="usb_dm";if(pin.label=="PA12")node="usb_dp";
         }
-        const unsigned port=FreePort();CIRCUIT_COMPONENT host;host.reference="HST1";host.modelFile="builtin:host_usb";
-        host.modelParameters["port"]=std::to_string(port);host.pins={{"1","vbus"},{"2","0"},{"3","usb_dp"},{"4","usb_dm"}};
-        auto circuit=BuildCircuitSnapshot({{"V1","Simulation_SPICE:VDC","3.3",{{"1","supply"},{"2","0"}}},mcu,host});
+        const unsigned port=FreePort();CIRCUIT_COMPONENT host;host.reference="HST1";
+        host.modelParameters["port"]=std::to_string(port);
+        if(physical){host.libraryId="Connector:USB_B_Micro";host.pins={{"1","vbus"},{"2","socket_dm"},{"3","socket_dp"},{"4",""},{"5","0"},{"SH","0"}};}
+        else{host.modelFile="builtin:host_usb";host.pins={{"1","vbus"},{"2","0"},{"3","usb_dp"},{"4","usb_dm"}};}
+        std::vector<CIRCUIT_COMPONENT> components={ {"V1","Simulation_SPICE:VDC","3.3",{{"1","supply"},{"2","0"}}},mcu,host };
+        if(physical){components.push_back({"R1","Device:R","22",{{"1","socket_dp"},{"2","usb_dp"}}});components.push_back({"R2","Device:R","22",{{"1","socket_dm"},{"2","usb_dm"}}});}
+        auto circuit=BuildCircuitSnapshot(components);
         circuit.config.step=circuit.config.maxStep=20e-6;circuit.config.horizon=2;circuit.config.historyCapacity=128;
         INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);
         BOOST_CHECK_THROW(session.Configure(circuit.netlist,circuit.config),std::runtime_error);

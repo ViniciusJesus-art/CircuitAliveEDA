@@ -485,6 +485,7 @@
  Karl SCHUH
  Michal Schulz
  Adrian Scripcă
+ Vinicius Dias de Jesus
  Pradeepa Senanayake
  Marco Serantoni
  Rafael Serrano

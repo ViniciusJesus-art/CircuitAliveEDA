@@ -12,6 +12,7 @@
 #include <wx/app.h>
 #include <wx/frame.h>
 #include <wx/grid.h>
+#include <wx/checkbox.h>
 #include <eeschema_settings.h>
 #include <symbol_editor/symbol_editor_settings.h>
 #include <settings/settings_manager.h>
@@ -28,11 +29,15 @@ wxIMPLEMENT_APP_NO_MAIN(ARDUINO_MODEL_APP);
 BOOST_FIXTURE_TEST_CASE(ArduinoModelCheckboxShowsInheritedDefaultAndPreservesExplicitDisable,
                         KI_TEST::SCHEMATIC_TEST_FIXTURE)
 {
-    const auto file=std::filesystem::path(CIRCUITALIVE_TEST_EXAMPLES)/"06_atmega/uno_adc/uno_adc.kicad_sch";
+    for(bool arduino:{true,false})
+    {
+    const auto flag=arduino?"arduino_ide":"host_connected";
+    const auto file=std::filesystem::path(CIRCUITALIVE_TEST_EXAMPLES)/(arduino
+        ?"06_atmega/uno_adc/uno_adc.kicad_sch":"08_host_interfaces/stm32f103_usb_cdc/stm32f103_usb_cdc.kicad_sch");
     LoadSchematic(wxFileName(wxString::FromUTF8(PathUtf8(file))));auto sheet=m_schematic->CurrentSheet();
     SCH_SYMBOL* symbol=nullptr;
     for(auto* item:sheet.LastScreen()->Items())if(item->Type()==SCH_SYMBOL_T)
-        if(auto* candidate=static_cast<SCH_SYMBOL*>(item);candidate->GetLibId().GetLibItemName()=="Arduino_UNO_R3")symbol=candidate;
+        if(auto* candidate=static_cast<SCH_SYMBOL*>(item);candidate->GetLibId().GetLibItemName()==(arduino?"Arduino_UNO_R3":"USB_B_Micro"))symbol=candidate;
     BOOST_REQUIRE(symbol);
     wxFrame parent(nullptr,wxID_ANY,"Arduino model test",wxPoint(0,0),wxSize(800,600));
     parent.Show();wxYield();
@@ -40,25 +45,40 @@ BOOST_FIXTURE_TEST_CASE(ArduinoModelCheckboxShowsInheritedDefaultAndPreservesExp
     {
         auto settings=ReadSymbolModelSettings(*symbol,sheet,{},file.parent_path().string());
         settings.modelFile.clear();settings.modelParameters.clear();
-        if(!enabled)settings.modelParameters["arduino_ide"]="0";
+        if(!enabled)settings.modelParameters[flag]="0";
         bool checked=false,found=false,excluded=false;
         wxTheApp->CallAfter([&]
         {
-            for(auto* window:wxTopLevelWindows)if(auto* dialog=dynamic_cast<DIALOG_SHIM*>(window))
+            for(auto* window:wxTopLevelWindows)if(auto* dialog=dynamic_cast<DIALOG_SHIM*>(window);dialog&&dialog->IsShown())
             {
                 std::function<wxGrid*(wxWindow*)> grid=[&](wxWindow* parent)->wxGrid*
                 {if(auto* result=dynamic_cast<wxGrid*>(parent))return result;for(auto* child:parent->GetChildren())if(auto* result=grid(child))return result;return nullptr;};
                 if(auto* parameters=grid(dialog))
                 {
                     found=true;checked=parameters->GetCellValue(0,1)=="1";
+                    BOOST_TEST_MESSAGE("Model "<<flag<<" enabled="<<enabled<<" checked="<<checked<<" label="<<parameters->GetCellValue(0,0));
                     if(checked!=enabled){dialog->EndQuasiModal(wxID_CANCEL);return;}
+                    if(!arduino)
+                    {
+                        BOOST_CHECK_EQUAL(parameters->GetRowSize(1),0);
+                        std::function<wxCheckBox*(wxWindow*)> advanced=[&](wxWindow* parent)->wxCheckBox*
+                        {
+                            if(auto* box=dynamic_cast<wxCheckBox*>(parent);box&&box->GetLabel()=="Show advanced connection settings")return box;
+                            for(auto* child:parent->GetChildren())if(auto* box=advanced(child))return box;
+                            return nullptr;
+                        };
+                        auto* box=advanced(dialog);BOOST_REQUIRE(box);box->SetValue(true);
+                        wxCommandEvent show(wxEVT_CHECKBOX,box->GetId());box->GetEventHandler()->ProcessEvent(show);
+                        BOOST_CHECK_GT(parameters->GetRowSize(1),0);
+                    }
                     wxCommandEvent ok(wxEVT_BUTTON,wxID_OK);dialog->GetEventHandler()->ProcessEvent(ok);return;
                 }
             }
         });
-        BOOST_CHECK(EditSimulationModel(&parent,settings,excluded,*symbol));
+        BOOST_REQUIRE(EditSimulationModel(&parent,settings,excluded,*symbol));
         BOOST_REQUIRE(found);BOOST_CHECK_EQUAL(checked,enabled);
-        BOOST_CHECK_EQUAL(settings.modelParameters.at("arduino_ide"),enabled?"1":"0");
+        BOOST_CHECK_EQUAL(settings.modelParameters.at(flag),enabled?"1":"0");
+    }
     }
 }
 

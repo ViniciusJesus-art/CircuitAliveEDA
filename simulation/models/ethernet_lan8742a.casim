@@ -1,0 +1,360 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "ethernet_lan8742a",
+  "name": "LAN8742A Ethernet PHY — firmware RMII",
+  "description": "Physical LAN8742A pinout using the shared RMII/MDIO transaction PHY. Automatically attaches a compatible wired MAC, independent of MCU family. VDDIO 1.62–3.6 V, VDD1A/VDD2A 3.0–3.6 V and active-low nRST gate the functional link. PHYAD0 is sampled at power/reset release. The MCU firmware owns MAC address and TCP/IP. Virtual cable connected by default; NAT defaults to one approved localhost TCP forwarding rule. Advanced host settings change routing, never the MCU protocol. Does not model magnetics, analog MDI pins, oscillators, VDDCR regulator, strap modes other than PHYAD0, full PHY diagnostics or LED/interrupt waveforms. Reference-clock routing uses REFCLKO mode. Retains footprint and BOM.",
+  "license": "GPL-3.0-or-later",
+  "category": "Interface Ethernet",
+  "family": "Ethernet PHY",
+  "simulation_only": false,
+  "pins": [
+    {
+      "id": "pad1",
+      "label": "VDD2A",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "pad2",
+      "label": "LED2/~{INTSEL}",
+      "role": "passive",
+      "default_pin": "2"
+    },
+    {
+      "id": "pad3",
+      "label": "LED1/REGOFF",
+      "role": "passive",
+      "default_pin": "3"
+    },
+    {
+      "id": "pad4",
+      "label": "XTAL2",
+      "role": "passive",
+      "default_pin": "4"
+    },
+    {
+      "id": "pad5",
+      "label": "XTAL1/CLKIN",
+      "role": "passive",
+      "default_pin": "5"
+    },
+    {
+      "id": "pad6",
+      "label": "VDDCR",
+      "role": "passive",
+      "default_pin": "6"
+    },
+    {
+      "id": "pad7",
+      "label": "RXD1/MODE1",
+      "role": "input",
+      "default_pin": "7"
+    },
+    {
+      "id": "pad8",
+      "label": "RXD0/MODE0",
+      "role": "input",
+      "default_pin": "8"
+    },
+    {
+      "id": "pad9",
+      "label": "VDDIO",
+      "role": "power",
+      "default_pin": "9"
+    },
+    {
+      "id": "pad10",
+      "label": "RXER/PHYAD0",
+      "role": "input",
+      "default_pin": "10"
+    },
+    {
+      "id": "pad11",
+      "label": "CRS_DV/MODE2",
+      "role": "input",
+      "default_pin": "11"
+    },
+    {
+      "id": "pad12",
+      "label": "MDIO",
+      "role": "input",
+      "default_pin": "12"
+    },
+    {
+      "id": "pad13",
+      "label": "MDC",
+      "role": "input",
+      "default_pin": "13"
+    },
+    {
+      "id": "pad14",
+      "label": "~{INT}/REFCLKO",
+      "role": "input",
+      "default_pin": "14"
+    },
+    {
+      "id": "pad15",
+      "label": "~{RST}",
+      "role": "input",
+      "default_pin": "15"
+    },
+    {
+      "id": "pad16",
+      "label": "TXEN",
+      "role": "input",
+      "default_pin": "16"
+    },
+    {
+      "id": "pad17",
+      "label": "TXD0",
+      "role": "input",
+      "default_pin": "17"
+    },
+    {
+      "id": "pad18",
+      "label": "TXD1",
+      "role": "input",
+      "default_pin": "18"
+    },
+    {
+      "id": "pad19",
+      "label": "VDD1A",
+      "role": "power",
+      "default_pin": "19"
+    },
+    {
+      "id": "pad20",
+      "label": "TXN",
+      "role": "passive",
+      "default_pin": "20"
+    },
+    {
+      "id": "pad21",
+      "label": "TXP",
+      "role": "passive",
+      "default_pin": "21"
+    },
+    {
+      "id": "pad22",
+      "label": "RXN",
+      "role": "passive",
+      "default_pin": "22"
+    },
+    {
+      "id": "pad23",
+      "label": "RXP",
+      "role": "passive",
+      "default_pin": "23"
+    },
+    {
+      "id": "pad24",
+      "label": "RBIAS",
+      "role": "passive",
+      "default_pin": "24"
+    },
+    {
+      "id": "pad25",
+      "label": "VSS",
+      "role": "reference",
+      "default_pin": "25"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "host_connected",
+      "label": "Host cable connected (0 or 1)",
+      "default": "1",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "address",
+      "label": "Local listener address",
+      "default": "127.0.0.1",
+      "type": "text",
+      "advanced": true
+    },
+    {
+      "id": "port",
+      "label": "Local forwarding port (0 = automatic)",
+      "default": "0",
+      "min": 0,
+      "max": 65535,
+      "unit": "",
+      "advanced": true
+    },
+    {
+      "id": "guest_port",
+      "label": "Firmware TCP / UDP port",
+      "default": "80",
+      "min": 1,
+      "max": 65535,
+      "unit": "",
+      "advanced": true
+    },
+    {
+      "id": "guest_ip",
+      "label": "Firmware IPv4 address (10.0.2.0/24)",
+      "default": "10.0.2.15",
+      "type": "text",
+      "advanced": true
+    },
+    {
+      "id": "forward_protocol",
+      "label": "Forwarded protocol",
+      "default": "tcp",
+      "type": "choice",
+      "choices": [
+        "tcp",
+        "udp"
+      ],
+      "advanced": true
+    },
+    {
+      "id": "outbound",
+      "label": "Allow outbound network / Internet (0 or 1)",
+      "default": "0",
+      "min": 0,
+      "max": 1,
+      "unit": "",
+      "advanced": true
+    }
+  ],
+  "spice": {
+    "instance": [
+      "Rleak_${id}_pad1 ${pin:pad1} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad2 ${pin:pad2} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad3 ${pin:pad3} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad4 ${pin:pad4} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad5 ${pin:pad5} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad6 ${pin:pad6} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad7 ${pin:pad7} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad8 ${pin:pad8} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad9 ${pin:pad9} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad10 ${pin:pad10} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad11 ${pin:pad11} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad12 ${pin:pad12} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad13 ${pin:pad13} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad14 ${pin:pad14} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad15 ${pin:pad15} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad16 ${pin:pad16} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad17 ${pin:pad17} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad18 ${pin:pad18} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad19 ${pin:pad19} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad20 ${pin:pad20} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad21 ${pin:pad21} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad22 ${pin:pad22} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad23 ${pin:pad23} ${pin:pad25} 1e12",
+      "Rleak_${id}_pad24 ${pin:pad24} ${pin:pad25} 1e12"
+    ],
+    "definitions": []
+  },
+  "runtime": {
+    "api_version": 1,
+    "engine": "native",
+    "device": "host_ethernet",
+    "vcc": "pad9",
+    "gnd": "pad25",
+    "min_supply": 1.62,
+    "max_supply": 3.6,
+    "options": {
+      "transport": "nat",
+      "attachment": "ethernet-rmii",
+      "reconnect": 1
+    },
+    "option_parameters": {
+      "address": "address",
+      "port": "port",
+      "localPort": "guest_port",
+      "guestIp": "guest_ip",
+      "forwardProtocol": "forward_protocol",
+      "outbound": "outbound",
+      "hostConnected": "host_connected"
+    },
+    "pins": [
+      {
+        "id": "VCC",
+        "port": "pad9",
+        "drive": false
+      },
+      {
+        "id": "GND",
+        "port": "pad25",
+        "drive": false
+      },
+      {
+        "id": "VDDA1",
+        "port": "pad19",
+        "drive": false
+      },
+      {
+        "id": "VDDA2",
+        "port": "pad1",
+        "drive": false
+      },
+      {
+        "id": "RESET",
+        "port": "pad15",
+        "drive": false
+      },
+      {
+        "id": "PHYAD0",
+        "port": "pad10",
+        "drive": false
+      },
+      {
+        "id": "REF_CLK",
+        "port": "pad14",
+        "drive": false
+      },
+      {
+        "id": "MDIO",
+        "port": "pad12",
+        "drive": false
+      },
+      {
+        "id": "MDC",
+        "port": "pad13",
+        "drive": false
+      },
+      {
+        "id": "CRS_DV",
+        "port": "pad11",
+        "drive": false
+      },
+      {
+        "id": "RXD0",
+        "port": "pad8",
+        "drive": false
+      },
+      {
+        "id": "RXD1",
+        "port": "pad7",
+        "drive": false
+      },
+      {
+        "id": "TX_EN",
+        "port": "pad16",
+        "drive": false
+      },
+      {
+        "id": "TXD0",
+        "port": "pad17",
+        "drive": false
+      },
+      {
+        "id": "TXD1",
+        "port": "pad18",
+        "drive": false
+      }
+    ]
+  },
+  "matches": {
+    "library_ids": [
+      "Interface_Ethernet:LAN8742A"
+    ]
+  },
+  "default_footprint": "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm",
+  "datasheet": "https://ww1.microchip.com/downloads/en/DeviceDoc/DS_LAN8742_00001989A.pdf"
+}

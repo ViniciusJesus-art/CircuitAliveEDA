@@ -78,7 +78,8 @@ BOOST_AUTO_TEST_CASE(Stm32EthernetRealHalAndLwipReachHostTcpHttpAndUdp)
     // The optional dependency is not needed for CPU/peripheral/USB/TAP tests.
     {auto probe=CreateNatBackend();auto c=Nat();c.port=FreePort();try{probe->Open(c);}catch(const std::runtime_error& e){
         if(std::string(e.what()).find("requires libslirp")!=std::string::npos){BOOST_TEST_MESSAGE("Skipping optional NAT integration: "<<e.what());return;}throw;}}
-    for(bool udp:{false,true})BOOST_TEST_CONTEXT((udp?"UDP firmware echo":"TCP firmware HTTP")){
+    for(int fixture:{0,1,2})BOOST_TEST_CONTEXT(fixture){
+        const bool udp=fixture==1,physical=fixture==2;
         const unsigned port=FreePort();
         CIRCUIT_COMPONENT mcu;mcu.reference="U1";mcu.libraryId="MCU_ST_STM32F4:STM32F427VITx";
         mcu.resources["firmware"]={PathUtf8(std::filesystem::path(CIRCUITALIVE_TEST_STM32_DATA).parent_path()/"stm32_ethernet/f427-ethernet.elf"),"auto",0};
@@ -89,9 +90,17 @@ BOOST_AUTO_TEST_CASE(Stm32EthernetRealHalAndLwipReachHostTcpHttpAndUdp)
             if(pin.label=="VSS"||pin.label=="VSSA"||pin.label=="BOOT0")node="0";
             if(const auto it=routes.find(pin.label);it!=routes.end())node=it->second;
         }
-        CIRCUIT_COMPONENT host;host.reference="HST1";host.modelFile="builtin:host_ethernet";
+        CIRCUIT_COMPONENT host;host.reference="HST1";
+        if(physical)host.libraryId="Interface_Ethernet:LAN8742A";else host.modelFile="builtin:host_ethernet";
         host.modelParameters={{"port",std::to_string(port)},{"guest_port",udp?"7":"80"},{"forward_protocol",udp?"udp":"tcp"}};
-        for(const auto& pin:MODEL_REPOSITORY().SelectModel(host).pins)host.pins[pin.defaultPin]=pin.label=="VCC"?"supply":pin.label=="GND"?"0":pin.label;
+        if(physical)
+        {
+            const std::map<std::string,std::string> pads={{"1","supply"},{"9","supply"},{"19","supply"},{"25","0"},{"15","supply"},{"10","0"},
+                {"14","REF_CLK"},{"12","MDIO"},{"13","MDC"},{"11","CRS_DV"},{"8","RXD0"},{"7","RXD1"},{"16","TX_EN"},{"17","TXD0"},{"18","TXD1"}};
+            for(const auto& pin:MODEL_REPOSITORY().SelectModel(host).pins)
+                host.pins[pin.defaultPin]=pads.contains(pin.defaultPin)?pads.at(pin.defaultPin):"";
+        }
+        else for(const auto& pin:MODEL_REPOSITORY().SelectModel(host).pins)host.pins[pin.defaultPin]=pin.label=="VCC"?"supply":pin.label=="GND"?"0":pin.label;
         auto circuit=BuildCircuitSnapshot({{"V1","Simulation_SPICE:VDC","3.3",{{"1","supply"},{"2","0"}}},mcu,host});
         circuit.config.step=circuit.config.maxStep=20e-6;circuit.config.horizon=1;circuit.config.historyCapacity=128;
         INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);BOOST_CHECK_THROW(session.Configure(circuit.netlist,circuit.config),std::runtime_error);

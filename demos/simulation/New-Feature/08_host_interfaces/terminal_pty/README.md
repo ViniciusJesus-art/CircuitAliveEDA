@@ -1,4 +1,6 @@
-# Terminal UART STM32 (PTY Linux) / STM32 UART terminal (Linux PTY)
+# Teste avançado: Terminal UART STM32 (PTY Linux) / Advanced test: STM32 UART terminal (Linux PTY)
+
+**Adaptador de teste / Test abstraction.** Este exemplo simplifica o transporte; não emula um controlador Ethernet, conversor USB–UART completo ou CPU/rádio ESP. Para a ligação correspondente ao hardware, veja os exemplos com conector USB ou PHY LAN8742A.
 
 Eco UART bidirecional executado pelo firmware STM32 real.
 

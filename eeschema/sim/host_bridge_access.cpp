@@ -16,15 +16,106 @@ bool UsesHostBridge( const PROGRAMMABLE_DEVICE_CONFIG& device )
     return device.engine == "native" && device.device.starts_with( "host_" );
 }
 
+HOST_CONTROLLER_ATTACHMENT HostControllerAttachment(
+        const PROGRAMMABLE_DEVICE_CONFIG& device,
+        const std::vector<PROGRAMMABLE_DEVICE_CONFIG>& devices )
+{
+    HOST_CONTROLLER_ATTACHMENT result;
+    if( device.device != "host_usb" && device.device != "host_ethernet" ) return result;
+    auto net = []( const auto& d, const std::string& pin )
+    {
+        const auto options = nlohmann::json::parse( d.optionsJson );
+        const auto nodes = options.value( "interfaceNodes", nlohmann::json::object() );
+        if( nodes.contains( pin ) ) return nodes.at( pin ).template get<std::string>();
+        const auto it = std::find_if( d.bindings.begin(), d.bindings.end(),
+                                    [&]( const auto& b ) { return b.id == pin; } );
+        return it == d.bindings.end() ? std::string{} : it->signal;
+    };
+    const bool usb = device.device == "host_usb";
+    const std::vector<std::pair<std::string, std::string>> roles = usb
+            ? std::vector<std::pair<std::string, std::string>>{ { "dp", "DP" }, { "dm", "DM" } }
+            : std::vector<std::pair<std::string, std::string>>{
+                {"refclk","REF_CLK"},{"mdio","MDIO"},{"mdc","MDC"},{"crsdv","CRS_DV"},
+                {"rxd0","RXD0"},{"rxd1","RXD1"},{"txen","TX_EN"},{"txd0","TXD0"},{"txd1","TXD1"}};
+    for( const auto& firmware : devices )
+    {
+        if( UsesHostBridge( firmware ) ) continue;
+        const auto options = nlohmann::json::parse( firmware.optionsJson, nullptr, false );
+        if( !options.is_object() ) continue;
+        const auto key = usb ? "usb" : "ethernet";
+        if( !options.contains( key ) ) continue;
+        const auto& contract = options.at( key );
+        bool match = true;
+        std::set<std::string> used;
+        std::map<std::string, std::string> mapped;
+        for( const auto& [role, hostPin] : roles )
+        {
+            const auto signal = net( device, hostPin );
+            const auto candidates = usb ? nlohmann::json::array( { contract.at( role ) } )
+                                        : contract.at( role );
+            if( !candidates.is_array() || candidates.empty() || candidates.size() > 16 )
+                throw std::runtime_error( "Invalid controller interface pin contract" );
+            bool connected = false;
+            for( const auto& item : candidates )
+            {
+                const auto pin = item.get<std::string>();
+                if( pin.empty() || pin.size() > 256 )
+                    throw std::runtime_error( "Invalid controller interface pin ID" );
+                if( !signal.empty() && net( firmware, pin ) == signal )
+                {
+                    if( connected ) throw std::runtime_error( "Ambiguous controller alternate pins on one signal" );
+                    connected = true; mapped[role] = pin;
+                }
+            }
+            match &= connected && used.insert( signal ).second;
+        }
+        const auto hostOptions = nlohmann::json::parse( device.optionsJson );
+        if( hostOptions.contains( "attachment" ) && net( device, "GND" ) != net( firmware, "GND" ) )
+            match = false;
+        if( !match ) continue;
+        if( !result.controller.empty() )
+            throw std::runtime_error( "Multiple controllers share one external connection: " + device.id );
+        result.controller = firmware.id;
+        result.pins = std::move( mapped );
+    }
+    return result;
+}
+
+bool HostConnectionEnabled( const PROGRAMMABLE_DEVICE_CONFIG& device,
+                            const std::vector<PROGRAMMABLE_DEVICE_CONFIG>& devices )
+{
+    if( !UsesHostBridge( device ) ) return false;
+    const auto options = nlohmann::json::parse( device.optionsJson );
+    const double connected = options.value( "hostConnected", 1. );
+    if( connected != 0 && connected != 1 )
+        throw std::runtime_error( "Host cable connection must be 0 or 1" );
+    if( connected == 0 ) return false;
+    const auto attachment = options.value( "attachment", "" );
+    if( attachment.empty() ) return true;
+    if( ( attachment == "usb-device" && device.device == "host_usb" )
+        || ( attachment == "ethernet-rmii" && device.device == "host_ethernet" ) )
+        return !HostControllerAttachment( device, devices ).controller.empty();
+    throw std::runtime_error( "Unsupported component host attachment" );
+}
+
 std::vector<HOST_CONNECTION_CONFIG> HostConnectionRequests(
         const std::vector<PROGRAMMABLE_DEVICE_CONFIG>& devices )
 {
     std::vector<HOST_CONNECTION_CONFIG> requests;
     std::set<std::string> ids;
     std::set<std::string> programmers;
+    std::set<std::string> controllers;
+    std::set<unsigned> ports;
+    for( const auto& device : devices )
+        if( UsesHostBridge( device ) )
+        {
+            const auto options = nlohmann::json::parse( device.optionsJson );
+            const auto port = options.value( "port", 0. );
+            if( std::isfinite( port ) && port >= 1 && port <= 65535 ) ports.insert( unsigned( port ) );
+        }
     for( const auto& device : devices )
     {
-        if( !UsesHostBridge( device ) ) continue;
+        if( !HostConnectionEnabled( device, devices ) ) continue;
         if( device.device != "host_uart" && device.device != "host_usb"
                 && device.device != "host_wifi" && device.device != "host_ethernet" )
             throw std::runtime_error( "Unknown Host Interface device" );
@@ -67,6 +158,19 @@ std::vector<HOST_CONNECTION_CONFIG> HostConnectionRequests(
         c.endpoint = options.value( "endpoint", "" );
         c.address = options.value( "address", "127.0.0.1" );
         c.port = integer( "port", device.device == "host_usb" ? 3240 : 0 );
+        if( options.contains( "attachment" ) && c.port == 0 )
+        {
+            c.port = device.device == "host_usb" ? 3240 : 8080;
+            while( ports.contains( c.port ) && c.port < 65535 ) ++c.port;
+            if( ports.contains( c.port ) ) throw std::runtime_error( "No local port available for component" );
+            ports.insert( c.port );
+        }
+        if( device.device == "host_usb" || device.device == "host_ethernet" )
+        {
+            const auto target = HostControllerAttachment( device, devices ).controller;
+            if( !target.empty() && !controllers.insert( target + ":" + device.device ).second )
+                throw std::runtime_error( "A controller cannot attach to two host connections: " + target );
+        }
         c.localPort = integer( "localPort", 0 );
         c.baud = integer( "baud", 115200 );
         c.dataBits = integer( "dataBits", 8 );
@@ -77,8 +181,16 @@ std::vector<HOST_CONNECTION_CONFIG> HostConnectionRequests(
         if( reconnect > 1 ) throw std::runtime_error( "Host reconnect must be 0 or 1" );
         c.reconnect = reconnect;
         c.queueBytes = integer( "queueBytes", 65536 );
-        c.contextJson = nlohmann::json{ { "device", device.device }, { "options", options } }.dump();
-        c.autoOpen = options.value( "protocol", "transparent" ) != "esp-at";
+        auto context = nlohmann::json{ { "device", device.device }, { "options", options } };
+        if( device.device == "host_usb" || device.device == "host_ethernet" )
+        {
+            const auto attachment = HostControllerAttachment( device, devices );
+            context["controller"] = attachment.controller;
+            context["controllerPins"] = attachment.pins;
+        }
+        c.contextJson = context.dump();
+        c.autoOpen = options.value( "protocol", "transparent" ) != "esp-at"
+                && !options.contains( "attachment" );
         HOST_BRIDGE::Validate( c );
         requests.push_back( std::move( c ) );
     }

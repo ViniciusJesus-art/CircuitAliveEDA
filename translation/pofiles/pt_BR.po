@@ -85466,3 +85466,75 @@ msgstr "Placa Arduino AVR funcional com motor compartilhado de CPU e periférico
 
 msgid "Arduino Nano classic firmware"
 msgstr "Firmware Arduino Nano clássico"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "Show advanced connection settings"
+msgstr "Mostrar configurações avançadas de conexão"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "Host cable connected (0 or 1)"
+msgstr "Cabo do host conectado (0 ou 1)"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "USB/IP port (0 = automatic)"
+msgstr "Porta USB/IP (0 = automática)"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "Local forwarding port (0 = automatic)"
+msgstr "Porta local de encaminhamento (0 = automática)"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "USB-B connector — firmware device"
+msgstr "Conector USB-B — dispositivo definido pelo firmware"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "USB Micro/Mini-B connector — firmware device"
+msgstr "Conector USB Micro/Mini-B — dispositivo definido pelo firmware"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "LAN8742A Ethernet PHY — firmware RMII"
+msgstr "PHY Ethernet LAN8742A — RMII definido pelo firmware"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "Connectors"
+msgstr "Conectores"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "USB device connectors"
+msgstr "Conectores USB de dispositivo"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "Interface Ethernet"
+msgstr "Interface Ethernet"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "Ethernet PHY"
+msgstr "PHY Ethernet"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "No compatible controller is wired to this component"
+msgstr "Nenhum controlador compatível está ligado a este componente"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "Host cable disconnected"
+msgstr "Cabo do host desconectado"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "unattached"
+msgstr "sem controlador conectado"
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "Supported physical connectors and communication components follow their wired controller and firmware. Use Simulation model to disconnect the host cable or show advanced connection settings. Test adapters are explicit abstractions. Pause buffers external input; Stop closes connections. USB/IP requires an installed virtual host controller and explicit attachment. Native Wi-Fi emulation is not yet available."
+msgstr "Os conectores físicos e componentes de comunicação suportados seguem o controlador conectado e o firmware. Use Modelo de simulação para desconectar o cabo do host ou mostrar configurações avançadas de conexão. Adaptadores de teste são abstrações explícitas. Pausar mantém a entrada externa em buffer; Parar fecha as conexões. USB/IP exige um controlador de host virtual instalado e anexação explícita. A emulação Wi-Fi nativa ainda não está disponível."
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "Physical device-side USB connector. Automatically uses the compatible controller wired to D+/D-, including series resistors up to 100 ohms per resistor. Firmware owns descriptors, class and endpoints. The simulated host cable is connected by default and supplies 5 V through a functional 0.5 ohm source. No external I/O is requested without a wired controller or when the cable is disconnected. USB/IP attachment requires an installed host controller and explicit OS attachment. USB FS transactions only; no USB host/OTG, high-speed, signal-integrity or USB power/current-limit emulation. Retains PCB and BOM data."
+msgstr "Conector USB físico do lado do dispositivo. Usa automaticamente o controlador compatível ligado a D+/D−, inclusive por resistores em série de até 100 ohms por elemento. Descritores, classe e endpoints pertencem ao firmware. O cabo virtual vem conectado e fornece 5 V por uma fonte funcional de 0,5 ohm. Sem controlador ou com o cabo desligado, não solicita acesso externo. A anexação USB/IP exige controlador instalado e ação explícita no SO. Somente transações USB FS; não emula modo host/OTG, high-speed, integridade de sinal ou limite de corrente. Mantém dados de PCB e BOM."
+
+#: eeschema/circuitalive/component_host_interfaces
+msgid "Physical LAN8742A pinout using the shared RMII/MDIO transaction PHY. Automatically attaches a compatible wired MAC, independent of MCU family. VDDIO 1.62–3.6 V, VDD1A/VDD2A 3.0–3.6 V and active-low nRST gate the functional link. PHYAD0 is sampled at power/reset release. The MCU firmware owns MAC address and TCP/IP. Virtual cable connected by default; NAT defaults to one approved localhost TCP forwarding rule. Advanced host settings change routing, never the MCU protocol. Does not model magnetics, analog MDI pins, oscillators, VDDCR regulator, strap modes other than PHYAD0, full PHY diagnostics or LED/interrupt waveforms. Reference-clock routing uses REFCLKO mode. Retains footprint and BOM."
+msgstr "Pinagem física LAN8742A com o PHY compartilhado de transações RMII/MDIO. Associa automaticamente um MAC compatível conectado, independentemente da família da MCU. VDDIO de 1,62 a 3,6 V, VDD1A/VDD2A de 3,0 a 3,6 V e nRST controlam o link funcional. PHYAD0 é lido ao liberar reset/alimentar. O firmware define MAC e TCP/IP. Cabo virtual conectado por padrão; NAT usa inicialmente um encaminhamento TCP local autorizado. Ajustes avançados alteram o roteamento do host. Não modela magnetismo, MDI analógico, osciladores, regulador VDDCR, demais straps, diagnóstico completo ou sinais de LED/interrupção. Clock no modo REFCLKO. Mantém footprint e BOM."
+
+#: eeschema/circuitalive/host_access_dialog.cpp
+msgid "Wired controller"
+msgstr "Controlador conectado"

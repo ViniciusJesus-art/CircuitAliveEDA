@@ -144,7 +144,7 @@ INSTRUMENT_PANEL::INSTRUMENT_PANEL( wxWindow* parent, std::function<void( PROBE_
         auto* button=new wxButton(hosts,wxID_ANY,buttonLabel);hostLayout->Add(button,0,wxEXPAND|wxALL,4);button->Enable(bool(host));
         button->Bind(wxEVT_BUTTON,[host,id](wxCommandEvent&){if(host)host(id);});
     }
-    auto* hostHelp=new wxStaticText(hosts,wxID_ANY,_("Configure each interface through Simulation model. TX connects to circuit RX. Pause buffers external input; Stop closes connections. USB/IP requires an installed virtual host controller and explicit attachment. Native Wi-Fi emulation is not yet available."));
+    auto* hostHelp=new wxStaticText(hosts,wxID_ANY,_("Supported physical connectors and communication components follow their wired controller and firmware. Use Simulation model to disconnect the host cable or show advanced connection settings. Test adapters are explicit abstractions. Pause buffers external input; Stop closes connections. USB/IP requires an installed virtual host controller and explicit attachment. Native Wi-Fi emulation is not yet available."));
     hostHelp->Wrap(300);hostLayout->Add(hostHelp,0,wxEXPAND|wxALL,6);
     m_hosts=new wxListCtrl(hosts,wxID_ANY,wxDefaultPosition,wxDefaultSize,wxLC_REPORT|wxLC_SINGLE_SEL);
     int column=0;for(const auto& columnLabel:{_("Name"),_("Transport"),_("Connection state"),_("Host endpoint"),_("TX / RX bytes"),_("Communication errors"),_("Last TX / RX (hex)"),_("Queued TX / RX"),_("Real-time lag (ms)"),_("Dropped / framing errors"),_("Device / virtual network")})
@@ -236,7 +236,7 @@ void INSTRUMENT_PANEL::UpdateSession( const SCHEMATIC_SNAPSHOT& snapshot, const 
             m_hosts->SetItem(hostRow-1,10,info.value("protocol","")=="esp-at"
                 ?wxString::FromUTF8(info.value("ssid",""))+" — "+wxGetTranslation(wxString::FromUTF8(info.value("wifi_state","")))+" / "+wxString::FromUTF8(info.value("virtual_ip",""))
                 :info.value("protocol","")=="usbip"?"USB/IP — "+wxString::FromUTF8(info.value("controller",""))
-                :info.value("protocol","")=="ethernet-rmii"?"RMII — "+wxString::FromUTF8(info.value("controller",""))+wxString::Format(" / PHY %u",info.value("phy_address",0u)):wxString());
+                :info.value("protocol","")=="ethernet-rmii"?"RMII — "+wxString::FromUTF8(info.value("controller",""))+wxString::Format(" / PHY %u",info.value("phy_address",0u)):DiagnosticText(info.value("detail","")));
         }catch(const nlohmann::json::exception&){}
     }
     while(std::size_t(m_hosts->GetItemCount())>hostRow)m_hosts->DeleteItem(hostRow);

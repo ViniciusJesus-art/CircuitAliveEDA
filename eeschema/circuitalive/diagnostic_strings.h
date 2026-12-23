@@ -69,6 +69,7 @@ inline const char* const DIAGNOSTIC_STRINGS[] = {
     wxTRANSLATE( "Firmware and EEPROM images require fully known bytes" ),
     wxTRANSLATE( "Programmable event lies beyond the sampling boundary" ),
     wxTRANSLATE( "Electrical variants require a behavioral core block" ),
+    wxTRANSLATE( "No compatible controller is wired to this component" ),
     wxTRANSLATE( "Stop the completed/failed session before restarting" ),
     wxTRANSLATE( "Too many programmable events in one sampling window" ),
     wxTRANSLATE( "Unsupported directive in interactive SPICE import: " ),
@@ -403,6 +404,7 @@ inline const char* const DIAGNOSTIC_STRINGS[] = {
     wxTRANSLATE( "Unbound partition branch" ),
     wxTRANSLATE( "Unknown model resource: " ),
     wxTRANSLATE( "Unknown slider reference" ),
+    wxTRANSLATE( "Host cable disconnected" ),
     wxTRANSLATE( "Invalid live adjustment" ),
     wxTRANSLATE( "Invalid live text field" ),
     wxTRANSLATE( "Invalid memory hex size" ),
@@ -465,5 +467,6 @@ inline const char* const DIAGNOSTIC_STRINGS[] = {
     wxTRANSLATE( "Overcurrent: " ),
     wxTRANSLATE( "Unknown block" ),
     wxTRANSLATE( " instead of " ),
+    wxTRANSLATE( "unattached" ),
 };
 }

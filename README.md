@@ -89,6 +89,60 @@ See [measurements and oscilloscope](docs/circuitalive/MEASUREMENTS.md) and [live
 
 ---
 
+<h3 align="center">
+  MCU programming and integration with external IDEs
+</h3>
+
+<p align="center">
+  <img
+    src="resources/screenshot/Teste_Programação_Diretamente_Arduino_IDE.webp"
+    alt="Programming an MCU directly from its original IDE"
+    width="850"
+  >
+</p>
+
+CircuitAliveEDA can run firmware directly on microcontrollers in the schematic, integrating their behavior with the rest of the circuit during simulation. Implemented peripherals interact with electronic components, allowing you to monitor signals, measure voltages, and analyze firmware behavior together with the hardware.
+
+Through the **Host Bridge**, communication interfaces of the simulated hardware can be made available to the host operating system. This allows external applications, serial terminals, and development tools to interact with the virtual circuit without a physical device connected to the computer.
+
+This integration makes it possible to use the development IDE itself to program the simulated microcontroller. For example, with Arduino you can use the Arduino IDE to compile and upload firmware directly to the virtual device, retaining the workflow used with a physical board.
+
+Communication can also use UART interfaces, virtual serial ports, and TCP/UDP connections, making it possible to test interactions among firmware, external applications, and network services.
+
+**Coverage is still expanding:** direct programming from the original IDE is already implemented for Arduino. The goal is to extend this integration to other microcontroller families, taking into account their respective programming protocols, communication interfaces, and development tools.
+
+The goal is to bring the simulation environment closer to the real embedded-systems development process, allowing firmware and electronic circuits to be developed, programmed, and validated before the physical board is manufactured.
+
+---
+
+<h3 align="center">
+  Host Bridge — Connecting virtual hardware to the host system
+</h3>
+
+<p align="center">
+  <img
+    src="resources/screenshot/Teste_Hospedagem_Pagina_STM32+Modulo.webp"
+    alt="A web page hosted by simulated STM32 hardware"
+    width="850"
+  >
+</p>
+
+The **Host Bridge** enables bidirectional communication between circuits simulated in CircuitAliveEDA and the host operating system, extending the simulation beyond the schematic.
+
+Through virtual interfaces, simulated hardware can interact with external applications, physical devices, and network services. The architecture supports UART communication, virtual and physical serial ports, and TCP/UDP connections, allowing data to be sent and received while the simulation is running.
+
+One example is an STM32 microcontroller connected to an Ethernet module in the schematic and running firmware that hosts a web page. Through the Host Bridge, that page can be accessed directly from the computer's browser, establishing real communication between an external application and the simulated hardware.
+
+Host Bridge interfaces are represented by dedicated schematic components, whose properties and connections can be configured as needed. Because they are simulation-only elements, they are not included in the PCB layout, footprint associations, or bill of materials (BOM).
+
+The architecture is designed to support additional interfaces and communication protocols, including USB and Wi-Fi, with coverage depending on the devices and behaviors that have been implemented.
+
+The goal is to let virtual circuits interact with real systems, enabling the development and validation of firmware, applications, communication protocols, and embedded systems before the physical hardware is manufactured.
+
+For security, using the **Host Bridge** requires the user's explicit authorization. CircuitAliveEDA asks for permission before establishing communication between the simulated circuit and the host system, preventing third-party projects from using external interfaces without the user's knowledge and consent.
+
+---
+
 
 <h3 align="center">
   Component models and default symbol associations

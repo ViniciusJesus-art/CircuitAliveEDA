@@ -66,3 +66,7 @@ continua disponível enquanto o worker está vivo, antes de Stop. O teste també
 pode ser executado com `python3 qa/tests/cli/test_host_bridge_access.py --worker
 <caminho-do-worker>`; a coleta geral por pytest o ignora quando não é informado
 `CIRCUITALIVE_TEST_WORKER`.
+
+## Componentes físicos / Physical components
+
+Veja [Componentes e conexões externas](COMPONENT_HOST_INTERFACES.md) para associação automática de conectores USB e PHY LAN8742A, contratos independentes da MCU e limites dos adaptadores de teste.

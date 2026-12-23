@@ -4891,80 +4891,662 @@
 				)
 			)
 		))
-(symbol "CircuitAlive_Host:Ethernet_RMII" (pin_names (offset 1)) (in_bom yes) (on_board yes)(property "Reference" "U" (at 0 5.08 0) (effects (font (size 1 1))))(symbol "Ethernet_RMII_0_1" (rectangle (start -7.62 2.54) (end 12.7 -27.94) (stroke (width .254) (type default)) (fill (type background))))(symbol "Ethernet_RMII_1_1"(pin passive line (at -12.7 0.0 0) (length 5.08) (name "VCC" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1)))))(pin passive line (at -12.7 -2.54 0) (length 5.08) (name "GND" (effects (font (size 1 1)))) (number "2" (effects (font (size 1 1)))))(pin passive line (at -12.7 -5.08 0) (length 5.08) (name "REF_CLK" (effects (font (size 1 1)))) (number "3" (effects (font (size 1 1)))))(pin passive line (at -12.7 -7.62 0) (length 5.08) (name "MDIO" (effects (font (size 1 1)))) (number "4" (effects (font (size 1 1)))))(pin passive line (at -12.7 -10.16 0) (length 5.08) (name "MDC" (effects (font (size 1 1)))) (number "5" (effects (font (size 1 1)))))(pin passive line (at -12.7 -12.7 0) (length 5.08) (name "CRS_DV" (effects (font (size 1 1)))) (number "6" (effects (font (size 1 1)))))(pin passive line (at -12.7 -15.24 0) (length 5.08) (name "RXD0" (effects (font (size 1 1)))) (number "7" (effects (font (size 1 1)))))(pin passive line (at -12.7 -17.78 0) (length 5.08) (name "RXD1" (effects (font (size 1 1)))) (number "8" (effects (font (size 1 1)))))(pin passive line (at -12.7 -20.32 0) (length 5.08) (name "TX_EN" (effects (font (size 1 1)))) (number "9" (effects (font (size 1 1)))))(pin passive line (at -12.7 -22.86 0) (length 5.08) (name "TXD0" (effects (font (size 1 1)))) (number "10" (effects (font (size 1 1)))))(pin passive line (at -12.7 -25.4 0) (length 5.08) (name "TXD1" (effects (font (size 1 1)))) (number "11" (effects (font (size 1 1))))))))(wire (pts (xy 30.48 69.85) (xy 30.48 64.77)) (stroke (width 0) (type default)) (uuid "91b14f3f-0cf3-536f-a7af-9aae1c824014"))
-(wire (pts (xy 30.48 80.01) (xy 30.48 85.09)) (stroke (width 0) (type default)) (uuid "94117868-890f-5095-954e-e57579754b0c"))
-(label "VCC" (at 30.48 64.77 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "e4224fdf-5d05-5fd9-a550-41ec042f6fe9"))
-(label "GND" (at 30.48 85.09 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "b9330343-6ad8-5596-8913-0a23624361b3"))
-(symbol (lib_id "Simulation_SPICE:VDC") (at 30.48 74.93 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "c334fdc1-381f-52e2-b114-29fe9b9007c3") (property "Reference" "V1" (at 33.02 69.85 0) (effects (font (size 1.27 1.27))))(property "Value" "3.3" (at 33.02 80.01 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "2c74a8fe-5466-53d6-a5f2-0f61487f8fae"))(pin "2" (uuid "3404f6ec-3241-532b-be11-b0d6b53e2327")) (instances (project "stm32f427_ethernet_http" (path "/b3681509-9664-575f-ada3-19332a8bc938" (reference "V1") (unit 1)))))
-(wire (pts (xy 102.87 55.88) (xy 102.87 50.8)) (stroke (width 0) (type default)) (uuid "5055e5a9-d23d-5628-99df-272e41b31d46"))
-(wire (pts (xy 110.49 200.66) (xy 110.49 205.74)) (stroke (width 0) (type default)) (uuid "6d0eb08b-0341-587d-b580-39f5bb177ad4"))
-(wire (pts (xy 105.41 55.88) (xy 105.41 50.8)) (stroke (width 0) (type default)) (uuid "5bc77a41-7232-57da-9db5-b1e33e83ca8d"))
-(wire (pts (xy 135.89 154.94) (xy 140.97 154.94)) (stroke (width 0) (type default)) (uuid "79b243c8-1898-5c7f-9887-2a05d1e1fce8"))
-(label "RMII_MDC" (at 140.97 154.94 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "86d9e077-4bcf-55ab-867e-977e255fc24d"))
-(wire (pts (xy 107.95 55.88) (xy 107.95 50.8)) (stroke (width 0) (type default)) (uuid "00e262f2-b4e4-596f-a983-a55252f48cc0"))
-(wire (pts (xy 113.03 200.66) (xy 113.03 205.74)) (stroke (width 0) (type default)) (uuid "87aa4d12-e43f-5830-9f38-7f89f86788a6"))
-(wire (pts (xy 85.09 76.2) (xy 80.01 76.2)) (stroke (width 0) (type default)) (uuid "0fd7049d-bb8a-59d6-8ac0-40b16c1dbbf5"))
-(label "VCC" (at 80.01 76.2 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "a391084d-84cd-5931-a886-de54971e4a96"))
-(wire (pts (xy 120.65 55.88) (xy 120.65 50.8)) (stroke (width 0) (type default)) (uuid "de777d93-370a-5c1a-99d2-93b40d403145"))
-(wire (pts (xy 135.89 68.58) (xy 140.97 68.58)) (stroke (width 0) (type default)) (uuid "d02074b8-5457-5399-807f-174db39cd963"))
-(label "RMII_REF_CLK" (at 140.97 68.58 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "307a0d1f-2dc1-5c70-9656-8b1e356fe539"))
-(wire (pts (xy 135.89 71.12) (xy 140.97 71.12)) (stroke (width 0) (type default)) (uuid "30da719f-3355-5b8b-b7cc-aefa0255ddcd"))
-(label "RMII_MDIO" (at 140.97 71.12 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "f6ac20b3-cb1f-5ce7-92b3-46973971e909"))
-(wire (pts (xy 110.49 200.66) (xy 110.49 205.74)) (stroke (width 0) (type default)) (uuid "41ae1323-6ddc-591a-b1e8-4dfb18a75dfd"))
-(wire (pts (xy 110.49 55.88) (xy 110.49 50.8)) (stroke (width 0) (type default)) (uuid "35e9c2e3-0474-519b-89ae-d8eab8841bb5"))
-(wire (pts (xy 135.89 83.82) (xy 140.97 83.82)) (stroke (width 0) (type default)) (uuid "57096eac-f241-5c72-a730-358f8fd5e498"))
-(label "RMII_CRS_DV" (at 140.97 83.82 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "88d12396-2262-5237-a96b-9227f941fb13"))
-(wire (pts (xy 135.89 162.56) (xy 140.97 162.56)) (stroke (width 0) (type default)) (uuid "b388eea8-565e-5460-8490-beabfa5648f5"))
-(label "RMII_RXD0" (at 140.97 162.56 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "364a54e9-c3b9-5549-921c-44b75690b034"))
-(wire (pts (xy 135.89 165.1) (xy 140.97 165.1)) (stroke (width 0) (type default)) (uuid "ad85146f-8707-53af-879e-bd4a0c5c9bed"))
-(label "RMII_RXD1" (at 140.97 165.1 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "435a9b23-2e7a-5516-8b03-0ea8645c96a7"))
-(wire (pts (xy 135.89 137.16) (xy 140.97 137.16)) (stroke (width 0) (type default)) (uuid "ee3b6bce-f95c-5ea6-b441-75a1e0b8c6c3"))
-(label "RMII_TX_EN" (at 140.97 137.16 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "ba4a57b2-b8f3-5c2d-9cb4-c2e89188ccf4"))
-(wire (pts (xy 113.03 55.88) (xy 113.03 50.8)) (stroke (width 0) (type default)) (uuid "abc951c2-fd42-511c-a5e7-48827544d48b"))
-(wire (pts (xy 135.89 139.7) (xy 140.97 139.7)) (stroke (width 0) (type default)) (uuid "d65d5c46-55ff-55ab-8992-e987ab3561a9"))
-(label "RMII_TXD0" (at 140.97 139.7 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "8c1b3b1a-c750-5269-8810-b45da9b9e23b"))
-(wire (pts (xy 135.89 142.24) (xy 140.97 142.24)) (stroke (width 0) (type default)) (uuid "a4bbb1c7-b72b-599b-b815-08b7ec6dbdff"))
-(label "RMII_TXD1" (at 140.97 142.24 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "25805cf5-d72b-50d7-b73c-16527ecd88b2"))
-(wire (pts (xy 110.49 200.66) (xy 110.49 205.74)) (stroke (width 0) (type default)) (uuid "3cc48bdd-fdca-5eda-9b2a-85856918e4e6"))
-(wire (pts (xy 115.57 55.88) (xy 115.57 50.8)) (stroke (width 0) (type default)) (uuid "710cc88e-eae8-5b2c-bf90-dd3b902655ef"))
-(wire (pts (xy 85.09 71.12) (xy 80.01 71.12)) (stroke (width 0) (type default)) (uuid "ca16b0ac-fa27-5ef7-874b-db26a43aad3f"))
-(label "GND" (at 80.01 71.12 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "c61bf40a-123a-5744-af86-c46b03ab4d36"))
-(wire (pts (xy 110.49 200.66) (xy 110.49 205.74)) (stroke (width 0) (type default)) (uuid "70411d92-d27a-5aa6-8fbc-94e1ad0621bd"))
-(wire (pts (xy 118.11 55.88) (xy 118.11 50.8)) (stroke (width 0) (type default)) (uuid "248fdcbc-a612-51b3-b95a-29107593899f"))
-(wire (pts (xy 102.87 50.8) (xy 105.41 50.8)) (stroke (width 0) (type default)) (uuid "0b9ca009-5ae4-52dd-8b30-2c5031184c24"))
-(wire (pts (xy 105.41 50.8) (xy 107.95 50.8)) (stroke (width 0) (type default)) (uuid "13d0006e-4083-5ac5-aa2e-9ab528af5f2a"))
-(wire (pts (xy 107.95 50.8) (xy 110.49 50.8)) (stroke (width 0) (type default)) (uuid "eb7417c9-f0fd-51f6-a165-efca5488b7cb"))
-(wire (pts (xy 110.49 50.8) (xy 113.03 50.8)) (stroke (width 0) (type default)) (uuid "df658922-ceb6-5ff8-9d21-e0be9f915ba8"))
-(wire (pts (xy 113.03 50.8) (xy 115.57 50.8)) (stroke (width 0) (type default)) (uuid "53cd1070-0d18-511b-a866-8aa979e4a105"))
-(wire (pts (xy 115.57 50.8) (xy 118.11 50.8)) (stroke (width 0) (type default)) (uuid "effde666-fcaf-5b02-a268-d48a0c9f76a5"))
-(wire (pts (xy 118.11 50.8) (xy 120.65 50.8)) (stroke (width 0) (type default)) (uuid "a079961d-8535-51f0-b8de-dcb2597200d2"))
-(label "VCC" (at 102.87 50.8 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "f37c1cb2-c1e5-5969-9764-b28f9777b98e"))
-(wire (pts (xy 110.49 205.74) (xy 113.03 205.74)) (stroke (width 0) (type default)) (uuid "472aef69-c5bb-5d4e-9437-adc9d8593575"))
-(label "GND" (at 110.49 205.74 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "01fa8853-7c3d-512c-af5a-0140948fef7e"))
-(symbol (lib_id "MCU_ST_STM32F4:STM32F427VITx") (at 110.49 129.54 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "ef1de678-1d0c-518b-bb94-c7df1e28f070") (property "Reference" "U1" (at 139.7 45.72 0) (effects (font (size 1.27 1.27))))(property "Value" "STM32F427VITx" (at 139.7 50.8 0) (effects (font (size 1.27 1.27))))(property "CA.Model" "builtin:mcu_stm32f427vitx" (at 110.49 129.54 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "CA.Parameters" "{\"sample_period\": \"20u\"}" (at 110.49 129.54 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "CA.Resources" "{\"firmware\": {\"path\": \"firmware/f427-ethernet.elf\", \"format\": \"auto\", \"address\": 0}}" (at 110.49 129.54 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "4c037c0d-a357-5da9-a1f3-0b91b05b0d4f"))(pin "2" (uuid "1d821be8-58ba-5f0b-9191-fb9322eecf1c"))(pin "3" (uuid "dff855d1-707b-59d0-88d7-8489464cfe80"))(pin "4" (uuid "13ada6ba-243e-56ba-bc49-9a3970ecc9f1"))(pin "5" (uuid "5a3f89e9-e1bd-57e4-bdeb-ab37c67f3490"))(pin "6" (uuid "8dada1dc-614c-5559-baff-649a3301a239"))(pin "7" (uuid "f7ce4169-be88-5c2a-875a-6d2317861f93"))(pin "8" (uuid "4f64b2b6-85bf-55df-81dc-ae8ab3df756a"))(pin "9" (uuid "b45a6457-0e14-55ee-b62f-a000993ac6c3"))(pin "10" (uuid "10a84049-23ab-547e-8dc9-3ebdf9364ffd"))(pin "11" (uuid "b9e61ba9-73ec-50ba-bfc3-7fdebf424380"))(pin "12" (uuid "ec307f88-f4a3-51e7-b1cb-477f620dc5f0"))(pin "13" (uuid "a919b89a-9f3d-5d5e-a053-5991a27e8997"))(pin "14" (uuid "b4443e2f-1cab-544d-a64c-59758fd34300"))(pin "15" (uuid "88566a96-a4dd-55b4-9263-4e6e3a60a14a"))(pin "16" (uuid "0ca0f0e7-eab1-5aa5-87bf-82a69c72c44a"))(pin "17" (uuid "49de26d4-60be-5bb1-a46f-e75cc9861006"))(pin "18" (uuid "6d6dd72c-0063-533e-bc44-cdc1c93f851e"))(pin "19" (uuid "1d9a0c12-e56e-5933-99b2-18c6bf181f92"))(pin "20" (uuid "d0229ab3-5a6f-5c3d-8ca0-82ab4ad0c21f"))(pin "21" (uuid "0c7960fc-4228-5af7-8aa2-da48c45a6863"))(pin "22" (uuid "5bd7a0ee-c59c-56ff-9d21-370f177254ed"))(pin "23" (uuid "2f9bbe1a-5fb6-5edc-93d9-99b64255a8da"))(pin "24" (uuid "59c0ef72-1b24-53ba-a666-8ffaafb9df18"))(pin "25" (uuid "54c542b1-cd27-51bd-b9e8-e067997afa72"))(pin "26" (uuid "1020239f-f3bb-547c-b87b-b202a3d3b05e"))(pin "27" (uuid "52618be8-2266-5684-9a37-e0f38898d3c8"))(pin "28" (uuid "7691b9b8-69d4-5d3e-a267-3ee337dfa28b"))(pin "29" (uuid "3a181684-6455-5f9f-9970-9a2cea7ef95c"))(pin "30" (uuid "d4fc3b94-1f7d-56e8-a405-3815c9442502"))(pin "31" (uuid "0b8a39e4-ba31-56eb-83f9-e1eb3279200a"))(pin "32" (uuid "a8faf661-e6f6-5583-8a32-3efc60eac8dd"))(pin "33" (uuid "13c267f7-5578-57e3-b7eb-46e7eaaa29e3"))(pin "34" (uuid "8e3c2fca-4c6c-5464-8ec0-04342d6aadad"))(pin "35" (uuid "3e02541b-cf93-5c50-811f-6f12e526d2df"))(pin "36" (uuid "2fef66fa-505e-520e-9924-061215eeb5e8"))(pin "37" (uuid "5c354dd3-f3d5-5789-a47a-a87727c28c01"))(pin "38" (uuid "f1b7a387-0ebe-5b95-998c-5f94dc6d92b7"))(pin "39" (uuid "35669e1f-e6e9-57a4-9a84-be3849ab8401"))(pin "40" (uuid "73713c3c-8c1a-563f-829a-f068e9fc29e9"))(pin "41" (uuid "a40922b8-0daf-5a32-a696-ef68e2234fc5"))(pin "42" (uuid "bdbc8010-d5d6-5091-bdc3-3a6b0fbfc6c1"))(pin "43" (uuid "3c1cd192-afee-5862-b041-3712045b176a"))(pin "44" (uuid "3895b82c-355b-5924-ae74-3b74fa4e22c0"))(pin "45" (uuid "cac8d3ec-2f1d-5636-a4ee-2ce838d88b60"))(pin "46" (uuid "c8bbcae8-23de-5b00-a7f2-fe51d4594d17"))(pin "47" (uuid "1bffa428-cd02-5d91-b15c-7e530d27903e"))(pin "48" (uuid "f62d0fb5-c7ac-59a4-b392-5a2ffbd3db26"))(pin "49" (uuid "b4bcf6df-3b99-5c43-beb1-ad33c182fbbf"))(pin "50" (uuid "cf0682cd-2bf1-5983-8e8f-062abe73e9b1"))(pin "51" (uuid "102b33e5-2eab-5b9e-803d-44fc6905508d"))(pin "52" (uuid "2ee8c9c0-fedb-550e-9db9-17e73cfb3d9c"))(pin "53" (uuid "fe07584e-f9e5-5fcf-844b-374ee78a52bd"))(pin "54" (uuid "dfa88f49-906f-5b07-8a19-571a14c55706"))(pin "55" (uuid "1f839eba-7c84-5eac-800b-7df9a0775087"))(pin "56" (uuid "7dfc27f4-ea3c-543b-ab9b-c230e413e5d2"))(pin "57" (uuid "6f8f9881-686c-50a0-add9-ffa38e7056fd"))(pin "58" (uuid "aaab403e-3892-59b7-8368-ad7e39a69e6b"))(pin "59" (uuid "0de19093-efb3-5b27-9885-a12b3a03b24a"))(pin "60" (uuid "8d19478e-679f-517b-9933-8b0666124a3f"))(pin "61" (uuid "b8a569c6-164a-5933-843d-9e736c19e165"))(pin "62" (uuid "c317a0bc-836c-58aa-af6a-d4e8c323200c"))(pin "63" (uuid "09ad883c-0d46-5b69-bda3-6898144c64e0"))(pin "64" (uuid "5ed62c2b-0a97-545b-82d5-95e0e26269b5"))(pin "65" (uuid "61ad8fb1-3e7e-5edf-8c02-c44f7b14b078"))(pin "66" (uuid "291afaa8-bedb-5a08-8af5-0ec6eade930e"))(pin "67" (uuid "411dd869-f437-5208-b0a1-7eb840ef2eda"))(pin "68" (uuid "dfbd5f8c-fdc3-5c3e-98bf-de5277a0c834"))(pin "69" (uuid "0c5b1b74-3ea9-5ac9-a40f-09c60a1aa6b0"))(pin "70" (uuid "94843976-3eac-5cb4-b6fe-08502b9278bd"))(pin "71" (uuid "202ea0b4-69c0-53e6-bbe4-76b5c8b3c8ac"))(pin "72" (uuid "6441db2c-cd41-5ad1-8ace-43e3d345652f"))(pin "73" (uuid "6b46d914-a92f-5f6f-a74f-dc6004f488be"))(pin "74" (uuid "df35e146-fb60-5085-9f35-92738443361d"))(pin "75" (uuid "ac2b8a15-a0c6-59e2-8edd-1332ea0082f6"))(pin "76" (uuid "fb23c357-648c-5ca5-a93c-8321ed51bd44"))(pin "77" (uuid "40ba3719-8293-5bff-a0de-eeef81d66397"))(pin "78" (uuid "b07872aa-11cc-5137-a192-b7750692e6e0"))(pin "79" (uuid "4a146e89-8526-58d5-a996-b591b0b25221"))(pin "80" (uuid "5c6773f9-0fa6-5810-9beb-dd2581916f75"))(pin "81" (uuid "f71dde09-420a-550a-8f7b-cfb3564d7c6b"))(pin "82" (uuid "05a62435-468b-5985-8992-de083cb86db4"))(pin "83" (uuid "661602e9-02e8-525b-8ba1-44375cc27c0a"))(pin "84" (uuid "f28cd620-598f-5fb5-99ac-27a5d3aec014"))(pin "85" (uuid "571af09c-1ee8-58f9-969f-d8d658bfc389"))(pin "86" (uuid "b9e21663-134f-561d-97cd-6352abea4046"))(pin "87" (uuid "c37ae977-a3ce-589b-ae08-5aab56f2efc0"))(pin "88" (uuid "10382d08-6649-5ee0-8329-6c31141fea94"))(pin "89" (uuid "4d413b4d-32ac-5f62-b4ff-70497b1ce26e"))(pin "90" (uuid "f904c90a-c228-526b-9830-053b3cf5d541"))(pin "91" (uuid "d717562a-042c-58cc-8fa6-db8f1b59bc0f"))(pin "92" (uuid "8ffa3d5e-de31-5784-a504-f35c864ae53f"))(pin "93" (uuid "c5863e83-9b6b-542d-bd28-5cda13743f30"))(pin "94" (uuid "4a9c8bc9-592d-5bcd-8499-23aff453cbf0"))(pin "95" (uuid "3655077a-dff7-5062-860e-c1227447a15f"))(pin "96" (uuid "bd4f36b1-f04a-5a67-bfbd-504a4ea4703d"))(pin "97" (uuid "ab97553d-8a54-5c39-903a-816718bf08e3"))(pin "98" (uuid "9966ad09-0fa4-5b96-900b-e54b3bfa0657"))(pin "99" (uuid "7910fcd5-7059-5f0e-bd13-23e35189e86a"))(pin "100" (uuid "b794c148-1a52-5a16-9260-105553615aaa")) (instances (project "stm32f427_ethernet_http" (path "/b3681509-9664-575f-ada3-19332a8bc938" (reference "U1") (unit 1)))))
-(wire (pts (xy 227.33 129.54) (xy 222.25 129.54)) (stroke (width 0) (type default)) (uuid "2c924040-548c-5519-ae13-f5e47832050f"))
-(label "VCC" (at 222.25 129.54 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "548216bf-a643-5333-859b-1318b1990893"))
-(wire (pts (xy 227.33 132.08) (xy 222.25 132.08)) (stroke (width 0) (type default)) (uuid "254200bd-1629-5d80-b263-29aa205bc5f8"))
-(label "GND" (at 222.25 132.08 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "467f42b3-798a-59a9-bedf-b52eba994a78"))
-(wire (pts (xy 227.33 134.62) (xy 222.25 134.62)) (stroke (width 0) (type default)) (uuid "48f6eb00-4f7c-547e-a4eb-3009d6cb500a"))
-(label "RMII_REF_CLK" (at 222.25 134.62 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "96ab2d54-be82-5ebc-b934-ac9b085cf796"))
-(wire (pts (xy 227.33 137.16) (xy 222.25 137.16)) (stroke (width 0) (type default)) (uuid "a5f31d00-3a31-568e-b76e-1e9b625b33bd"))
-(label "RMII_MDIO" (at 222.25 137.16 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "77322ee2-362e-52f9-ab37-3c7363952512"))
-(wire (pts (xy 227.33 139.7) (xy 222.25 139.7)) (stroke (width 0) (type default)) (uuid "6831e1a1-bc50-59d0-aa55-e752b7348bee"))
-(label "RMII_MDC" (at 222.25 139.7 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "adff603c-9fb1-5356-8cca-756b09646b7e"))
-(wire (pts (xy 227.33 142.24) (xy 222.25 142.24)) (stroke (width 0) (type default)) (uuid "1aadc4ef-058a-5fef-b8df-9f14f46b381f"))
-(label "RMII_CRS_DV" (at 222.25 142.24 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "1a7c628b-60e8-5279-9988-abb68570010e"))
-(wire (pts (xy 227.33 144.78) (xy 222.25 144.78)) (stroke (width 0) (type default)) (uuid "f8c65439-8e01-588f-910f-dba72459049c"))
-(label "RMII_RXD0" (at 222.25 144.78 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "f9862acb-b05b-5ac7-9366-86739ed276b0"))
-(wire (pts (xy 227.33 147.32) (xy 222.25 147.32)) (stroke (width 0) (type default)) (uuid "b0f71432-9b95-5581-b1ec-8da2a3e131cd"))
-(label "RMII_RXD1" (at 222.25 147.32 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "6b8616e0-297a-5ed3-9373-471b5dc888eb"))
-(wire (pts (xy 227.33 149.86) (xy 222.25 149.86)) (stroke (width 0) (type default)) (uuid "7dfb8d05-8396-5976-a107-40933e6f86bb"))
-(label "RMII_TX_EN" (at 222.25 149.86 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "65f62e42-16e5-5106-b5eb-4786a4c6ccb5"))
-(wire (pts (xy 227.33 152.4) (xy 222.25 152.4)) (stroke (width 0) (type default)) (uuid "44bbd3c9-002b-53bd-8dd9-e00db2ac8249"))
-(label "RMII_TXD0" (at 222.25 152.4 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "4e78b9c8-0829-5045-888f-5a9e9355cd61"))
-(wire (pts (xy 227.33 154.94) (xy 222.25 154.94)) (stroke (width 0) (type default)) (uuid "dd573923-0479-5712-9724-68cb7daf9401"))
-(label "RMII_TXD1" (at 222.25 154.94 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "ef430796-a077-599b-82c4-f3f8fe675b5a"))
-(symbol (lib_id "CircuitAlive_Host:Ethernet_RMII") (at 240.03 129.54 0) (unit 1) (in_bom no) (on_board no) (in_pos_files no) (dnp no) (uuid "9c36037c-6d95-515a-b662-59f530e8e3da") (property "Reference" "HST1" (at 242.57 119.38 0) (effects (font (size 1.27 1.27))))(property "Value" "Host Ethernet RMII" (at 242.57 124.46 0) (effects (font (size 1.27 1.27))))(property "CA.Model" "builtin:host_ethernet" (at 240.03 129.54 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "CA.Parameters" "{\"transport\": \"nat\", \"port\": \"8080\", \"guest_port\": \"80\", \"outbound\": \"0\"}" (at 240.03 129.54 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "ddc10936-7892-51e4-b2af-e1bc943d3349"))(pin "2" (uuid "920b55a4-f02c-5d11-997b-cb2370cd97b1"))(pin "3" (uuid "3accb03d-9afe-50dc-9a2a-5a4321a39d97"))(pin "4" (uuid "6e599864-943d-5a1e-8425-09c57b609bdf"))(pin "5" (uuid "1e3c062c-3505-5e9a-904a-bc8bbe80fcfb"))(pin "6" (uuid "03673909-aa12-533d-8f39-41312a64dc09"))(pin "7" (uuid "fd5345b4-47a0-53d2-b794-2885ddccc79f"))(pin "8" (uuid "cc08b60c-e0bf-5faf-a577-219ed47a28a9"))(pin "9" (uuid "7bc1f7b3-a022-5dad-9861-a37b24cb58fd"))(pin "10" (uuid "ea1f15a7-d781-5f28-98dc-fbf1914eddc6"))(pin "11" (uuid "e478ffad-cad9-52b4-9aae-d63e1b55fb20")) (instances (project "stm32f427_ethernet_http" (path "/b3681509-9664-575f-ada3-19332a8bc938" (reference "HST1") (unit 1)))))
-(text "STM32F427: HAL ETH + lwIP / servidor HTTP no firmware" (at 25.4 20.32 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "abd681fa-2039-57b5-ae9d-b4f2f1badf9c"))
-(text "Autorizar TCP localhost:8080 → 10.0.2.15:80. Abra http://127.0.0.1:8080/ após Play." (at 25.4 26.67 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "bb9568c9-a796-56d6-b920-ae938c50bd2d"))
+(symbol "Interface_Ethernet:LAN8742A"
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+(in_pos_files yes)
+(duplicate_pin_numbers_are_jumpers no)
+(property "Reference" "U"
+			(at -13.97 29.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+(property "Value" "LAN8742A"
+			(at 15.24 29.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+(property "Footprint" "Package_DFN_QFN:VQFN-24-1EP_4x4mm_P0.5mm_EP2.5x2.5mm_ThermalVias"
+			(at 1.27 -26.67 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "Datasheet" "http://ww1.microchip.com/downloads/en/DeviceDoc/8742a.pdf"
+			(at 0 -39.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Description" "LAN8720 Ethernet PHY with RMII interface, QFN-24"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_keywords" "ETH PHY RMII"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_fp_filters" "VQFN*1EP*4x4mm*P0.5mm*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(symbol "LAN8742A_0_0"
+			(text "RMII"
+				(at -5.08 -3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+(symbol "LAN8742A_0_1"
+			(rectangle
+				(start -17.78 27.94)
+				(end 15.24 -25.4)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(polyline
+				(pts
+					(xy -17.78 -6.35) (xy -1.27 -6.35) (xy -1.27 16.51) (xy -17.78 16.51)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+(symbol "LAN8742A_1_1"
+			(pin power_in line
+				(at 2.54 30.48 270)
+				(length 2.54)
+				(name "VDD2A"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 17.78 -10.16 180)
+				(length 2.54)
+				(name "LED2/~{INTSEL}"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(alternate "~{INT}/~{INTSEL}" output line)
+				(alternate "~{PME}/~{INTSEL}" output line)
+			)
+			(pin bidirectional line
+				(at 17.78 -7.62 180)
+				(length 2.54)
+				(name "LED1/REGOFF"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(alternate "~{INT}/REGOFF" bidirectional line)
+				(alternate "~{PME}/REGOFF" bidirectional line)
+			)
+			(pin output line
+				(at -20.32 -20.32 0)
+				(length 2.54)
+				(name "XTAL2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -20.32 -17.78 0)
+				(length 2.54)
+				(name "XTAL1/CLKIN"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -2.54 30.48 270)
+				(length 2.54)
+				(name "VDDCR"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -20.32 5.08 0)
+				(length 2.54)
+				(name "RXD1/MODE1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "7"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -20.32 7.62 0)
+				(length 2.54)
+				(name "RXD0/MODE0"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "8"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -5.08 30.48 270)
+				(length 2.54)
+				(name "VDDIO"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "9"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin output line
+				(at -20.32 2.54 0)
+				(length 2.54)
+				(name "RXER/PHYAD0"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "10"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -20.32 0 0)
+				(length 2.54)
+				(name "CRS_DV/MODE2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "11"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -20.32 -2.54 0)
+				(length 2.54)
+				(name "MDIO"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "12"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -20.32 -5.08 0)
+				(length 2.54)
+				(name "MDC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "13"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin output line
+				(at -20.32 -12.7 0)
+				(length 2.54)
+				(name "~{INT}/REFCLKO"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "14"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -20.32 -10.16 0)
+				(length 2.54)
+				(name "~{RST}"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "15"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -20.32 10.16 0)
+				(length 2.54)
+				(name "TXEN"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "16"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -20.32 15.24 0)
+				(length 2.54)
+				(name "TXD0"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "17"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -20.32 12.7 0)
+				(length 2.54)
+				(name "TXD1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "18"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0 30.48 270)
+				(length 2.54)
+				(name "VDD1A"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "19"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 17.78 10.16 180)
+				(length 2.54)
+				(name "TXN"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "20"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 17.78 12.7 180)
+				(length 2.54)
+				(name "TXP"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "21"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 17.78 5.08 180)
+				(length 2.54)
+				(name "RXN"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "22"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 17.78 7.62 180)
+				(length 2.54)
+				(name "RXP"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "23"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 17.78 -2.54 180)
+				(length 2.54)
+				(name "RBIAS"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "24"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0 -27.94 90)
+				(length 2.54)
+				(name "VSS"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "25"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)))(wire (pts (xy 30.0 69.92) (xy 30.0 64.84)) (stroke (width 0) (type default)) (uuid "91b14f3f-0cf3-536f-a7af-9aae1c824014"))
+(wire (pts (xy 30.0 80.08) (xy 30.0 85.16)) (stroke (width 0) (type default)) (uuid "94117868-890f-5095-954e-e57579754b0c"))
+(label "VCC" (at 30.0 64.84 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "e4224fdf-5d05-5fd9-a550-41ec042f6fe9"))
+(label "GND" (at 30.0 85.16 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "b9330343-6ad8-5596-8913-0a23624361b3"))
+(symbol (lib_id "Simulation_SPICE:VDC") (at 30 75 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "c334fdc1-381f-52e2-b114-29fe9b9007c3") (property "Reference" "V1" (at 33 70 0) (effects (font (size 1.27 1.27))))(property "Value" "3.3" (at 33 80 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "2c74a8fe-5466-53d6-a5f2-0f61487f8fae"))(pin "2" (uuid "3404f6ec-3241-532b-be11-b0d6b53e2327")) (instances (project "stm32f427_ethernet_http" (path "/b3681509-9664-575f-ada3-19332a8bc938" (reference "V1") (unit 1)))))
+(wire (pts (xy 102.38 56.34) (xy 102.38 51.26)) (stroke (width 0) (type default)) (uuid "5055e5a9-d23d-5628-99df-272e41b31d46"))
+(wire (pts (xy 110.0 201.12) (xy 110.0 206.2)) (stroke (width 0) (type default)) (uuid "6d0eb08b-0341-587d-b580-39f5bb177ad4"))
+(wire (pts (xy 104.92 56.34) (xy 104.92 51.26)) (stroke (width 0) (type default)) (uuid "5bc77a41-7232-57da-9db5-b1e33e83ca8d"))
+(wire (pts (xy 135.4 155.4) (xy 140.48 155.4)) (stroke (width 0) (type default)) (uuid "79b243c8-1898-5c7f-9887-2a05d1e1fce8"))
+(label "RMII_MDC" (at 140.48 155.4 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "86d9e077-4bcf-55ab-867e-977e255fc24d"))
+(wire (pts (xy 107.46 56.34) (xy 107.46 51.26)) (stroke (width 0) (type default)) (uuid "00e262f2-b4e4-596f-a983-a55252f48cc0"))
+(wire (pts (xy 112.54 201.12) (xy 112.54 206.2)) (stroke (width 0) (type default)) (uuid "87aa4d12-e43f-5830-9f38-7f89f86788a6"))
+(wire (pts (xy 84.6 76.66) (xy 79.52 76.66)) (stroke (width 0) (type default)) (uuid "0fd7049d-bb8a-59d6-8ac0-40b16c1dbbf5"))
+(label "VCC" (at 79.52 76.66 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "a391084d-84cd-5931-a886-de54971e4a96"))
+(wire (pts (xy 120.16 56.34) (xy 120.16 51.26)) (stroke (width 0) (type default)) (uuid "de777d93-370a-5c1a-99d2-93b40d403145"))
+(wire (pts (xy 135.4 69.04) (xy 140.48 69.04)) (stroke (width 0) (type default)) (uuid "d02074b8-5457-5399-807f-174db39cd963"))
+(label "RMII_REF_CLK" (at 140.48 69.04 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "307a0d1f-2dc1-5c70-9656-8b1e356fe539"))
+(wire (pts (xy 135.4 71.58) (xy 140.48 71.58)) (stroke (width 0) (type default)) (uuid "30da719f-3355-5b8b-b7cc-aefa0255ddcd"))
+(label "RMII_MDIO" (at 140.48 71.58 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "f6ac20b3-cb1f-5ce7-92b3-46973971e909"))
+(wire (pts (xy 110.0 201.12) (xy 110.0 206.2)) (stroke (width 0) (type default)) (uuid "41ae1323-6ddc-591a-b1e8-4dfb18a75dfd"))
+(wire (pts (xy 110.0 56.34) (xy 110.0 51.26)) (stroke (width 0) (type default)) (uuid "35e9c2e3-0474-519b-89ae-d8eab8841bb5"))
+(wire (pts (xy 135.4 84.28) (xy 140.48 84.28)) (stroke (width 0) (type default)) (uuid "57096eac-f241-5c72-a730-358f8fd5e498"))
+(label "RMII_CRS_DV" (at 140.48 84.28 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "88d12396-2262-5237-a96b-9227f941fb13"))
+(wire (pts (xy 135.4 163.02) (xy 140.48 163.02)) (stroke (width 0) (type default)) (uuid "b388eea8-565e-5460-8490-beabfa5648f5"))
+(label "RMII_RXD0" (at 140.48 163.02 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "364a54e9-c3b9-5549-921c-44b75690b034"))
+(wire (pts (xy 135.4 165.56) (xy 140.48 165.56)) (stroke (width 0) (type default)) (uuid "ad85146f-8707-53af-879e-bd4a0c5c9bed"))
+(label "RMII_RXD1" (at 140.48 165.56 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "435a9b23-2e7a-5516-8b03-0ea8645c96a7"))
+(wire (pts (xy 135.4 137.62) (xy 140.48 137.62)) (stroke (width 0) (type default)) (uuid "ee3b6bce-f95c-5ea6-b441-75a1e0b8c6c3"))
+(label "RMII_TX_EN" (at 140.48 137.62 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "ba4a57b2-b8f3-5c2d-9cb4-c2e89188ccf4"))
+(wire (pts (xy 112.54 56.34) (xy 112.54 51.26)) (stroke (width 0) (type default)) (uuid "abc951c2-fd42-511c-a5e7-48827544d48b"))
+(wire (pts (xy 135.4 140.16) (xy 140.48 140.16)) (stroke (width 0) (type default)) (uuid "d65d5c46-55ff-55ab-8992-e987ab3561a9"))
+(label "RMII_TXD0" (at 140.48 140.16 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "8c1b3b1a-c750-5269-8810-b45da9b9e23b"))
+(wire (pts (xy 135.4 142.7) (xy 140.48 142.7)) (stroke (width 0) (type default)) (uuid "a4bbb1c7-b72b-599b-b815-08b7ec6dbdff"))
+(label "RMII_TXD1" (at 140.48 142.7 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "25805cf5-d72b-50d7-b73c-16527ecd88b2"))
+(wire (pts (xy 110.0 201.12) (xy 110.0 206.2)) (stroke (width 0) (type default)) (uuid "3cc48bdd-fdca-5eda-9b2a-85856918e4e6"))
+(wire (pts (xy 115.08 56.34) (xy 115.08 51.26)) (stroke (width 0) (type default)) (uuid "710cc88e-eae8-5b2c-bf90-dd3b902655ef"))
+(wire (pts (xy 84.6 71.58) (xy 79.52 71.58)) (stroke (width 0) (type default)) (uuid "ca16b0ac-fa27-5ef7-874b-db26a43aad3f"))
+(label "GND" (at 79.52 71.58 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "c61bf40a-123a-5744-af86-c46b03ab4d36"))
+(wire (pts (xy 110.0 201.12) (xy 110.0 206.2)) (stroke (width 0) (type default)) (uuid "70411d92-d27a-5aa6-8fbc-94e1ad0621bd"))
+(wire (pts (xy 117.62 56.34) (xy 117.62 51.26)) (stroke (width 0) (type default)) (uuid "248fdcbc-a612-51b3-b95a-29107593899f"))
+(wire (pts (xy 102.38 51.26) (xy 104.92 51.26)) (stroke (width 0) (type default)) (uuid "0b9ca009-5ae4-52dd-8b30-2c5031184c24"))
+(wire (pts (xy 104.92 51.26) (xy 107.46 51.26)) (stroke (width 0) (type default)) (uuid "13d0006e-4083-5ac5-aa2e-9ab528af5f2a"))
+(wire (pts (xy 107.46 51.26) (xy 110.0 51.26)) (stroke (width 0) (type default)) (uuid "eb7417c9-f0fd-51f6-a165-efca5488b7cb"))
+(wire (pts (xy 110.0 51.26) (xy 112.54 51.26)) (stroke (width 0) (type default)) (uuid "df658922-ceb6-5ff8-9d21-e0be9f915ba8"))
+(wire (pts (xy 112.54 51.26) (xy 115.08 51.26)) (stroke (width 0) (type default)) (uuid "53cd1070-0d18-511b-a866-8aa979e4a105"))
+(wire (pts (xy 115.08 51.26) (xy 117.62 51.26)) (stroke (width 0) (type default)) (uuid "effde666-fcaf-5b02-a268-d48a0c9f76a5"))
+(wire (pts (xy 117.62 51.26) (xy 120.16 51.26)) (stroke (width 0) (type default)) (uuid "a079961d-8535-51f0-b8de-dcb2597200d2"))
+(label "VCC" (at 102.38 51.26 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "f37c1cb2-c1e5-5969-9764-b28f9777b98e"))
+(wire (pts (xy 110.0 206.2) (xy 112.54 206.2)) (stroke (width 0) (type default)) (uuid "472aef69-c5bb-5d4e-9437-adc9d8593575"))
+(label "GND" (at 110.0 206.2 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "01fa8853-7c3d-512c-af5a-0140948fef7e"))
+(symbol (lib_id "MCU_ST_STM32F4:STM32F427VITx") (at 110 130 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "ef1de678-1d0c-518b-bb94-c7df1e28f070") (property "Reference" "U1" (at 140 45.34 0) (effects (font (size 1.27 1.27))))(property "Value" "STM32F427VITx" (at 140 50.34 0) (effects (font (size 1.27 1.27))))(property "CA.Model" "builtin:mcu_stm32f427vitx" (at 110 130 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "CA.Parameters" "{\"sample_period\": \"20u\"}" (at 110 130 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "CA.Resources" "{\"firmware\": {\"path\": \"firmware/f427-ethernet.elf\", \"format\": \"auto\", \"address\": 0}}" (at 110 130 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "4c037c0d-a357-5da9-a1f3-0b91b05b0d4f"))(pin "2" (uuid "1d821be8-58ba-5f0b-9191-fb9322eecf1c"))(pin "3" (uuid "dff855d1-707b-59d0-88d7-8489464cfe80"))(pin "4" (uuid "13ada6ba-243e-56ba-bc49-9a3970ecc9f1"))(pin "5" (uuid "5a3f89e9-e1bd-57e4-bdeb-ab37c67f3490"))(pin "6" (uuid "8dada1dc-614c-5559-baff-649a3301a239"))(pin "7" (uuid "f7ce4169-be88-5c2a-875a-6d2317861f93"))(pin "8" (uuid "4f64b2b6-85bf-55df-81dc-ae8ab3df756a"))(pin "9" (uuid "b45a6457-0e14-55ee-b62f-a000993ac6c3"))(pin "10" (uuid "10a84049-23ab-547e-8dc9-3ebdf9364ffd"))(pin "11" (uuid "b9e61ba9-73ec-50ba-bfc3-7fdebf424380"))(pin "12" (uuid "ec307f88-f4a3-51e7-b1cb-477f620dc5f0"))(pin "13" (uuid "a919b89a-9f3d-5d5e-a053-5991a27e8997"))(pin "14" (uuid "b4443e2f-1cab-544d-a64c-59758fd34300"))(pin "15" (uuid "88566a96-a4dd-55b4-9263-4e6e3a60a14a"))(pin "16" (uuid "0ca0f0e7-eab1-5aa5-87bf-82a69c72c44a"))(pin "17" (uuid "49de26d4-60be-5bb1-a46f-e75cc9861006"))(pin "18" (uuid "6d6dd72c-0063-533e-bc44-cdc1c93f851e"))(pin "19" (uuid "1d9a0c12-e56e-5933-99b2-18c6bf181f92"))(pin "20" (uuid "d0229ab3-5a6f-5c3d-8ca0-82ab4ad0c21f"))(pin "21" (uuid "0c7960fc-4228-5af7-8aa2-da48c45a6863"))(pin "22" (uuid "5bd7a0ee-c59c-56ff-9d21-370f177254ed"))(pin "23" (uuid "2f9bbe1a-5fb6-5edc-93d9-99b64255a8da"))(pin "24" (uuid "59c0ef72-1b24-53ba-a666-8ffaafb9df18"))(pin "25" (uuid "54c542b1-cd27-51bd-b9e8-e067997afa72"))(pin "26" (uuid "1020239f-f3bb-547c-b87b-b202a3d3b05e"))(pin "27" (uuid "52618be8-2266-5684-9a37-e0f38898d3c8"))(pin "28" (uuid "7691b9b8-69d4-5d3e-a267-3ee337dfa28b"))(pin "29" (uuid "3a181684-6455-5f9f-9970-9a2cea7ef95c"))(pin "30" (uuid "d4fc3b94-1f7d-56e8-a405-3815c9442502"))(pin "31" (uuid "0b8a39e4-ba31-56eb-83f9-e1eb3279200a"))(pin "32" (uuid "a8faf661-e6f6-5583-8a32-3efc60eac8dd"))(pin "33" (uuid "13c267f7-5578-57e3-b7eb-46e7eaaa29e3"))(pin "34" (uuid "8e3c2fca-4c6c-5464-8ec0-04342d6aadad"))(pin "35" (uuid "3e02541b-cf93-5c50-811f-6f12e526d2df"))(pin "36" (uuid "2fef66fa-505e-520e-9924-061215eeb5e8"))(pin "37" (uuid "5c354dd3-f3d5-5789-a47a-a87727c28c01"))(pin "38" (uuid "f1b7a387-0ebe-5b95-998c-5f94dc6d92b7"))(pin "39" (uuid "35669e1f-e6e9-57a4-9a84-be3849ab8401"))(pin "40" (uuid "73713c3c-8c1a-563f-829a-f068e9fc29e9"))(pin "41" (uuid "a40922b8-0daf-5a32-a696-ef68e2234fc5"))(pin "42" (uuid "bdbc8010-d5d6-5091-bdc3-3a6b0fbfc6c1"))(pin "43" (uuid "3c1cd192-afee-5862-b041-3712045b176a"))(pin "44" (uuid "3895b82c-355b-5924-ae74-3b74fa4e22c0"))(pin "45" (uuid "cac8d3ec-2f1d-5636-a4ee-2ce838d88b60"))(pin "46" (uuid "c8bbcae8-23de-5b00-a7f2-fe51d4594d17"))(pin "47" (uuid "1bffa428-cd02-5d91-b15c-7e530d27903e"))(pin "48" (uuid "f62d0fb5-c7ac-59a4-b392-5a2ffbd3db26"))(pin "49" (uuid "b4bcf6df-3b99-5c43-beb1-ad33c182fbbf"))(pin "50" (uuid "cf0682cd-2bf1-5983-8e8f-062abe73e9b1"))(pin "51" (uuid "102b33e5-2eab-5b9e-803d-44fc6905508d"))(pin "52" (uuid "2ee8c9c0-fedb-550e-9db9-17e73cfb3d9c"))(pin "53" (uuid "fe07584e-f9e5-5fcf-844b-374ee78a52bd"))(pin "54" (uuid "dfa88f49-906f-5b07-8a19-571a14c55706"))(pin "55" (uuid "1f839eba-7c84-5eac-800b-7df9a0775087"))(pin "56" (uuid "7dfc27f4-ea3c-543b-ab9b-c230e413e5d2"))(pin "57" (uuid "6f8f9881-686c-50a0-add9-ffa38e7056fd"))(pin "58" (uuid "aaab403e-3892-59b7-8368-ad7e39a69e6b"))(pin "59" (uuid "0de19093-efb3-5b27-9885-a12b3a03b24a"))(pin "60" (uuid "8d19478e-679f-517b-9933-8b0666124a3f"))(pin "61" (uuid "b8a569c6-164a-5933-843d-9e736c19e165"))(pin "62" (uuid "c317a0bc-836c-58aa-af6a-d4e8c323200c"))(pin "63" (uuid "09ad883c-0d46-5b69-bda3-6898144c64e0"))(pin "64" (uuid "5ed62c2b-0a97-545b-82d5-95e0e26269b5"))(pin "65" (uuid "61ad8fb1-3e7e-5edf-8c02-c44f7b14b078"))(pin "66" (uuid "291afaa8-bedb-5a08-8af5-0ec6eade930e"))(pin "67" (uuid "411dd869-f437-5208-b0a1-7eb840ef2eda"))(pin "68" (uuid "dfbd5f8c-fdc3-5c3e-98bf-de5277a0c834"))(pin "69" (uuid "0c5b1b74-3ea9-5ac9-a40f-09c60a1aa6b0"))(pin "70" (uuid "94843976-3eac-5cb4-b6fe-08502b9278bd"))(pin "71" (uuid "202ea0b4-69c0-53e6-bbe4-76b5c8b3c8ac"))(pin "72" (uuid "6441db2c-cd41-5ad1-8ace-43e3d345652f"))(pin "73" (uuid "6b46d914-a92f-5f6f-a74f-dc6004f488be"))(pin "74" (uuid "df35e146-fb60-5085-9f35-92738443361d"))(pin "75" (uuid "ac2b8a15-a0c6-59e2-8edd-1332ea0082f6"))(pin "76" (uuid "fb23c357-648c-5ca5-a93c-8321ed51bd44"))(pin "77" (uuid "40ba3719-8293-5bff-a0de-eeef81d66397"))(pin "78" (uuid "b07872aa-11cc-5137-a192-b7750692e6e0"))(pin "79" (uuid "4a146e89-8526-58d5-a996-b591b0b25221"))(pin "80" (uuid "5c6773f9-0fa6-5810-9beb-dd2581916f75"))(pin "81" (uuid "f71dde09-420a-550a-8f7b-cfb3564d7c6b"))(pin "82" (uuid "05a62435-468b-5985-8992-de083cb86db4"))(pin "83" (uuid "661602e9-02e8-525b-8ba1-44375cc27c0a"))(pin "84" (uuid "f28cd620-598f-5fb5-99ac-27a5d3aec014"))(pin "85" (uuid "571af09c-1ee8-58f9-969f-d8d658bfc389"))(pin "86" (uuid "b9e21663-134f-561d-97cd-6352abea4046"))(pin "87" (uuid "c37ae977-a3ce-589b-ae08-5aab56f2efc0"))(pin "88" (uuid "10382d08-6649-5ee0-8329-6c31141fea94"))(pin "89" (uuid "4d413b4d-32ac-5f62-b4ff-70497b1ce26e"))(pin "90" (uuid "f904c90a-c228-526b-9830-053b3cf5d541"))(pin "91" (uuid "d717562a-042c-58cc-8fa6-db8f1b59bc0f"))(pin "92" (uuid "8ffa3d5e-de31-5784-a504-f35c864ae53f"))(pin "93" (uuid "c5863e83-9b6b-542d-bd28-5cda13743f30"))(pin "94" (uuid "4a9c8bc9-592d-5bcd-8499-23aff453cbf0"))(pin "95" (uuid "3655077a-dff7-5062-860e-c1227447a15f"))(pin "96" (uuid "bd4f36b1-f04a-5a67-bfbd-504a4ea4703d"))(pin "97" (uuid "ab97553d-8a54-5c39-903a-816718bf08e3"))(pin "98" (uuid "9966ad09-0fa4-5b96-900b-e54b3bfa0657"))(pin "99" (uuid "7910fcd5-7059-5f0e-bd13-23e35189e86a"))(pin "100" (uuid "b794c148-1a52-5a16-9260-105553615aaa")) (instances (project "stm32f427_ethernet_http" (path "/b3681509-9664-575f-ada3-19332a8bc938" (reference "U1") (unit 1)))))
+(wire (pts (xy 242.54 99.52) (xy 242.54 94.44)) (stroke (width 0) (type default)) (uuid "2c924040-548c-5519-ae13-f5e47832050f"))
+(wire (pts (xy 219.68 124.92) (xy 214.6 124.92)) (stroke (width 0) (type default)) (uuid "548216bf-a643-5333-859b-1318b1990893"))
+(label "RMII_RXD1" (at 214.6 124.92 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "254200bd-1629-5d80-b263-29aa205bc5f8"))
+(wire (pts (xy 219.68 122.38) (xy 214.6 122.38)) (stroke (width 0) (type default)) (uuid "467f42b3-798a-59a9-bedf-b52eba994a78"))
+(label "RMII_RXD0" (at 214.6 122.38 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "48f6eb00-4f7c-547e-a4eb-3009d6cb500a"))
+(wire (pts (xy 234.92 99.52) (xy 234.92 94.44)) (stroke (width 0) (type default)) (uuid "96ab2d54-be82-5ebc-b934-ac9b085cf796"))
+(wire (pts (xy 219.68 127.46) (xy 214.6 127.46)) (stroke (width 0) (type default)) (uuid "a5f31d00-3a31-568e-b76e-1e9b625b33bd"))
+(label "GND" (at 214.6 127.46 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "77322ee2-362e-52f9-ab37-3c7363952512"))
+(wire (pts (xy 219.68 130.0) (xy 214.6 130.0)) (stroke (width 0) (type default)) (uuid "6831e1a1-bc50-59d0-aa55-e752b7348bee"))
+(label "RMII_CRS_DV" (at 214.6 130.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "adff603c-9fb1-5356-8cca-756b09646b7e"))
+(wire (pts (xy 219.68 132.54) (xy 214.6 132.54)) (stroke (width 0) (type default)) (uuid "1aadc4ef-058a-5fef-b8df-9f14f46b381f"))
+(label "RMII_MDIO" (at 214.6 132.54 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "1a7c628b-60e8-5279-9988-abb68570010e"))
+(wire (pts (xy 219.68 135.08) (xy 214.6 135.08)) (stroke (width 0) (type default)) (uuid "f8c65439-8e01-588f-910f-dba72459049c"))
+(label "RMII_MDC" (at 214.6 135.08 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "f9862acb-b05b-5ac7-9366-86739ed276b0"))
+(wire (pts (xy 219.68 142.7) (xy 214.6 142.7)) (stroke (width 0) (type default)) (uuid "b0f71432-9b95-5581-b1ec-8da2a3e131cd"))
+(label "RMII_REF_CLK" (at 214.6 142.7 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "6b8616e0-297a-5ed3-9373-471b5dc888eb"))
+(wire (pts (xy 219.68 140.16) (xy 214.6 140.16)) (stroke (width 0) (type default)) (uuid "7dfb8d05-8396-5976-a107-40933e6f86bb"))
+(label "VCC" (at 214.6 140.16 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "65f62e42-16e5-5106-b5eb-4786a4c6ccb5"))
+(wire (pts (xy 219.68 119.84) (xy 214.6 119.84)) (stroke (width 0) (type default)) (uuid "44bbd3c9-002b-53bd-8dd9-e00db2ac8249"))
+(label "RMII_TX_EN" (at 214.6 119.84 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "4e78b9c8-0829-5045-888f-5a9e9355cd61"))
+(wire (pts (xy 219.68 114.76) (xy 214.6 114.76)) (stroke (width 0) (type default)) (uuid "dd573923-0479-5712-9724-68cb7daf9401"))
+(label "RMII_TXD0" (at 214.6 114.76 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "ef430796-a077-599b-82c4-f3f8fe675b5a"))
+(wire (pts (xy 219.68 117.3) (xy 214.6 117.3)) (stroke (width 0) (type default)) (uuid "ddc10936-7892-51e4-b2af-e1bc943d3349"))
+(label "RMII_TXD1" (at 214.6 117.3 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "920b55a4-f02c-5d11-997b-cb2370cd97b1"))
+(wire (pts (xy 240.0 99.52) (xy 240.0 94.44)) (stroke (width 0) (type default)) (uuid "3accb03d-9afe-50dc-9a2a-5a4321a39d97"))
+(wire (pts (xy 240.0 157.94) (xy 240.0 163.02)) (stroke (width 0) (type default)) (uuid "6e599864-943d-5a1e-8425-09c57b609bdf"))
+(wire (pts (xy 234.92 94.44) (xy 240.0 94.44)) (stroke (width 0) (type default)) (uuid "1e3c062c-3505-5e9a-904a-bc8bbe80fcfb"))
+(wire (pts (xy 240.0 94.44) (xy 242.54 94.44)) (stroke (width 0) (type default)) (uuid "03673909-aa12-533d-8f39-41312a64dc09"))
+(label "VCC" (at 234.92 94.44 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "fd5345b4-47a0-53d2-b794-2885ddccc79f"))
+(label "GND" (at 240.0 163.02 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "cc08b60c-e0bf-5faf-a577-219ed47a28a9"))
+(symbol (lib_id "Interface_Ethernet:LAN8742A") (at 240 130 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "840b4cf8-4363-5b3c-a5c2-0c4adf6ac299") (property "Reference" "U2" (at 270 88.52 0) (effects (font (size 1.27 1.27))))(property "Value" "LAN8742A" (at 270 93.52 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "7bc1f7b3-a022-5dad-9861-a37b24cb58fd"))(pin "2" (uuid "ea1f15a7-d781-5f28-98dc-fbf1914eddc6"))(pin "3" (uuid "e478ffad-cad9-52b4-9aae-d63e1b55fb20"))(pin "4" (uuid "9c36037c-6d95-515a-b662-59f530e8e3da"))(pin "5" (uuid "abd681fa-2039-57b5-ae9d-b4f2f1badf9c"))(pin "6" (uuid "bb9568c9-a796-56d6-b920-ae938c50bd2d"))(pin "7" (uuid "6ad87258-b719-5cd3-bc7e-3488f561400a"))(pin "8" (uuid "7c5996a5-27b4-5f09-b74d-3680a770a0a0"))(pin "9" (uuid "db460a1d-7a25-50a9-a045-64b35675f982"))(pin "10" (uuid "25c6ce7c-3868-5312-ad6e-01f24eae6253"))(pin "11" (uuid "d43241a8-d65a-5c63-bdbf-ba000fe6dccf"))(pin "12" (uuid "7864df1b-1a5f-5653-9c38-8c20ccb9e9bf"))(pin "13" (uuid "b4a269d7-a984-5527-a7c6-d627382bdaaa"))(pin "14" (uuid "4c4f8091-960f-580e-b56f-a95eb26563f8"))(pin "15" (uuid "21b68ed3-a0dc-5e6c-8df2-c097658fe3bd"))(pin "16" (uuid "41691795-6c09-52ad-842d-5a250acd6ea1"))(pin "17" (uuid "1df4954c-90dc-570d-97d8-709c1979a66b"))(pin "18" (uuid "d38c3aa4-0288-59a8-a931-21adc6b31389"))(pin "19" (uuid "b0600557-af35-5cff-855c-2a2fe81bc2b5"))(pin "20" (uuid "7fcc3c03-e23a-5ac2-a332-0b3a62a9b90b"))(pin "21" (uuid "07fc563c-6af2-555b-a315-bc044e5a5770"))(pin "22" (uuid "18809b44-0900-5fee-890e-9d8b9228536a"))(pin "23" (uuid "605d572a-6a84-5ae7-a619-f85678df1b83"))(pin "24" (uuid "d417a294-5a7d-50f8-86eb-07ae920d188a"))(pin "25" (uuid "c30cd3dc-7276-57da-bd63-476e54f6572c")) (instances (project "stm32f427_ethernet_http" (path "/b3681509-9664-575f-ada3-19332a8bc938" (reference "U2") (unit 1)))))
+(text "STM32F427: HAL ETH + lwIP / servidor HTTP no firmware" (at 25 20 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c147dae2-16b9-5d56-8512-2dc062ceda03"))
+(text "Autorizar TCP localhost:8080 → 10.0.2.15:80. Abra http://127.0.0.1:8080/ após Play." (at 25 27 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "dcfddc46-8d0d-5f3f-b536-a846c5edbad5"))
 (embedded_fonts no))

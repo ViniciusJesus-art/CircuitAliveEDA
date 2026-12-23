@@ -95,6 +95,19 @@ public:
         parametersLayout->Add( new wxStaticText( parametersPage, wxID_ANY,
             _( "Parameters — blank uses the model default; $value follows the symbol Value" ) ),
             0, wxEXPAND | wxALL, 10 );
+        m_showAdvanced = new wxCheckBox( parametersPage, wxID_ANY, _( "Show advanced connection settings" ) );
+        parametersLayout->Add( m_showAdvanced, 0, wxLEFT | wxRIGHT | wxBOTTOM, 10 );
+        m_showAdvanced->Bind( wxEVT_CHECKBOX, [this]( wxCommandEvent& )
+        {
+            if( !m_model ) return;
+            for( std::size_t i = 0; i < m_model->parameters.size(); ++i )
+                if( m_model->parameters[i].advanced )
+                {
+                    if( m_showAdvanced->GetValue() ) m_parameters->ShowRow( i );
+                    else m_parameters->HideRow( i );
+                }
+            m_parameters->ForceRefresh();
+        } );
         m_parameterPages=new wxNotebook(parametersPage,wxID_ANY);
         auto* electrical=new wxPanel(m_parameterPages);auto* parameterLayout=new wxBoxSizer(wxVERTICAL);
         m_parameters = new wxGrid( electrical, wxID_ANY );
@@ -397,7 +410,7 @@ private:
                     wxArrayString choices;for(const auto& choice:parameter.choices)choices.Add(wxString::FromUTF8(choice));
                     m_parameters->SetCellEditor(row,1,new wxGridCellChoiceEditor(choices));
                 }
-                if(parameter.id=="arduino_ide")
+                if(parameter.id=="arduino_ide"||parameter.id=="host_connected")
                 {
                     // A checkbox cannot display the numeric fields' empty
                     // "inherit default" state. Show the effective value.
@@ -412,6 +425,14 @@ private:
                 }
             }
         }
+        bool hasAdvanced = false;
+        if( m_model ) for( std::size_t i = 0; i < m_model->parameters.size(); ++i )
+            if( m_model->parameters[i].advanced )
+            {
+                hasAdvanced = true;
+                if( !m_showAdvanced->GetValue() ) m_parameters->HideRow( i );
+            }
+        m_showAdvanced->Show( hasAdvanced );
         m_parameters->SetRowLabelSize( 30 ); m_parameters->AutoSizeColumns();
         m_parameters->SetColSize( 0, 350 );
         m_parameters->SetColSize( 1, 130 );
@@ -467,8 +488,8 @@ private:
         if(m_positive->GetSelection()>=0)selected.positive=m_model->pins.at(m_positive->GetSelection()).id;
         if(m_negative->GetSelection()>=0)selected.negative=m_model->pins.at(m_negative->GetSelection()).id;
         for( std::size_t i = 0; i < m_model->parameters.size(); ++i )
-            if(m_model->parameters[i].id=="arduino_ide")
-                m_component.modelParameters["arduino_ide"]=m_parameters->GetCellValue(i,1)=="1"?"1":"0";
+            if(m_model->parameters[i].id=="arduino_ide"||m_model->parameters[i].id=="host_connected")
+                m_component.modelParameters[m_model->parameters[i].id]=m_parameters->GetCellValue(i,1)=="1"?"1":"0";
             else if( auto value = m_parameters->GetCellValue( i, 1 ).ToStdString(wxConvUTF8); !value.empty() )
                 m_component.modelParameters[m_model->parameters[i].id] = value;
     }
@@ -485,6 +506,7 @@ private:
     PANEL_MODEL_PIN_MAPPING* m_pins;
     wxNotebook* m_pages;
     wxGrid* m_parameters;
+    wxCheckBox* m_showAdvanced;
     wxNotebook* m_parameterPages;
     PANEL_LED_APPEARANCE* m_appearance;
     wxCheckBox *m_voltage, *m_current, *m_power;

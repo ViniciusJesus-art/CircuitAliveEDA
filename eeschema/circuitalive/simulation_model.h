@@ -35,6 +35,7 @@ struct MODEL_PARAMETER
     double maximum;
     std::string type = "number";
     std::vector<std::string> choices = {};
+    bool advanced = false;
 };
 
 struct MODEL_ADJUSTMENT

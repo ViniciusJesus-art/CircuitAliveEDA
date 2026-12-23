@@ -208,6 +208,7 @@ SIMULATION_MODEL MODEL_REPOSITORY::LoadText( const std::string& text, const fs::
             MODEL_PARAMETER param{ p.at( "id" ), p.at( "label" ), p.value( "unit", "" ),
                 p.at( "default" ), p.value( "min", -std::numeric_limits<double>::max() ),
                 p.value( "max", std::numeric_limits<double>::max() ) };
+            param.advanced=p.value("advanced",false);
             param.type=p.value("type","number");param.choices=p.value("choices",std::vector<std::string>{});
             if((param.type!="number"&&param.type!="text"&&param.type!="choice")||param.choices.size()>64
                ||param.defaultValue.size()>1024||(param.type=="choice"&&(param.choices.empty()

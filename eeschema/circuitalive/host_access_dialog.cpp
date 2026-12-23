@@ -144,6 +144,8 @@ HOST_ACCESS_DIALOG::HOST_ACCESS_DIALOG( wxWindow* parent,
         {
             const auto context = nlohmann::json::parse( c.contextJson );
             const auto options = context.value( "options", nlohmann::json::object() );
+            const auto controller = context.value( "controller", "" );
+            if( !controller.empty() ) details += _( "Wired controller" ) + ": " + Literal( controller ) + "\n";
             for( const auto* key : { "vid", "pid", "ssid", "mode" } )
                 if( options.contains( key ) )
                     details += wxString::FromUTF8( key ) + ": "
@@ -151,7 +153,9 @@ HOST_ACCESS_DIALOG::HOST_ACCESS_DIALOG( wxWindow* parent,
         }
         details += c.reconnect ? _( "Automatic reconnection is allowed only to the same approved endpoint." )
                                : _( "Automatic reconnection is disabled." );
-        if(!c.autoOpen)details+="\n"+_("The AT module may open and close only this approved endpoint. It cannot select other destinations or ports.");
+        if(!c.autoOpen && nlohmann::json::parse(c.contextJson.empty()?"{}":c.contextJson)
+            .value("options",nlohmann::json::object()).value("protocol","")=="esp-at")
+            details+="\n"+_("The AT module may open and close only this approved endpoint. It cannot select other destinations or ports.");
         details += "\n\n";
     }
     layout->Add( table, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP( 12 ) );

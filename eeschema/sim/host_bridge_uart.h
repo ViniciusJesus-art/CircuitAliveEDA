@@ -51,6 +51,9 @@ private:
     struct USB
     {
         std::string id,firmware;
+        std::size_t vcc=0,gnd=0;
+        bool physical=false,powered=false;
+        double minimum=4,maximum=5.5;
         std::deque<std::vector<std::uint8_t>> responses;
     };
     std::vector<USB> m_usb;
@@ -60,8 +63,9 @@ private:
         std::string id,firmware;
         unsigned phyAddress=0;
         std::map<std::string,std::string> pins;
-        std::size_t vcc=0,gnd=0;
-        bool powered=false;
+        std::size_t vcc=0,gnd=0,reset=0,analog1=0,analog2=0,strap=0;
+        bool powered=false,physical=false;
+        double minimum=2,maximum=3.6;
         std::deque<std::vector<std::uint8_t>> outgoing;
     };
     std::vector<NETWORK> m_network;
@@ -75,6 +79,7 @@ private:
     std::vector<ARDUINO> m_arduinos;
     double m_programmingPoll=0;
     double m_networkPoll=0;
+    std::map<std::string,std::string> m_inactive;
     HOST_BRIDGE m_bridge;
     std::vector<UART> m_uarts;
     bool m_enabled=false,m_activated=false;
