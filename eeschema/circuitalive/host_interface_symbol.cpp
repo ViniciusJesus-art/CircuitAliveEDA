@@ -27,7 +27,7 @@ std::size_t NextHostInterfaceSequence(SCHEMATIC& schematic,const std::string& id
     std::size_t sequence=1;
     for(auto& sheet:schematic.Hierarchy())for(const auto* item:sheet.LastScreen()->Items().OfType(SCH_SYMBOL_T)){
         const auto ref=static_cast<const SCH_SYMBOL*>(item)->GetRef(&sheet).ToStdString();
-        if(ref.starts_with(prefix)){try{sequence=std::max(sequence,std::stoul(ref.substr(prefix.size()))+1);}catch(const std::exception&){}}
+        if(ref.starts_with(prefix)){try{sequence=std::max(sequence,static_cast<std::size_t>(std::stoul(ref.substr(prefix.size())))+1);}catch(const std::exception&){}}
     }
     return sequence;
 }

@@ -25,6 +25,7 @@ foreach ($entry in $commands) {
             $source -eq 'eeschema/sim/platform_runtime.cpp' -or
             $source -eq 'pcbnew/pcb_painter.cpp' -or
             $source -eq 'eeschema/widgets/panel_symbol_chooser.cpp' -or
+            $source -eq 'eeschema/widgets/used_symbols.cpp' -or
             $source -eq 'kicad/pcm/dialogs/dialog_manage_repositories.cpp'
         if (!$seen[$source] -and (Test-Path -LiteralPath $entry.file)) {
             $seen[$source] = [bool](Select-String -LiteralPath $entry.file -SimpleMatch -Quiet -Pattern 'circuitalive/branding.h')

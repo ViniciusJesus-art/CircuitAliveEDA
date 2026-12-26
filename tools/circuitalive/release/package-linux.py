@@ -139,6 +139,11 @@ cat > "$HOME/.local/share/applications/circuitaliveeda.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=CircuitAliveEDA
+GenericName=Electronics Design and Interactive Simulation
+GenericName[pt_BR]=Projeto Eletrônico e Simulação Interativa
+Comment=Electronic schematics, interactive simulation and PCB design
+Comment[pt_BR]=Esquemáticos eletrônicos, simulação interativa e projeto de PCB
+Keywords=EDA;PCB;Schematic;Simulation;CircuitAliveEDA;
 Exec="$destination/CircuitAliveEDA" %F
 Icon=$destination/share/icons/hicolor/128x128/apps/circuitaliveeda.png
 Categories=Development;Electronics;
@@ -197,6 +202,11 @@ cat > %{{buildroot}}/usr/share/applications/circuitaliveeda.desktop <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=CircuitAliveEDA
+GenericName=Electronics Design and Interactive Simulation
+GenericName[pt_BR]=Projeto Eletrônico e Simulação Interativa
+Comment=Electronic schematics, interactive simulation and PCB design
+Comment[pt_BR]=Esquemáticos eletrônicos, simulação interativa e projeto de PCB
+Keywords=EDA;PCB;Schematic;Simulation;CircuitAliveEDA;
 Exec=/opt/circuitaliveeda/CircuitAliveEDA %F
 Icon=circuitaliveeda
 Categories=Development;Electronics;

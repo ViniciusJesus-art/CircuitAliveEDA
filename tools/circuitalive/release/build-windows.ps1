@@ -31,6 +31,17 @@ function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Program failed ($LASTEXITCODE): $Arguments" }
 }
 
+function Show-CompilerCacheStats {
+    if (!(Get-Command sccache -CommandType Application -ErrorAction SilentlyContinue)) { return }
+    # Optional telemetry must not change the compiler/test exit status.
+    $previousExitCode = $LASTEXITCODE
+    $PSNativeCommandUseErrorActionPreference = $false
+    try {
+        & sccache --show-stats
+        if ($LASTEXITCODE -ne 0) { Write-Warning 'Compiler cache statistics unavailable.' }
+    } finally { $global:LASTEXITCODE = $previousExitCode }
+}
+
 function Import-Msvc {
     $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
     $vs = & $vswhere -latest -products '*' -version '[17.0,18.0)' `
@@ -89,6 +100,8 @@ function Validate-Project {
     $targets = @('qa_interactive_sim', 'qa_circuitalive_json_link',
         'common/CMakeFiles/pcbcommon.dir/__/pcbnew/pcb_painter.cpp.obj',
         'eeschema/CMakeFiles/eeschema_kiface_objects.dir/widgets/panel_symbol_chooser.cpp.obj',
+        'eeschema/CMakeFiles/eeschema_kiface_objects.dir/widgets/used_symbols.cpp.obj',
+        'eeschema/CMakeFiles/eeschema_kiface_objects.dir/circuitalive/host_interface_symbol.cpp.obj',
         'eeschema/CMakeFiles/eeschema_kiface_objects.dir/circuitalive/probe_placement.cpp.obj',
         'eeschema/CMakeFiles/eeschema_kiface_objects.dir/circuitalive/live_control_popup.cpp.obj',
         'eeschema/CMakeFiles/eeschema_kiface_objects.dir/circuitalive/panel_led_appearance.cpp.obj',
@@ -96,10 +109,12 @@ function Validate-Project {
         'eeschema/CMakeFiles/eeschema_kiface_objects.dir/circuitalive/instrument_panel.cpp.obj',
         'eeschema/CMakeFiles/eeschema_kiface_objects.dir/circuitalive/simulation_overlay.cpp.obj')
     Invoke-Checked -Program cmake -Arguments (@('--build', $build, '--parallel', "$Jobs", '--target') + $targets + @('--', '-k', '0'))
+    Show-CompilerCacheStats
     Invoke-Checked -Program $python -Arguments @("$PSScriptRoot/prepare-runtime.py", "$build/eeschema/sim", "$prefix/lib/ngspice")
     $env:SPICE_SCRIPTS = "$build/eeschema/sim/ngspice/scripts"
     $env:PATH = "$prefix/bin;$prefix/tools/python3;$build/common;$build/api;$build/common/gal;$env:PATH"
     Invoke-Checked -Program ctest -Arguments @('--test-dir', $build, '-R', '^qa_(interactive_sim|circuitalive_json_link)$', '--output-on-failure')
+    Show-CompilerCacheStats
 }
 
 Import-Msvc

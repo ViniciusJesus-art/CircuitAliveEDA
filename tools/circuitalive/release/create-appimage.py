@@ -23,8 +23,20 @@ def create_appimage(appdir, output, version, tool, runtime):
                      'exec "$appdir/CircuitAliveEDA" "$@"\n')
     entry.chmod(0o755)
     (appdir / 'circuitaliveeda.desktop').write_text(
-        '[Desktop Entry]\nType=Application\nName=CircuitAliveEDA\nExec=AppRun %F\n'
-        'Icon=circuitaliveeda\nCategories=Development;Electronics;\nTerminal=false\n')
+        '[Desktop Entry]\n'
+        'Type=Application\n'
+        'Name=CircuitAliveEDA\n'
+        'GenericName=Electronics Design and Interactive Simulation\n'
+        'GenericName[pt_BR]=Projeto Eletrônico e Simulação Interativa\n'
+        'Comment=Electronic schematics, interactive simulation and PCB design\n'
+        'Comment[pt_BR]=Esquemáticos eletrônicos, simulação interativa e projeto de PCB\n'
+        'Exec=AppRun %F\n'
+        'Icon=circuitaliveeda\n'
+        'Categories=Development;Electronics;\n'
+        'Keywords=EDA;PCB;Schematic;Simulation;CircuitAliveEDA;\n'
+        'Terminal=false\n',
+        encoding='utf-8'
+    )
     shutil.copy2(appdir / 'share/icons/hicolor/128x128/apps/circuitaliveeda.png',
                  appdir / 'circuitaliveeda.png')
     output.parent.mkdir(parents=True, exist_ok=True)

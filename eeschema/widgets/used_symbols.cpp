@@ -459,7 +459,7 @@ private:
             for( SCH_ITEM* item : m_frame->GetScreen()->Items().OfType( SCH_SYMBOL_T ) )
             {
                 auto* symbol = static_cast<SCH_SYMBOL*>( item );
-                if( wxString( symbol->GetLibId().Format() ) == choice )
+                if( symbol->GetLibId().Format().wx_str() == choice )
                     matches.push_back( symbol );
             }
 

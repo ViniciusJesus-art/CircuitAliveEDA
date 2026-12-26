@@ -144,9 +144,22 @@ def package(stage, libraries, ngspice, version, commit, output):
     (stage / 'usr/bin/circuitalive-eda').symlink_to('/opt/circuitaliveeda/CircuitAliveEDA')
     desktop = stage / 'usr/share/applications/circuitaliveeda.desktop'
     desktop.parent.mkdir(parents=True, exist_ok=True)
-    desktop.write_text('[Desktop Entry]\nType=Application\nName=CircuitAliveEDA\n'
-                       'Exec=/usr/bin/circuitalive-eda %F\nIcon=circuitaliveeda\n'
-                       'Categories=Development;Electronics;\nTerminal=false\n')
+    
+    desktop.write_text(
+        '[Desktop Entry]\n'
+        'Type=Application\n'
+        'Name=CircuitAliveEDA\n'
+        'GenericName=Electronics Design and Interactive Simulation\n'
+        'GenericName[pt_BR]=Projeto Eletrônico e Simulação Interativa\n'
+        'Comment=Electronic schematics, interactive simulation and PCB design\n'
+        'Comment[pt_BR]=Esquemáticos eletrônicos, simulação interativa e projeto de PCB\n'
+        'Exec=/usr/bin/circuitalive-eda %F\n'
+        'Icon=circuitaliveeda\n'
+        'Categories=Development;Electronics;\n'
+        'Keywords=EDA;PCB;Schematic;Simulation;CircuitAliveEDA;\n'
+        'Terminal=false\n',
+        encoding='utf-8'
+    )
     icon = stage / 'usr/share/icons/hicolor/128x128/apps/circuitaliveeda.png'
     icon.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(app / 'share/icons/hicolor/128x128/apps/circuitaliveeda.png', icon)

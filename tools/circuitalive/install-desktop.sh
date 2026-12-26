@@ -17,9 +17,9 @@ if not icon.is_file():
 destination.write_text(f'''[Desktop Entry]
 Version=1.0
 Type=Application
-Name=CircuitAliveEDA
-GenericName=Electronics Design and Interactive Simulation
-Comment=Electronic schematics, interactive simulation and PCB design
+Name=CircuitAliveEDA-DEV-Install
+GenericName=Instalação do VS CODE de desenvolvimento
+Comment=Instalação do VS CODE de desenvolvimento
 Exec="{quoted}" %f
 TryExec={launcher}
 Icon={icon}
