@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 from release_version import parse_version
+from release_metadata import PACKAGE_NAMES, record_package, assert_source_commit
 from programmable_assets import validate_programmable_assets
 from release_inputs import copy_project_licenses, project_license_path
 from component_libraries import LIBRARIES, validate_component_libraries, validate_installed_assets, verify_first_start, install_custom_component_libraries
@@ -147,7 +148,7 @@ PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
 LicenseFile="{inno_quote(project_license_path(root, 'LICENSE.GPLv3'))}"
 OutputDir="{inno_quote(dist)}"
-OutputBaseFilename=CircuitAliveEDA-{version}
+OutputBaseFilename={Path(PACKAGE_NAMES['exe']).stem}
 Compression=lzma2/max
 SolidCompression=yes
 CompressionThreads=2
@@ -214,6 +215,7 @@ def verify_installer(installer, root=ROOT, version=None):
 
 def package_runtime(stage, version, compiler, root=ROOT):
     checkpoint = validate_runtime(stage, version)
+    assert_source_commit(checkpoint['commit'], root)
     dist = root / 'dist'
     dist.mkdir(exist_ok=True)
     libraries = root / '.circuitalive/libraries'
@@ -227,12 +229,12 @@ def package_runtime(stage, version, compiler, root=ROOT):
         report['libraries'][folder] = {'files': len(sizes), 'bytes': sum(sizes)}
     (dist / 'windows-package-report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(report, indent=2), flush=True)
-    installer = dist / f'CircuitAliveEDA-{version}.exe'
+    installer = dist / PACKAGE_NAMES['exe']
     installer.with_suffix('.exe.sha256').unlink(missing_ok=True)
     subprocess.run([compiler, '-Qp', str(script)], check=True)
     verify_installer(installer, root, version)
     # A checksum denotes a verified installer; failed smoke tests cannot be published.
-    installer.with_suffix('.exe.sha256').write_text(f'{digest(installer)}  {installer.name}\n', encoding='utf-8')
+    record_package(installer, version, checkpoint['commit'], 'exe', root)
 
 
 def main():

@@ -1,315 +1,196 @@
-"""Offline tests for sending packages independently from each build machine."""
+"""Offline publication tests: partial uploads, provenance and overwrite safety."""
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import unittest
-import zipfile
 from unittest.mock import patch
-
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / 'tools/circuitalive/release'))
-SPEC = importlib.util.spec_from_file_location('incremental_release', ROOT / 'tools/circuitalive/release/release.py')
-release = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(release)
+from release_test_support import artifact, VERSION, COMMIT, PACKAGE_NAMES
+import release
 
 
 class IncrementalReleaseTests(unittest.TestCase):
-    version = '10.0.7-alpha.4.2'
-    commit = 'a' * 40
-
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.directory = Path(self.temp.name)
-        self.exe = self.directory / f'CircuitAliveEDA-{self.version}-windows-x86_64-setup.exe'
-        self.exe.write_bytes(b'MZ fixture')
-        self.exe.with_suffix('.exe.sha256').write_text(
-            hashlib.sha256(self.exe.read_bytes()).hexdigest() + '  ' + self.exe.name + '\n')
-        self.identity = {'version': self.version, 'commit': self.commit}
-        self.existing = {'tag_name': 'v' + self.version, 'draft': False,
-                         'body': release.MARKER + json.dumps(self.identity) + ' -->'}
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.directory = Path(self.temporary.name)
+        for kind in PACKAGE_NAMES:
+            artifact(self.directory, kind)
+        self.existing = None
+        self.tag_sha = None
+        self.policy = {'enabled': False}
+        self.repo = {'permissions': {'push': True}}
+        self.state = {'commit': COMMIT, 'dirty': False}
+        for name, value in [('source_identity', lambda root: self.state),
+                            ('api', self.api), ('remote_release', lambda repo, tag: self.existing)]:
+            mock = patch.object(release, name, side_effect=value)
+            mock.start()
+            self.addCleanup(mock.stop)
+        self.command_mock = patch.object(release, 'run')
+        self.run = self.command_mock.start()
+        self.addCleanup(self.command_mock.stop)
 
-    def upload(self):
-        release.upload(self.directory, self.version, self.commit, 'owner/repo', 'exe')
+    def api(self, repo, path):
+        if not path: return self.repo
+        if path == 'immutable-releases': return self.policy
+        if path == 'commits/' + COMMIT: return {'sha': COMMIT}
+        if path.startswith('git/matching-refs/tags/'):
+            return ([{'ref': 'refs/tags/v' + VERSION, 'object': {'type': 'commit', 'sha': self.tag_sha}}]
+                    if self.tag_sha else [])
+        raise AssertionError(path)
 
-    def test_missing_github_cli_explains_installation_and_login(self):
-        for system, install in [('Linux', 'sudo dnf install gh'),
-                                ('Windows', 'winget install --id GitHub.cli --exact')]:
-            with self.subTest(system=system), \
-                 patch.object(release.platform, 'system', return_value=system), \
-                 patch.object(release.subprocess, 'run', side_effect=FileNotFoundError('gh')):
-                with self.assertRaises(ValueError) as error:
-                    release.run('gh', 'auth', 'status')
-                self.assertIn(install, str(error.exception))
-                self.assertIn('gh auth login', str(error.exception))
+    def existing_release(self, assets=None, **changes):
+        self.tag_sha = COMMIT
+        self.existing = dict(tag_name='v' + VERSION, draft=False,
+                             body='Custom description\n' + release.MARKER + json.dumps({'version': VERSION, 'commit': COMMIT}) + ' -->',
+                             name='Custom title', prerelease=True, immutable=False, assets=assets or [])
+        self.existing.update(changes)
 
-    def test_first_machine_creates_draft_uploads_and_publishes(self):
-        with patch.object(release, 'remote_release', return_value=None), \
-             patch.object(release, 'api', return_value={'default_branch': 'main'}), patch.object(release, 'run') as run:
-            self.upload()
-        commands = [call.args for call in run.call_args_list]
-        self.assertEqual([cmd[2] for cmd in commands], ['create', 'upload', 'edit'])
-        self.assertIn('--draft', commands[0])
-        self.assertIn('--target', commands[0])
+    def upload(self, formats='exe', **kwargs):
+        return release.upload(self.directory, VERSION, COMMIT, 'owner/repo', formats, **kwargs)
+
+    def commands(self):
+        return [call.args for call in self.run.call_args_list]
+
+    def test_first_machine_creates_exact_tag_then_draft_uploads_and_publishes(self):
+        result = self.upload('rpm,appimage')
+        commands = self.commands()
+        self.assertEqual(commands[0][:4], ('gh', 'api', '--method', 'POST'))
+        payload = json.loads(self.run.call_args_list[0].kwargs['input'])
+        self.assertEqual(payload, {'ref': 'refs/tags/v' + VERSION, 'sha': COMMIT})
+        create = next(c for c in commands if c[:3] == ('gh', 'release', 'create'))
+        self.assertIn('--verify-tag', create)
+        self.assertIn('--prerelease', create)
+        self.assertIn('--draft', create)
+        self.assertNotIn('--clobber', sum((list(c) for c in commands), []))
+        self.assertEqual(result['pending'], ['deb', 'exe'])
+        self.assertEqual(commands[-1][:3], ('gh', 'release', 'edit'))
         self.assertIn('--draft=false', commands[-1])
-        upload = commands[1]
-        self.assertTrue(any(str(item).endswith('-auxiliares.zip') for item in upload))
-        self.assertFalse(any(str(item).endswith('.sha256') for item in upload))
-        self.assertFalse(any(str(item).endswith(('SHA256SUMS.txt', '.rpm')) for item in upload))
 
-    def test_second_machine_only_adds_its_packages(self):
-        with patch.object(release, 'remote_release', return_value=self.existing), \
-             patch.object(release, 'api', return_value={'object': {'type': 'commit', 'sha': self.commit}}), \
-             patch.object(release, 'run') as run:
+    def test_windows_can_follow_linux_and_linux_can_follow_windows(self):
+        for previous, selection in [('rpm', 'exe'), ('exe', 'rpm,appimage')]:
+            with self.subTest(previous=previous):
+                previous_name = PACKAGE_NAMES[previous]
+                self.existing_release([{'name': previous_name, 'digest': 'sha256:unrelated'}])
+                before = dict(self.existing)
+                self.run.reset_mock()
+                self.upload(selection)
+                commands = self.commands()
+                self.assertTrue(all(c[:3] == ('gh', 'release', 'upload') for c in commands))
+                self.assertFalse(any(c[-1].endswith(previous_name) for c in commands))
+                self.assertEqual(self.existing, before)
+
+    def test_repeated_identical_upload_is_a_noop(self):
+        self.existing_release()
+        self.upload()
+        uploaded = [Path(c[-1]) for c in self.commands()]
+        self.existing['assets'] = [{'name': p.name, 'digest': 'sha256:' + hashlib.sha256(p.read_bytes()).hexdigest()}
+                                   for p in uploaded]
+        self.run.reset_mock()
+        result = self.upload()
+        self.run.assert_not_called()
+        self.assertEqual(result['uploaded'], [])
+        self.assertEqual(set(result['unchanged']), {p.name for p in uploaded})
+
+    def test_conflicting_asset_requires_replace_before_any_remote_mutation(self):
+        self.existing_release([{'name': PACKAGE_NAMES['exe'], 'digest': 'sha256:' + '0' * 64}])
+        with self.assertRaisesRegex(ValueError, '--replace'):
             self.upload()
-        self.assertEqual(run.call_count, 1)
-        self.assertEqual(run.call_args.args[:3], ('gh', 'release', 'upload'))
-        self.assertNotIn('--notes-file', run.call_args.args)
+        self.run.assert_not_called()
+        self.upload(replace=True)
+        commands = self.commands()
+        self.assertIn('--clobber', commands[0])
+        self.assertNotIn('--clobber', commands[1])  # New auxiliary archive.
 
-    def test_other_commit_and_legacy_or_missing_body_do_not_block_same_release(self):
-        for body in (release.MARKER + json.dumps(dict(self.identity, commit='b' * 40)) + ' -->',
-                     release.MARKER + json.dumps({'version': 'old'}) + ' -->', '', 'User release notes'):
-            with self.subTest(body=body), \
-                 patch.object(release, 'remote_release', return_value=dict(self.existing, body=body)), \
-                 patch.object(release, 'api') as api, \
-                 patch.object(release, 'run') as run:
-                self.upload()
-                self.assertEqual(run.call_args.args[:3], ('gh', 'release', 'upload'))
-                api.assert_not_called()  # No commit/tag resolution is required.
+    def test_tag_on_another_commit_is_never_moved_even_with_replace(self):
+        self.existing_release()
+        self.tag_sha = 'b' * 40
+        with self.assertRaisesRegex(ValueError, 'another commit'):
+            self.upload(replace=True)
+        self.run.assert_not_called()
 
-    def test_wrong_release_tag_and_immutable_release_are_rejected(self):
-        for changes in ({'tag_name': 'v10.0.7-1'}, {'immutable': True}):
-            with self.subTest(changes=changes), \
-                 patch.object(release, 'remote_release', return_value=dict(self.existing, **changes)), \
-                 patch.object(release, 'run') as run:
-                with self.assertRaises(ValueError):
-                    self.upload()
-                run.assert_not_called()
+    def test_existing_tag_is_reused_without_moving_it(self):
+        self.tag_sha = COMMIT
+        self.upload()
+        self.assertFalse(any(c[:2] == ('gh', 'api') for c in self.commands()))
 
-    def test_failed_upload_leaves_new_release_as_draft(self):
-        def fail_upload(*args, **kwargs):
-            if args[2] == 'upload':
+    def test_immutable_policy_missing_permission_and_unknown_policy_fail_closed(self):
+        for policy, repo in [({'enabled': True}, self.repo), ({}, self.repo),
+                             ({'enabled': False}, {'permissions': {'push': False}})]:
+            with self.subTest(policy=policy, repo=repo):
+                self.policy, self.repo = policy, repo
+                with self.assertRaises(ValueError): self.upload()
+                self.run.assert_not_called()
+
+    def test_immutable_existing_release_is_rejected(self):
+        self.existing_release(immutable=True)
+        with self.assertRaisesRegex(ValueError, 'immutable'): self.upload()
+        self.run.assert_not_called()
+
+    def test_dirty_checkout_and_wrong_package_commit_are_rejected(self):
+        self.state = {'commit': COMMIT, 'dirty': True}
+        with self.assertRaisesRegex(ValueError, 'local changes'): self.upload()
+        self.run.assert_not_called()
+        self.state = {'commit': COMMIT, 'dirty': False}
+        artifact(self.directory, 'exe', commit='b' * 40)
+        with self.assertRaisesRegex(ValueError, 'provenance'): self.upload()
+        self.run.assert_not_called()
+
+    def test_missing_provenance_does_not_become_trusted_by_cli_arguments(self):
+        (self.directory / (PACKAGE_NAMES['exe'] + '.metadata.json')).unlink()
+        with self.assertRaisesRegex(ValueError, 'provenance'): self.upload()
+        self.run.assert_not_called()
+
+    def test_api_failure_never_creates_a_release(self):
+        with patch.object(release, 'api', side_effect=subprocess.CalledProcessError(1, 'gh')):
+            with self.assertRaises(subprocess.CalledProcessError): self.upload()
+        self.run.assert_not_called()
+
+    def test_partial_upload_is_resumed_without_recompiling_or_replacing(self):
+        attempts = []
+        def fail_auxiliary(*args, **kwargs):
+            attempts.append(args)
+            if args[:3] == ('gh', 'release', 'upload') and args[-1].endswith('.zip'):
                 raise subprocess.CalledProcessError(1, args)
-        with patch.object(release, 'remote_release', return_value=None), \
-             patch.object(release, 'api', return_value={'default_branch': 'main'}), \
-             patch.object(release, 'run', side_effect=fail_upload) as run:
-            with self.assertRaises(subprocess.CalledProcessError):
-                self.upload()
-        self.assertFalse(any(call.args[2] == 'edit' for call in run.call_args_list))
+        self.run.side_effect = fail_auxiliary
+        with self.assertRaises(subprocess.CalledProcessError): self.upload()
+        self.assertFalse(any(c[:3] == ('gh', 'release', 'edit') for c in attempts))
+        exe = self.directory / PACKAGE_NAMES['exe']
+        self.existing_release([{'name': exe.name, 'digest': 'sha256:' + release.digest(exe)}], draft=True)
+        self.run.side_effect = None
+        self.run.reset_mock()
+        result = self.upload()
+        self.assertEqual(result['uploaded'], ['CircuitAliveEDA-exe-auxiliares.zip'])
+        self.assertEqual(self.commands()[-1][:3], ('gh', 'release', 'edit'))
 
-    def test_network_failure_does_not_create_release(self):
-        with patch.object(release, 'remote_release', side_effect=subprocess.CalledProcessError(1, 'gh')), \
-             patch.object(release, 'run') as run:
-            with self.assertRaises(subprocess.CalledProcessError):
-                self.upload()
-            run.assert_not_called()
+    def test_release_marker_cannot_disagree_with_tag_identity(self):
+        self.existing_release(body=release.MARKER + json.dumps({'version': VERSION, 'commit': 'b' * 40}) + ' -->')
+        with self.assertRaisesRegex(ValueError, 'another version or commit'): self.upload()
+        self.run.assert_not_called()
 
-    def test_corrupt_package_never_contacts_github(self):
-        self.exe.write_bytes(b'MZ corrupted')
-        with patch.object(release, 'remote_release') as remote:
-            with self.assertRaisesRegex(ValueError, 'Checksum mismatch'):
-                self.upload()
-            remote.assert_not_called()
+    def test_annotated_tag_is_resolved_to_its_commit(self):
+        def annotated(repo, path):
+            if path.startswith('git/matching-refs'):
+                return [{'ref': 'refs/tags/v' + VERSION, 'object': {'type': 'tag', 'sha': 'c' * 40}}]
+            return {'object': {'type': 'commit', 'sha': COMMIT}}
+        with patch.object(release, 'api', side_effect=annotated):
+            self.assertEqual(release.tag_commit('owner/repo', 'v' + VERSION), COMMIT)
 
-    def test_retry_requires_matching_build_receipt_and_package_hash(self):
-        release.receipt(self.directory, self.version, self.commit, 'exe', save=True)
-        release.receipt(self.directory, self.version, self.commit, 'exe')
-        self.assertEqual(release.receipt(self.directory, self.version, 'b' * 40, 'exe'), self.commit)
-        self.exe.write_bytes(b'MZ changed')
-        with self.assertRaisesRegex(ValueError, 'do not match'):
-            release.receipt(self.directory, self.version, self.commit, 'exe')
-
-    def test_windows_build_runs_all_packaging_phases(self):
-        with patch.object(release.platform, 'system', return_value='Windows'), \
-             patch.object(release, 'run') as run:
-            release.build(self.version, self.commit, 2)
-        self.assertEqual([call.args[call.args.index('-Phase') + 1] for call in run.call_args_list],
-                         ['prepare', 'build', 'libraries', 'package'])
-        self.assertTrue(all(self.version in call.args for call in run.call_args_list))
-
-    def test_fedora_build_passes_same_commit_version_and_formats(self):
-        with patch.object(release.platform, 'system', return_value='Linux'), \
-             patch.object(release, 'run') as run:
-            release.build(self.version, self.commit, 2, 'podman')
-        self.assertEqual(run.call_args.args[0], 'podman')
-        self.assertIn('fedora:44', run.call_args.args)
-        env = run.call_args.kwargs['env']
-        self.assertEqual((env['RELEASE_VERSION'], env['RELEASE_COMMIT'], env['RELEASE_FORMATS']),
-                         (self.version, self.commit, 'rpm,appimage'))
-
-    def test_draft_from_failed_upload_can_be_resumed(self):
-        with patch.object(release, 'remote_release', return_value=dict(self.existing, draft=True)), \
-             patch.object(release, 'api', return_value={'default_branch': 'main'}), \
-             patch.object(release, 'run') as run:
+    def test_legacy_release_without_provenance_is_not_silently_trusted(self):
+        self.existing_release([{'name': PACKAGE_NAMES['rpm'], 'digest': 'sha256:' + 'b' * 64}], body='Old release')
+        with self.assertRaisesRegex(ValueError, 'lack verifiable provenance'):
             self.upload()
-        self.assertEqual([call.args[2] for call in run.call_args_list], ['upload', 'edit'])
+        self.run.assert_not_called()
 
-    def test_creation_uses_default_branch_without_requiring_local_commit_on_github(self):
-        with patch.object(release, 'remote_release', return_value=None), \
-             patch.object(release, 'api', return_value={'default_branch': 'main'}) as api, \
-             patch.object(release, 'run') as run:
-            self.upload()
-        create = run.call_args_list[0].args
-        self.assertEqual(create[create.index('--target') + 1], 'main')
-        api.assert_called_once_with('owner/repo', '')
-
-    def test_cli_accepts_uncommitted_files_and_does_not_require_a_clean_checkout(self):
-        def git_output(*args):
-            if args == ('git', 'status', '--porcelain', '--untracked-files=normal'):
-                return ' M source.cpp\n?? new-model.casim'
-            self.assertEqual(args, ('git', 'rev-parse', 'HEAD'))
-            return self.commit
-        with patch.object(sys, 'argv', ['release.py', self.version]), \
-             patch.object(release, 'ROOT', self.directory), \
-             patch.object(release.platform, 'system', return_value='Linux'), \
-             patch.object(release.platform, 'machine', return_value='x86_64'), \
-             patch.object(release, 'output', side_effect=git_output), \
-             patch.object(release, 'run'), \
-             patch.object(release, 'remote_release', return_value=None), \
-             patch.object(release, 'build') as build, \
-             patch.object(release, 'receipt', return_value=self.commit), \
-             patch.object(release, 'upload') as upload:
-            release.main()
-        build.assert_called_once_with(self.version, self.commit, 2, None)
-        upload.assert_called_once_with(self.directory / 'dist', self.version, self.commit,
-                                       'ViniciusJesus-art/CircuitAliveEDA', 'rpm,appimage')
-
-    def test_cli_build_upload_and_retry_use_current_platform_and_revision(self):
-        for system, formats in [('Linux', 'rpm,appimage'), ('Windows', 'exe')]:
-            for retry in (False, True):
-                with self.subTest(system=system, retry=retry), \
-                     patch.object(sys, 'argv', ['release.py', self.version] + (['--upload-only'] if retry else [])), \
-                     patch.object(release, 'ROOT', self.directory), \
-                     patch.object(release.platform, 'system', return_value=system), \
-                     patch.object(release.platform, 'machine', return_value='AMD64'), \
-                     patch.object(release, 'output', side_effect=[self.commit, self.commit]), \
-                     patch.object(release, 'run'), patch.object(release, 'api'), \
-                     patch.object(release, 'remote_release', return_value=None), \
-                     patch.object(release, 'build') as build, \
-                     patch.object(release, 'receipt', return_value=self.commit) as receipt, \
-                     patch.object(release, 'upload') as upload:
-                    release.main()
-                self.assertEqual(build.call_count, 0 if retry else 1)
-                receipt.assert_called_once_with(self.directory / 'dist', self.version, self.commit,
-                                                formats, save=not retry)
-                upload.assert_called_once_with(self.directory / 'dist', self.version, self.commit,
-                                               'ViniciusJesus-art/CircuitAliveEDA', formats)
-
-    def test_source_changed_during_build_is_not_uploaded(self):
-        with patch.object(sys, 'argv', ['release.py', self.version]), \
-             patch.object(release, 'ROOT', self.directory), \
-             patch.object(release.platform, 'system', return_value='Linux'), \
-             patch.object(release.platform, 'machine', return_value='x86_64'), \
-             patch.object(release, 'output', side_effect=[self.commit, 'b' * 40]), \
-             patch.object(release, 'run'), patch.object(release, 'api'), \
-             patch.object(release, 'remote_release', return_value=None), \
-             patch.object(release, 'build'), patch.object(release, 'upload') as upload:
-            with self.assertRaises(SystemExit):
-                release.main()
-            upload.assert_not_called()
-
-    def test_fedora_and_windows_from_different_commits_join_the_same_release(self):
-        for kind, header in [('rpm', b'\xed\xab\xee\xdb'),
-                             ('appimage', b'\x7fELF' + b'\0' * 4 + b'AI\x02')]:
-            package = self.directory / f'CircuitAliveEDA-{self.version}-{release.packages.PACKAGE_SUFFIXES[kind]}'
-            package.write_bytes(header + b' fixture')
-            package.with_suffix(package.suffix + '.sha256').write_text(
-                hashlib.sha256(package.read_bytes()).hexdigest() + '  ' + package.name + '\n')
-        with patch.object(release, 'remote_release', side_effect=[None, self.existing]), \
-             patch.object(release, 'api', return_value={'default_branch': 'main'}), \
-             patch.object(release, 'run') as run:
-            release.upload(self.directory, self.version, self.commit, 'owner/repo', 'rpm,appimage')
-            release.upload(self.directory, self.version, 'b' * 40, 'owner/repo', 'exe')
-        commands = [call.args for call in run.call_args_list]
-        self.assertEqual([command[2] for command in commands], ['create', 'upload', 'edit', 'upload'])
-        self.assertEqual({command[3] for command in commands}, {'v' + self.version})
-        fedora, windows = commands[1], commands[-1]
-        self.assertTrue(any(str(item).endswith('.rpm') for item in fedora))
-        self.assertTrue(any(str(item).endswith('.AppImage') for item in fedora))
-        self.assertFalse(any(str(item).endswith('.exe') for item in fedora))
-        self.assertTrue(any(str(item).endswith('.exe') for item in windows))
-        self.assertFalse(any(str(item).endswith(('.rpm', '.AppImage')) for item in windows))
-
-    def test_auxiliary_archive_preserves_other_platform_metadata_and_checksums(self):
-        for previous_kind, current_kind in [('rpm', 'exe'), ('exe', 'rpm')]:
-            with self.subTest(previous=previous_kind):
-                previous_name = release.packages.package_filename(self.version, previous_kind)
-                previous_records = {previous_kind: {'version': self.version, 'commit': 'b' * 40,
-                    'asset': previous_name, 'sha256': '1' * 64}}
-                previous_zip = release.packages.write_auxiliary(self.directory, self.version, previous_records)
-                archived = previous_zip.read_bytes()
-                if current_kind == 'rpm':
-                    source = self.directory / release.packages.package_filename(self.version, 'rpm')
-                    source.write_bytes(b'\xed\xab\xee\xdb rpm fixture')
-                    source.with_suffix('.rpm.sha256').write_text(
-                        hashlib.sha256(source.read_bytes()).hexdigest() + '  ' + source.name + '\n')
-                captured = {}
-                def github(*args, **kwargs):
-                    if args[2] == 'download':
-                        target = Path(args[args.index('--dir') + 1]) / previous_zip.name
-                        target.write_bytes(archived)
-                    elif args[2] == 'upload':
-                        archive_path = Path(next(arg for arg in args if str(arg).endswith('-auxiliares.zip')))
-                        captured.update(release.packages.read_auxiliary(archive_path, self.version))
-                        with zipfile.ZipFile(archive_path) as archive:
-                            captured['sums'] = archive.read('SHA256SUMS.txt').decode()
-                existing = dict(self.existing, assets=[{'name': previous_zip.name}])
-                with patch.object(release, 'remote_release', return_value=existing), \
-                     patch.object(release, 'run', side_effect=github):
-                    release.upload(self.directory, self.version, self.commit, 'owner/repo', current_kind)
-                self.assertEqual(captured[previous_kind]['commit'], 'b' * 40)
-                self.assertEqual(captured[current_kind]['commit'], self.commit)
-                self.assertIn(previous_name, captured['sums'])
-                self.assertIn(release.packages.package_filename(self.version, current_kind), captured['sums'])
-
-    def test_corrupt_existing_auxiliary_archive_blocks_upload(self):
-        archive_name = release.packages.auxiliary_filename(self.version)
-        def github(*args, **kwargs):
-            if args[2] == 'download':
-                (Path(args[args.index('--dir') + 1]) / archive_name).write_bytes(b'not a zip')
-        with patch.object(release, 'remote_release', return_value=dict(self.existing, assets=[{'name': archive_name}])), \
-             patch.object(release, 'run', side_effect=github) as run:
-            with self.assertRaisesRegex(ValueError, 'Invalid auxiliary archive'):
-                self.upload()
-        self.assertEqual([call.args[2] for call in run.call_args_list], ['download'])
-
-    def test_relative_directory_uploads_each_installer_and_auxiliary_only_once(self):
-        import os
-        current = Path.cwd()
-        try:
-            os.chdir(self.directory.parent)
-            with patch.object(release, 'remote_release', return_value=None), \
-                 patch.object(release, 'api', return_value={'default_branch': 'main'}), \
-                 patch.object(release, 'run') as run:
-                release.upload(Path(self.directory.name), self.version, self.commit, 'owner/repo', 'exe')
-            command = run.call_args_list[1].args
-            archives = [arg for arg in command if str(arg).endswith('-auxiliares.zip')]
-            self.assertEqual(len(archives), 1)
-        finally:
-            os.chdir(current)
-
-    def test_ci_artifacts_can_publish_without_local_build_receipt(self):
-        with patch.object(sys, 'argv', ['release.py', self.version, '--from-artifacts', '--formats', 'exe']), \
-             patch.object(release, 'ROOT', self.directory), \
-             patch.object(release.platform, 'system', return_value='Linux'), \
-             patch.object(release.platform, 'machine', return_value='x86_64'), \
-             patch.object(release, 'output', return_value=self.commit), \
-             patch.object(release, 'run'), patch.object(release, 'remote_release', return_value=None), \
-             patch.object(release, 'receipt') as receipt, \
-             patch.object(release, 'build') as build, patch.object(release, 'upload') as upload:
-            release.main()
-        receipt.assert_not_called()
-        build.assert_not_called()
-        upload.assert_called_once_with(self.directory / 'dist', self.version, self.commit,
-                                       'ViniciusJesus-art/CircuitAliveEDA', 'exe')
-
-    def test_retry_after_stale_public_alias_does_not_require_cleanup(self):
-        (self.directory / 'CircuitAliveEDA-windows-x86_64-setup.exe').write_bytes(b'old build')
-        self.test_first_machine_creates_draft_uploads_and_publishes()
+    def test_legacy_asset_without_api_digest_is_compared_by_content(self):
+        asset = {'name': PACKAGE_NAMES['exe']}
+        def download(*args, **kwargs):
+            destination = Path(args[args.index('--dir') + 1])
+            (destination / asset['name']).write_bytes(b'MZ fixture')
+        with patch.object(release, 'run', side_effect=download):
+            self.assertEqual(release.remote_digest('owner/repo', 'v' + VERSION, asset),
+                             hashlib.sha256(b'MZ fixture').hexdigest())
 
 
 if __name__ == '__main__':

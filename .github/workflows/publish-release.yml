@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version used in release name, files, About dialog and installer (e.g. 10.0.7-alpha.4.2.0)
-        required: true
-        default: 10.0.7-alpha.4.2.0
+        description: Internal version and release tag (blank = detect from Git tags)
+        required: false
+        default: ''
         type: string
       target:
         description: Packages to build (all = RPM + AppImage + DEB + EXE)
@@ -28,6 +28,11 @@ on:
         description: Create or add packages to this version on GitHub (uncheck for downloadable build artifacts only)
         type: boolean
         default: true
+
+      replace_assets:
+        description: Explicitly replace differing files of the selected platforms
+        type: boolean
+        default: false
 
 concurrency:
   group: publish-release-${{ inputs.version }}
@@ -50,6 +55,38 @@ jobs:
       fedora_formats: ${{ steps.release.outputs.fedora_formats }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Resolve version from the existing Git version source
+        id: version
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PYTHON'
+          import os, sys
+          sys.path.insert(0, 'tools/circuitalive/release')
+          from release_cli import detect_version
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('value=' + detect_version() + '\n')
+          PYTHON
+      - name: Check destination tag and incremental release policy before building
+        if: inputs.publish_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          python3 - <<'PYTHON'
+          import os, sys
+          sys.path.insert(0, 'tools/circuitalive/release')
+          from release import api, tag_commit
+          repository = os.environ['GITHUB_REPOSITORY']
+          version = os.environ['RELEASE_VERSION']
+          if api(repository, 'immutable-releases').get('enabled') is not False:
+              raise SystemExit('Incremental publication requires immutable releases to be disabled.')
+          previous = tag_commit(repository, 'v' + version)
+          if previous is not None and previous != os.environ['GITHUB_SHA']:
+              raise SystemExit('This version tag belongs to another commit. Select a new release version.')
+          PYTHON
       - name: Check release publication guard
         run: |
           python3 tools/circuitalive/release/release_inputs.py
@@ -60,11 +97,13 @@ jobs:
           python3 qa/tests/cli/test_release_artifacts.py
           python3 qa/tests/cli/test_release_versions.py
           python3 qa/tests/cli/test_incremental_release.py
+          python3 qa/tests/cli/test_release_cli.py
+          python3 qa/tests/cli/test_release_metadata.py
           python3 qa/tests/cli/test_release_workflow.py
       - uses: actions/github-script@v8
         id: release
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
           RELEASE_TARGET: ${{ inputs.target }}
           PUBLISH_RELEASE: ${{ inputs.publish_release }}
         with:
@@ -147,14 +186,14 @@ jobs:
         if: contains(needs.prepare.outputs.formats, 'rpm')
         uses: actions/upload-artifact@v7
         with:
-          path: dist/CircuitAliveEDA-${{ env.RELEASE_VERSION }}.rpm
+          path: dist/CircuitAliveEDA-x86_64.rpm
           archive: false
           if-no-files-found: error
       - name: Downloadable Linux AppImage
         if: contains(needs.prepare.outputs.formats, 'appimage')
         uses: actions/upload-artifact@v7
         with:
-          path: dist/CircuitAliveEDA-${{ env.RELEASE_VERSION }}.AppImage
+          path: dist/CircuitAliveEDA-x86_64.AppImage
           archive: false
           if-no-files-found: error
       - name: Preserve Linux package checksums
@@ -164,6 +203,8 @@ jobs:
           path: |
             dist/*.rpm.sha256
             dist/*.AppImage.sha256
+            dist/*.rpm.metadata.json
+            dist/*.AppImage.metadata.json
           if-no-files-found: error
       - name: Preserve Linux diagnostics
         if: always()
@@ -228,7 +269,9 @@ jobs:
           path: .circuitalive/deb-deps
           key: ubuntu2404-native-v1-${{ steps.native-profile.outputs.value }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Compile and test natively on Ubuntu 24.04, then package and verify DEB
-        run: bash tools/circuitalive/release/build-deb.sh build
+        run: |
+          bash tools/circuitalive/release/build-deb.sh build
+          bash tools/circuitalive/release/build-deb.sh package
       - name: Preserve Ubuntu compiler cache after success or failure
         if: always()
         continue-on-error: true
@@ -239,14 +282,16 @@ jobs:
       - name: Downloadable Ubuntu DEB
         uses: actions/upload-artifact@v7
         with:
-          path: dist/CircuitAliveEDA-${{ env.RELEASE_VERSION }}.deb
+          path: dist/CircuitAliveEDA-amd64.deb
           archive: false
           if-no-files-found: error
       - name: Preserve Ubuntu package checksum
         uses: actions/upload-artifact@v7
         with:
           name: CircuitAliveEDA-${{ env.RELEASE_VERSION }}-ubuntu24.04-SHA256
-          path: dist/*.deb.sha256
+          path: |
+            dist/*.deb.sha256
+            dist/*.deb.metadata.json
           if-no-files-found: error
       - name: Preserve Ubuntu diagnostics
         if: always()
@@ -280,6 +325,7 @@ jobs:
       RELEASE_COMMIT: ${{ needs.prepare.outputs.commit }}
       RELEASE_FORMATS: ${{ needs.prepare.outputs.formats }}
       GH_TOKEN: ${{ github.token }}
+      REPLACE_ASSETS: ${{ inputs.replace_assets }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -287,7 +333,7 @@ jobs:
       - name: Collect installers and checksums for this version
         uses: actions/download-artifact@v8
         with:
-          pattern: CircuitAliveEDA-${{ env.RELEASE_VERSION }}*
+          pattern: CircuitAliveEDA-*
           merge-multiple: true
           path: dist
       - name: Verify selected packages and group auxiliary files
@@ -304,6 +350,8 @@ jobs:
       - name: Verify formats and checksums, then publish the release
         if: inputs.publish_release
         run: |
-          python3 tools/circuitalive/release/release.py "$RELEASE_VERSION" \
-            --from-artifacts --formats "$RELEASE_FORMATS" \
-            --repository "$GITHUB_REPOSITORY" --directory dist
+          replace=()
+          if [[ "$REPLACE_ASSETS" == true ]]; then replace=(--replace); fi
+          python3 scripts/release.py --publish --tag "v$RELEASE_VERSION" \
+            --formats "$RELEASE_FORMATS" --repository "$GITHUB_REPOSITORY" \
+            --directory dist "${replace[@]}"

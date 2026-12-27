@@ -3,6 +3,7 @@
 import argparse,hashlib,importlib.util,json,os,re,shutil,subprocess,sys
 from pathlib import Path
 from release_version import parse_version
+from release_metadata import PACKAGE_NAMES, record_package
 from programmable_assets import validate_programmable_assets
 from release_inputs import copy_project_licenses
 from host_elf import runtime_elf_files
@@ -221,15 +222,15 @@ cp "{app}/share/icons/hicolor/128x128/apps/circuitaliveeda.png" %{{buildroot}}/u
  ''')
  temporary=rpm_alias/'tmp';temporary.mkdir(exist_ok=True)
  subprocess.run(['rpmbuild','-bb','--define',f'_topdir {rpmdir}','--define',f'_tmppath {temporary}',str(spec)],check=True)
- for file in (rpmdir/'RPMS').rglob('*.rpm'):shutil.copy2(file,out/f'CircuitAliveEDA-{args.version}.rpm')
+ for file in (rpmdir/'RPMS').rglob('*.rpm'):shutil.copy2(file,out/PACKAGE_NAMES['rpm'])
 if args.appimagetool:
  subprocess.run([sys.executable,str(root/'tools/circuitalive/release/create-appimage.py'),
-                 '--appdir',str(app),'--output',str(out/f'CircuitAliveEDA-{args.version}.AppImage'),
+                 '--appdir',str(app),'--output',str(out/PACKAGE_NAMES['appimage']),
                  '--version',args.version,'--tool',str(args.appimagetool.resolve()),
                  '--runtime',str(args.appimage_runtime.resolve())],check=True)
 if not args.skip_tar:
  subprocess.run(['tar','--zstd','-cf',str(out/f'CircuitAliveEDA-{args.version}-linux-x86_64.tar.zst'),'-C',str(work),app.name],check=True)
-for file in out.iterdir():
- if file.is_file() and not file.name.endswith('.sha256'):
-  file.with_suffix(file.suffix+'.sha256').write_text(hashlib.file_digest(file.open('rb'),'sha256').hexdigest()+'  '+file.name+'\n')
+for kind in ('rpm', 'appimage'):
+ if (kind == 'rpm' and not args.skip_rpm) or (kind == 'appimage' and args.appimagetool):
+  record_package(out/PACKAGE_NAMES[kind], args.version, args.commit, kind, root)
 print('Release packages:',out)

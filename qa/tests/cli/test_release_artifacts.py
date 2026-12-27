@@ -1,201 +1,106 @@
-"""Offline publication checks: incomplete or corrupt packages must never reach GitHub."""
+"""Package validation fixtures and relocatable Debian launcher checks."""
 import hashlib
 import importlib.util
 import json
 import os
-import shutil
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from release_test_support import artifact, VERSION, COMMIT, PACKAGE_NAMES, ROOT
+import release as publisher
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / 'tools/circuitalive/release'))
-SPEC = importlib.util.spec_from_file_location('publish_release', ROOT / 'tools/circuitalive/release/publish-release.py')
-release = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(release)
-import release as incremental
-DEB_SPEC = importlib.util.spec_from_file_location('package_deb', ROOT / 'tools/circuitalive/release/package-deb.py')
-deb = importlib.util.module_from_spec(DEB_SPEC)
-DEB_SPEC.loader.exec_module(deb)
+release = publisher.packages
+SPEC = importlib.util.spec_from_file_location('package_deb', ROOT / 'tools/circuitalive/release/package-deb.py')
+deb = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(deb)
 
 
-class ReleaseArtifactsTests(unittest.TestCase):
-    version = '10.0.7-alpha.2'
-    commit = 'a' * 40
+class ReleaseArtifactTests(unittest.TestCase):
+    version = VERSION
+    commit = COMMIT
 
     def setUp(self):
-        for name, value in [('remote_release', None), ('api', {'default_branch': 'main'})]:
-            mocked = patch.object(incremental, name, return_value=value)
-            mocked.start()
-            self.addCleanup(mocked.stop)
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.directory = Path(self.temporary.name)
-        self.packages = []
-        for suffix, header in (
-            ('fedora44-x86_64.rpm', b'\xed\xab\xee\xdb'),
-            ('linux-x86_64.AppImage', b'\x7fELF' + b'\0' * 4 + b'AI\x02'),
-            ('ubuntu24.04-amd64.deb', b'!<arch>\n'),
-            ('windows-x86_64-setup.exe', b'MZ'),
-        ):
-            package = self.directory / f'CircuitAliveEDA-{self.version}-{suffix}'
-            package.write_bytes(header + b'package fixture')
-            self.write_checksum(package)
-            self.packages.append(package)
+        self.paths = {kind: artifact(self.directory, kind) for kind in PACKAGE_NAMES}
 
-    def write_checksum(self, package):
-        digest = hashlib.sha256(package.read_bytes()).hexdigest()
-        package.with_suffix(package.suffix + '.sha256').write_text(f'{digest}  {package.name}\n')
+    def verify(self, formats='all'):
+        return release.verify_packages(self.directory, self.version, self.commit, formats)
 
-    def test_all_formats_and_checksums_are_recorded_with_source_commit(self):
-        assets, notes = release.verify_packages(self.directory, self.version, self.commit)
-        manifest = json.loads((self.directory / 'release-manifest.json').read_text())
-        self.assertEqual(len(assets), 5)
-        self.assertEqual(manifest['commit'], self.commit)
-        public_names = {release.package_filename(self.version, kind) for kind in release.PACKAGE_SUFFIXES}
-        self.assertEqual(set(manifest['sha256']), public_names)
-        self.assertEqual({asset.name for asset in assets}, public_names | {release.auxiliary_filename(self.version)})
-        self.assertFalse(any(asset.name.endswith('.sha256') for asset in assets))
-        self.assertNotIn('release-manifest.json', [asset.name for asset in assets])
-        sums = (self.directory / 'SHA256SUMS.txt').read_text()
-        self.assertEqual(len(sums.splitlines()), 4)
-        for name, digest in manifest['sha256'].items():
-            self.assertIn(f'{digest}  {name}\n', sums)
-            self.assertEqual(hashlib.sha256((self.directory / name).read_bytes()).hexdigest(), digest)
-        self.assertIn('glibc 2.43', notes.read_text())
-        self.assertIn('Ubuntu 24.04', notes.read_text())
-
-    def test_individual_build_requires_only_the_selected_package(self):
-        for format, suffix in release.PACKAGE_SUFFIXES.items():
-            with self.subTest(format=format), tempfile.TemporaryDirectory() as temporary:
-                directory = Path(temporary)
-                name = f'CircuitAliveEDA-{self.version}-{suffix}'
-                for source in (self.directory / name, self.directory / (name + '.sha256')):
-                    (directory / source.name).write_bytes(source.read_bytes())
-                assets, notes = release.verify_packages(directory, self.version, self.commit, format)
-                self.assertEqual(len(assets), 2)
-                self.assertEqual(assets[0].name, release.package_filename(self.version, format))
-                self.assertEqual(json.loads((directory / 'release-manifest.json').read_text())['formats'], [format])
-                if format == 'exe':
-                    self.assertNotIn('Fedora 44', notes.read_text())
-
-    def test_linux_selection_does_not_require_windows(self):
-        self.packages[-1].unlink()
-        assets, _ = release.verify_packages(self.directory, self.version, self.commit, 'linux')
-        self.assertEqual(len(assets), 4)
-
-    def test_friendly_release_name_changes_tag_but_not_public_filename(self):
-        label = 'October Preview 2026!'
-        assets, notes = release.verify_packages(self.directory, self.version, self.commit, 'exe', label)
-        self.assertEqual([asset.name for asset in assets],
-                         [f'CircuitAliveEDA-{self.version}.exe', release.auxiliary_filename(self.version)])
-        manifest = json.loads((self.directory / 'release-manifest.json').read_text())
-        self.assertEqual(manifest['tag'], 'vOctober-Preview-2026')
-        self.assertEqual(manifest['version'], self.version)
-        self.assertEqual(manifest['release_label'], label)
-        self.assertIn(label, notes.read_text())
-        with patch.object(release.subprocess, 'run') as remote:
-            release.publish(self.directory, self.version, self.commit, 'owner/repo', 'exe', label)
-        command = remote.call_args_list[0].args[0]
-        self.assertEqual(command[3], 'vOctober-Preview-2026')
-        self.assertEqual(command[command.index('--title') + 1], 'CircuitAliveEDA ' + label)
-        self.assertFalse(any(item.endswith('.sha256') for item in command))
-
-    def test_two_part_versions_reach_publication_without_relabeling_packages(self):
+    def test_names_are_fixed_for_alpha_and_final_versions(self):
+        expected = {'rpm': 'CircuitAliveEDA-x86_64.rpm', 'appimage': 'CircuitAliveEDA-x86_64.AppImage',
+                    'deb': 'CircuitAliveEDA-amd64.deb', 'exe': 'CircuitAliveEDA-x86_64.exe'}
         for version in ('10.0.7-alpha.4.1', '10.0.7-4.1'):
-            with self.subTest(version=version), tempfile.TemporaryDirectory() as temporary:
+            for kind in expected:
+                self.assertEqual(release.package_filename(version, kind), expected[kind])
+
+    def test_all_formats_have_verified_version_commit_and_hashes(self):
+        assets, notes = self.verify()
+        self.assertEqual(len(assets), 5)
+        manifest = json.loads((self.directory / 'release-manifest.json').read_text())
+        self.assertEqual(manifest['commit'], self.commit)
+        self.assertEqual(manifest['version'], self.version)
+        self.assertEqual(set(manifest['sha256']), set(PACKAGE_NAMES.values()))
+        self.assertIn(self.commit, notes.read_text())
+        records = release.read_auxiliary(assets[-1], self.version)
+        self.assertEqual(set(records), set(PACKAGE_NAMES))
+        self.assertTrue(all(record['commit'] == self.commit for record in records.values()))
+
+    def test_each_format_and_linux_can_be_packaged_independently(self):
+        for formats in (*PACKAGE_NAMES, 'linux'):
+            with self.subTest(formats=formats), tempfile.TemporaryDirectory() as temporary:
                 directory = Path(temporary)
-                for source in self.packages:
-                    package = directory / source.name.replace(self.version, version)
-                    package.write_bytes(source.read_bytes())
-                    self.write_checksum(package)
-                assets, _ = release.verify_packages(directory, version, self.commit)
-                self.assertEqual(len(assets), 5)
-                manifest = json.loads((directory / 'release-manifest.json').read_text())
-                self.assertEqual(manifest['version'], version)
-                self.assertEqual(manifest['tag'], 'v' + version)
+                for kind in release.selected_formats(formats): artifact(directory, kind)
+                assets, _ = release.verify_packages(directory, self.version, self.commit, formats)
+                self.assertEqual(len(assets), len(release.selected_formats(formats)) + 1)
 
-    def test_label_slug_normalization_and_invalid_names(self):
-        self.assertEqual(release.release_slug('Prévia do CircuitAlive!'), 'Previa-do-CircuitAlive')
-        self.assertEqual(release.release_tag('v10.0.7-alpha.2'), 'v10.0.7-alpha.2')
-        for label in ('', '  ', '!!!', '../', 'broken\nname', 'x' * 101):
-            with self.subTest(label=label), self.assertRaises(ValueError):
-                release.release_slug(label)
-
-    def test_all_selection_requires_deb_before_any_publication(self):
-        self.packages[2].unlink()
-        with patch.object(release.subprocess, 'run') as remote:
+    def test_missing_package_prevents_every_remote_call(self):
+        self.paths['exe'].unlink()
+        with patch.object(publisher, 'publication_target') as remote:
             with self.assertRaises(FileNotFoundError):
-                release.publish(self.directory, self.version, self.commit, 'owner/repo')
+                publisher.upload(self.directory, self.version, self.commit, 'owner/repo', 'all')
             remote.assert_not_called()
 
-    def test_empty_unknown_and_duplicate_selections_are_rejected(self):
-        for selection in ('', 'rpm,unknown', 'rpm,rpm', [], ['exe', 'deb', 'exe']):
-            with self.subTest(selection=selection), self.assertRaises(ValueError):
-                release.verify_packages(self.directory, self.version, self.commit, selection)
+    def test_corruption_and_wrong_checksum_filename_are_rejected(self):
+        package = self.paths['rpm']
+        with package.open('ab') as stream: stream.write(b'corruption')
+        with self.assertRaisesRegex(ValueError, 'Checksum mismatch'): self.verify()
+        artifact(self.directory, 'rpm')
+        sidecar = Path(str(package) + '.sha256')
+        sidecar.write_text(sidecar.read_text().replace(package.name, 'other.rpm'))
+        with self.assertRaisesRegex(ValueError, 'Checksum mismatch'): self.verify()
 
-    def test_single_format_publication_uploads_only_selected_assets(self):
-        with patch.object(release.subprocess, 'run') as remote:
-            release.publish(self.directory, self.version, self.commit, 'owner/repo', 'deb')
-        command = remote.call_args_list[1].args[0]
-        self.assertTrue(any(arg.endswith('.deb') for arg in command))
-        self.assertFalse(any(arg.endswith(('.rpm', '.AppImage', '.exe')) for arg in command))
-        self.assertTrue(any(arg.endswith('-auxiliares.zip') for arg in command))
+    def test_format_and_provenance_are_required_even_with_matching_checksum(self):
+        package = self.paths['appimage']
+        package.write_bytes(b'<html>failed download</html>')
+        Path(str(package) + '.sha256').write_text(hashlib.sha256(package.read_bytes()).hexdigest() + '  ' + package.name)
+        with self.assertRaisesRegex(ValueError, 'Invalid package format'): self.verify()
+        artifact(self.directory, 'appimage', commit='b' * 40)
+        with self.assertRaisesRegex(ValueError, 'provenance'): self.verify()
 
-    def test_missing_installer_prevents_every_remote_action(self):
-        self.packages[-1].unlink()
-        with patch.object(release.subprocess, 'run') as remote:
-            with self.assertRaises(FileNotFoundError):
-                release.publish(self.directory, self.version, self.commit, 'owner/repo')
-            remote.assert_not_called()
-        self.assertFalse((self.directory / 'release-manifest.json').exists())
+    def test_dirty_or_other_version_build_cannot_be_relabelled(self):
+        for changes in ({'dirty': True}, {'version': '10.0.7-alpha.1'}):
+            artifact(self.directory, 'exe', **changes)
+            with self.assertRaisesRegex(ValueError, 'provenance'): self.verify('exe')
 
-    def test_corrupt_package_is_rejected(self):
-        with self.packages[0].open('ab') as stream:
-            stream.write(b'corruption')
-        with self.assertRaisesRegex(ValueError, 'Checksum mismatch'):
-            release.verify_packages(self.directory, self.version, self.commit)
+    def test_auxiliary_is_deterministic_for_idempotent_retries(self):
+        assets, _ = self.verify('exe')
+        previous = assets[-1].read_bytes()
+        self.verify('exe')
+        self.assertEqual(assets[-1].read_bytes(), previous)
 
-    def test_checksum_must_identify_the_correct_package(self):
-        sidecar = self.packages[0].with_suffix('.rpm.sha256')
-        sidecar.write_text(sidecar.read_text().replace(self.packages[0].name, 'another-version.rpm'))
-        with self.assertRaisesRegex(ValueError, 'Checksum mismatch'):
-            release.verify_packages(self.directory, self.version, self.commit)
+    def test_empty_unknown_and_duplicate_formats_are_rejected(self):
+        for formats in ('', 'rpm,unknown', 'rpm,rpm', [], ['exe', 'exe']):
+            with self.subTest(formats=formats), self.assertRaises(ValueError): self.verify(formats)
 
-    def test_html_download_cannot_be_published_as_an_appimage(self):
-        self.packages[1].write_bytes(b'<html>Download failed</html>')
-        self.write_checksum(self.packages[1])
-        with self.assertRaisesRegex(ValueError, 'Invalid package format'):
-            release.verify_packages(self.directory, self.version, self.commit)
-
-    def test_version_and_full_source_sha_are_required(self):
-        for version, commit in (('v' + self.version, self.commit), ('../bad', self.commit),
-                                (self.version, 'main'), (self.version, 'a' * 7)):
-            with self.subTest(version=version, commit=commit), self.assertRaises(ValueError):
+    def test_version_and_full_commit_are_required(self):
+        for version, commit in (('v' + self.version, self.commit), (self.version, 'main')):
+            with self.assertRaises(ValueError):
                 release.verify_packages(self.directory, version, commit)
-
-    def test_failed_upload_never_publishes_the_draft(self):
-        with patch.object(release.subprocess, 'run', side_effect=subprocess.CalledProcessError(1, 'gh')) as remote:
-            with self.assertRaises(subprocess.CalledProcessError):
-                release.publish(self.directory, self.version, self.commit, 'owner/repo')
-            self.assertEqual(remote.call_count, 1)
-            self.assertIn('--draft', remote.call_args.args[0])
-
-    def test_publication_follows_successful_draft_upload(self):
-        with patch.object(release.subprocess, 'run') as remote:
-            release.publish(self.directory, self.version, self.commit, 'owner/repo')
-        create, upload, publish = (call.args[0] for call in remote.call_args_list)
-        self.assertEqual(upload[:4], ['gh', 'release', 'upload', 'v' + self.version])
-        self.assertEqual(create[:4], ['gh', 'release', 'create', 'v' + self.version])
-        self.assertIn('--draft', create)
-        self.assertEqual(create[create.index('--target') + 1], 'main')
-        self.assertEqual(publish[:4], ['gh', 'release', 'edit', 'v' + self.version])
-        self.assertIn('--draft=false', publish)
-        self.assertNotIn('--prerelease', create)
-        self.assertNotIn('--prerelease', publish)
 
 
 class DebianLauncherTests(unittest.TestCase):

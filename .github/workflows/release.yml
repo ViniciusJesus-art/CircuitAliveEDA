@@ -5,7 +5,6 @@ on:
       version:
         description: Application and installer version (use Release packages to publish)
         required: true
-        default: 10.0.7-alpha.4.2.0
       runtime_run_id:
         description: Optional previous run ID with windows-runtime-x86_64; repackage without compiling
         required: false
@@ -178,14 +177,16 @@ jobs:
       - name: Downloadable Windows EXE installer
         uses: actions/upload-artifact@v7
         with:
-          path: dist/CircuitAliveEDA-${{ env.RELEASE_VERSION }}.exe
+          path: dist/CircuitAliveEDA-x86_64.exe
           archive: false
           if-no-files-found: error
       - name: Preserve Windows installer checksum
         uses: actions/upload-artifact@v7
         with:
           name: CircuitAliveEDA-${{ env.RELEASE_VERSION }}-windows-SHA256
-          path: dist/*.exe.sha256
+          path: |
+            dist/*.exe.sha256
+            dist/*.exe.metadata.json
           if-no-files-found: error
       - name: Preserve installer diagnostics
         if: always()

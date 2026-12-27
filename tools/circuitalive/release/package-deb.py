@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import tempfile
 from release_version import parse_version
+from release_metadata import PACKAGE_NAMES, record_package
 from programmable_assets import validate_programmable_assets
 from release_inputs import copy_project_licenses
 from host_elf import runtime_elf_files
@@ -186,16 +187,14 @@ def package(stage, libraries, ngspice, version, commit, output):
         'Homepage: https://github.com/ViniciusJesus-art/CircuitAliveEDA\n'
         'Description: CircuitAliveEDA with interactive circuit simulation\n'
         ' Native Ubuntu 24.04 build with component libraries and ngspice 47.\n')
-    target = output / f'CircuitAliveEDA-{version}.deb'
+    target = output / PACKAGE_NAMES['deb']
     subprocess.run(['dpkg-deb', '--root-owner-group', '-Zxz', '-z6', '--build', str(stage), str(target)], check=True)
     subprocess.run(['dpkg-deb', '--info', str(target)], check=True)
     # Exercise the files actually shipped, in a fresh extraction without installing on the runner.
     with tempfile.TemporaryDirectory(prefix='circuitalive-deb-extract-') as temporary:
         subprocess.run(['dpkg-deb', '--extract', str(target), temporary], check=True)
         smoke(Path(temporary) / 'opt/circuitaliveeda', root)
-    with target.open('rb') as stream:
-        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-    target.with_suffix('.deb.sha256').write_text(digest + '  ' + target.name + '\n')
+    record_package(target, version, commit, 'deb', root)
     return target
 
 

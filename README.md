@@ -8,17 +8,23 @@
 
 *An independent personal project based on [KiCad](https://www.kicad.org/).*
 
-<a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases/latest/download/CircuitAliveEDA-windows-x86_64-setup.exe">
-  <img height="24" src="https://img.shields.io/badge/Windows-Download_EXE-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows">
+<a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases" title="CircuitAliveEDA-x86_64.exe">
+  <img height="24" src="https://img.shields.io/badge/Windows-Download_EXE-0078D6?style=for-the-badge" alt="Download CircuitAliveEDA-x86_64.exe">
 </a>
 &nbsp;&nbsp;
-<a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases/latest/download/CircuitAliveEDA-linux-x86_64.AppImage">
-  <img height="24" src="https://img.shields.io/badge/Linux-Download_AppImage-1793D1?style=for-the-badge&logo=linux&logoColor=white" alt="Download Linux AppImage">
+<a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases" title="CircuitAliveEDA-x86_64.AppImage">
+  <img height="24" src="https://img.shields.io/badge/Linux-Download_AppImage-1793D1?style=for-the-badge" alt="Download CircuitAliveEDA-x86_64.AppImage">
 </a>
 &nbsp;&nbsp;
-<a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases">
-  <img height="24" src="https://img.shields.io/badge/All_Releases-GitHub-24292e?style=for-the-badge&logo=github&logoColor=white" alt="All Releases">
+<a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases" title="CircuitAliveEDA-x86_64.rpm">
+  <img height="24" src="https://img.shields.io/badge/Fedora-Download_RPM-294172?style=for-the-badge" alt="Download CircuitAliveEDA-x86_64.rpm">
 </a>
+&nbsp;&nbsp;
+<a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases" title="CircuitAliveEDA-amd64.deb">
+  <img height="24" src="https://img.shields.io/badge/Ubuntu_Debian-Download_DEB-E95420?style=for-the-badge" alt="Download CircuitAliveEDA-amd64.deb">
+</a>
+
+Choose a release and download `CircuitAliveEDA-x86_64.exe`, `CircuitAliveEDA-x86_64.AppImage`, `CircuitAliveEDA-x86_64.rpm` or `CircuitAliveEDA-amd64.deb`. The buttons include access to pre-releases; GitHub’s `releases/latest/download` shortcut does not select pre-releases.
 
 **Veja a versão em Português 🇧🇷 [aqui](/README-PT_BR.md)**
 
@@ -391,7 +397,7 @@ In the long term, I want new models to be added without requiring extensive chan
 For anyone interested in understanding the software in greater detail or studying its implementation, I keep more technical documentation in [`docs/circuitalive/`](docs/circuitalive/).
 
 - [Building on Fedora](docs/circuitalive/BUILD_FEDORA.md)
-- [Releases: local Fedora/Windows builds and Ubuntu Actions](docs/circuitalive/RELEASE_WORKFLOW.md)
+- [Releases: local builds, containers and incremental publication](docs/circuitalive/RELEASE_WORKFLOW.md)
 - [Building on Windows / MSVC](docs/circuitalive/BUILD_WINDOWS.md)
 - [Shared Fedora/Windows development and local Windows testing](docs/circuitalive/DEVELOPMENT_PLATFORMS.md)
 - [Interactive simulation architecture](docs/circuitalive/INTERACTIVE_SESSION.md)

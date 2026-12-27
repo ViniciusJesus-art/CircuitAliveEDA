@@ -57,6 +57,9 @@ class WindowsInstallerTests(unittest.TestCase):
         shutil.copy2(ROOT / 'resources/bitmaps_png/icons/icon_kicad.ico', icon)
         self.dist = self.root / 'dist'
         self.dist.mkdir()
+        source = patch('release_metadata.source_identity', return_value={'commit': 'a' * 40, 'dirty': False})
+        source.start()
+        self.addCleanup(source.stop)
         package.preserve_runtime(self.stage, self.version)
 
     def test_restored_runtime_retains_version_source_and_every_binary(self):
@@ -88,6 +91,12 @@ class WindowsInstallerTests(unittest.TestCase):
         (self.stage / 'bin/unexpected.dll').touch()
         with self.assertRaisesRegex(ValueError, 'missing or unexpected'):
             package.validate_runtime(self.stage, self.version)
+
+    def test_runtime_from_another_commit_is_rejected_before_inno_runs(self):
+        with patch('release_metadata.source_identity', return_value={'commit': 'b' * 40, 'dirty': False}),              patch.object(package.subprocess, 'run') as compiler:
+            with self.assertRaisesRegex(ValueError, 'source commit differs'):
+                package.package_runtime(self.stage, self.version, 'iscc', self.root)
+            compiler.assert_not_called()
 
     def test_different_version_cannot_relabel_an_existing_runtime(self):
         with self.assertRaisesRegex(ValueError, 'version differs'):
@@ -157,7 +166,7 @@ class WindowsInstallerTests(unittest.TestCase):
                 self.assertIn('VersionInfoVersion=4.1.0.0\n', script)
                 self.assertIn(f'VersionInfoTextVersion={version}\n', script)
                 self.assertIn(f'VersionInfoProductTextVersion={version}\n', script)
-                self.assertIn(f'OutputBaseFilename=CircuitAliveEDA-{version}', script)
+                self.assertIn('OutputBaseFilename=CircuitAliveEDA-x86_64', script)
 
     def test_inno_setup_paths_are_quoted_when_root_or_output_have_spaces(self):
         root = self.root / 'ci runner path with spaces'
@@ -167,7 +176,7 @@ class WindowsInstallerTests(unittest.TestCase):
         self.assertIn(f'OutputDir="{package.inno_quote(dist)}"', script)
 
     def test_failed_compilation_and_failed_installation_do_not_get_a_checksum(self):
-        installer = self.dist / f'CircuitAliveEDA-{self.version}.exe'
+        installer = self.dist / 'CircuitAliveEDA-x86_64.exe'
         installer.write_bytes(b'MZ partial installer')
         for compile_error in (True, False):
             with self.subTest(compile_error=compile_error):
@@ -182,7 +191,7 @@ class WindowsInstallerTests(unittest.TestCase):
                 self.assertTrue((self.dist / 'windows-package-report.json').is_file())
 
     def test_successful_installation_is_required_before_checksum_is_written(self):
-        installer = self.dist / f'CircuitAliveEDA-{self.version}.exe'
+        installer = self.dist / 'CircuitAliveEDA-x86_64.exe'
         installer.write_bytes(b'MZ verified installer')
         with patch.object(package.subprocess, 'run'), patch.object(package, 'verify_installer') as verify:
             package.package_runtime(self.stage, self.version, 'ISCC.exe', self.root)
@@ -234,7 +243,7 @@ class WindowsInstallerTests(unittest.TestCase):
         text = text.split('[Icons]')[0]
         script.write_text(text, encoding='utf-8-sig')
         subprocess.run([os.environ['INNO_ISCC'], '-Qp', str(script)], check=True, timeout=120)
-        installer = self.dist / f'CircuitAliveEDA-{self.version}.exe'
+        installer = self.dist / 'CircuitAliveEDA-x86_64.exe'
         subprocess.run([str(installer), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-',
                         f'/DIR={destination}', f'/LOG={self.dist / "fixture-install.log"}'], check=True, timeout=120)
         try:

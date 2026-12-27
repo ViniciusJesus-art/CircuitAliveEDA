@@ -75,8 +75,9 @@ const github = new Proxy({}, {get(){throw new Error('Commit/release lookup must 
 class ReleaseWiringTests(unittest.TestCase):
     def test_publication_uses_same_incremental_entry_point_as_local_builds(self):
         publish = WORKFLOW.split('  publish:',1)[1]
-        self.assertIn('release/release.py "$RELEASE_VERSION"', publish)
-        self.assertIn('--from-artifacts --formats "$RELEASE_FORMATS"', publish)
+        self.assertIn('scripts/release.py --publish --tag "v$RELEASE_VERSION"', publish)
+        self.assertIn('--formats "$RELEASE_FORMATS"', publish)
+        self.assertIn('REPLACE_ASSETS: ${{ inputs.replace_assets }}', publish)
         self.assertIn('contents: write', publish)
         self.assertIn('GH_TOKEN: ${{ github.token }}', publish)
         self.assertNotIn('package_version:', WORKFLOW)
@@ -90,6 +91,24 @@ class ReleaseWiringTests(unittest.TestCase):
         for name in ('release','windows-audit','windows-dependencies','windows-validate'):
             self.assertTrue((ROOT/f'.github/workflows/{name}.yml').exists())
 
+    def test_native_deb_build_is_followed_by_package_without_rebuilding(self):
+        self.assertIn('bash tools/circuitalive/release/build-deb.sh build\n'
+                      '          bash tools/circuitalive/release/build-deb.sh package', WORKFLOW)
+        self.assertIn('Check destination tag and incremental release policy before building', WORKFLOW)
+
+    def test_fixed_assets_and_provenance_are_collected_from_selected_jobs(self):
+        windows = (ROOT / '.github/workflows/release.yml').read_text()
+        for path in ('CircuitAliveEDA-x86_64.rpm', 'CircuitAliveEDA-x86_64.AppImage', 'CircuitAliveEDA-amd64.deb'):
+            self.assertIn('path: dist/' + path, WORKFLOW)
+        self.assertIn('path: dist/CircuitAliveEDA-x86_64.exe', windows)
+        for extension in ('rpm', 'AppImage', 'deb'):
+            self.assertIn('dist/*.' + extension + '.metadata.json', WORKFLOW)
+        self.assertIn('dist/*.exe.metadata.json', windows)
+        self.assertIn('pattern: CircuitAliveEDA-*', WORKFLOW)
+        for readme in ('README.md', 'README-PT_BR.md'):
+            self.assertNotIn('href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases/latest/',
+                             (ROOT / readme).read_text())
+
     def test_selected_version_reaches_all_native_builds_and_installer(self):
         self.assertIn('version: ${{ needs.prepare.outputs.version }}', WORKFLOW)
         for script in ('build-linux.sh','build-deb.sh'):
@@ -100,7 +119,7 @@ class ReleaseWiringTests(unittest.TestCase):
         self.assertIn('-Phase stage -Version $env:RELEASE_VERSION', windows)
         installer = (ROOT/'tools/circuitalive/release/package-windows.py').read_text()
         self.assertIn('AppVersion={version}', installer)
-        self.assertIn('OutputBaseFilename=CircuitAliveEDA-{version}', installer)
+        self.assertIn("OutputBaseFilename={Path(PACKAGE_NAMES['exe']).stem}", installer)
 
 
 if __name__ == '__main__':

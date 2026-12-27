@@ -3,37 +3,28 @@
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
-import subprocess
 import unicodedata
 import zipfile
 from release_version import parse_version
+from release_metadata import PACKAGE_NAMES, verify_package
 
 
-PACKAGE_SUFFIXES = {
-    'rpm': 'fedora44-x86_64.rpm',
-    'appimage': 'linux-x86_64.AppImage',
-    'deb': 'ubuntu24.04-amd64.deb',
-    'exe': 'windows-x86_64-setup.exe',
-}
+PACKAGE_SUFFIXES = PACKAGE_NAMES  # Compatibility name for the established format selection API.
 
 
 def package_filename(version, kind):
-    return f'CircuitAliveEDA-{version}.' + PACKAGE_SUFFIXES[kind].rsplit('.', 1)[1]
+    parse_version(version)
+    return PACKAGE_NAMES[kind]
 
 
 def package_source(directory, version, kind):
-    current = Path(directory) / package_filename(version, kind)
-    legacy = Path(directory) / f'CircuitAliveEDA-{version}-{PACKAGE_SUFFIXES[kind]}'
-    if current.exists() and current.with_suffix(current.suffix + '.sha256').exists():
-        return current
-    return legacy if legacy.exists() else current
+    return Path(directory) / package_filename(version, kind)
 
 
-def auxiliary_filename(version):
-    return f'CircuitAliveEDA-{version}-auxiliares.zip'
+def auxiliary_filename(version, kind=None):
+    return f'CircuitAliveEDA-{kind}-auxiliares.zip' if kind else f'CircuitAliveEDA-{version}-auxiliares.zip'
 
 
 def read_auxiliary(path, version):
@@ -47,23 +38,32 @@ def read_auxiliary(path, version):
     if not isinstance(manifest, dict) or manifest.get('version') != version or not isinstance(manifest.get('packages'), dict):
         raise ValueError('Auxiliary archive belongs to another version')
     records = manifest['packages']
+    if not records:
+        raise ValueError('Empty auxiliary package metadata')
     for kind, record in records.items():
         if (kind not in PACKAGE_SUFFIXES or not isinstance(record, dict) or record.get('version') != version
                 or record.get('asset') != package_filename(version, kind)
-                or not re.fullmatch(r'[0-9a-f]{64}', record.get('sha256', ''))):
+                or not isinstance(record.get('sha256'), str)
+                or not re.fullmatch(r'[0-9a-f]{64}', record['sha256'])
+                or not isinstance(record.get('commit'), str)
+                or not re.fullmatch(r'[0-9a-f]{40}', record['commit'])):
             raise ValueError('Invalid auxiliary package metadata')
     return records
 
 
-def write_auxiliary(directory, version, records):
-    path = Path(directory) / auxiliary_filename(version)
+def write_auxiliary(directory, version, records, kind=None):
+    path = Path(directory) / auxiliary_filename(version, kind)
     with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr('manifest.json', json.dumps({'version': version, 'packages': records}, indent=2) + '\n')
-        archive.writestr('SHA256SUMS.txt', ''.join(
+        def write(name, data):
+            entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(entry, data)
+        write('manifest.json', json.dumps({'version': version, 'packages': records}, indent=2) + '\n')
+        write('SHA256SUMS.txt', ''.join(
             f"{record['sha256']}  {record['asset']}\n" for _, record in sorted(records.items())))
         for kind, record in sorted(records.items()):
-            archive.writestr(f'{kind}/manifest.json', json.dumps(record, indent=2) + '\n')
-            archive.writestr(f"{kind}/{record['asset']}.sha256", f"{record['sha256']}  {record['asset']}\n")
+            write(f'{kind}/manifest.json', json.dumps(record, indent=2) + '\n')
+            write(f"{kind}/{record['asset']}.sha256", f"{record['sha256']}  {record['asset']}\n")
     return path
 
 
@@ -122,21 +122,14 @@ def verify_packages(directory, version, commit, formats='all', release_label=Non
         fields = checksum.read_text().strip().split()
         if len(fields) != 2 or fields[0] != digest or fields[1].lstrip('*') != package.name:
             raise ValueError(f'Checksum mismatch: {package.name}')
+        verify_package(package, version, commit, format, sha256=digest)
         public_name = package_filename(version, format)
         public_package = directory / public_name
         packages.append((package, public_package))
         checksums[public_name] = digest
         sources[public_name] = package.name
-    # All source packages and their sidecars must pass verification before creating any aliases.
-    assets = []
-    for source, public_package in packages:
-        if source != public_package:
-            if public_package.exists():
-                if not public_package.samefile(source):
-                    raise ValueError(f'Public package filename already exists: {public_package.name}')
-            else:
-                os.link(source, public_package)  # No second multi-GB copy on the Actions runner.
-        assets.append(public_package)
+    # Every selected binary and its sidecars passed before any summary is written.
+    assets = [public for _, public in packages]
     sums = directory / 'SHA256SUMS.txt'
     sums.write_text(''.join(f'{digest}  {name}\n' for name, digest in checksums.items()))
     manifest = directory / 'release-manifest.json'
@@ -156,7 +149,7 @@ def verify_packages(directory, version, commit, formats='all', release_label=Non
         f'Internal package version: `{version}`.\n\n'
         + ''.join(descriptions[f] for f in formats) + '\n'
         'Packages can be added independently from local builds or GitHub Actions. '
-        'Source commits are recorded per package and may differ between platforms. '
+        'Every platform must use this same source commit and internal version. '
         'Checksums and build metadata are grouped in the auxiliary ZIP.\n')
     records = {kind: {'version': version, 'commit': commit, 'asset': package_filename(version, kind),
                       'sha256': checksums[package_filename(version, kind)],
@@ -165,10 +158,10 @@ def verify_packages(directory, version, commit, formats='all', release_label=Non
     return [*assets, auxiliary], notes
 
 
-def publish(directory, version, commit, repository, formats='all', release_label=None):
+def publish(directory, version, commit, repository, formats='all', release_label=None, replace=False):
     # Use the same incremental upload as local builds, including existing releases.
     from release import upload
-    return upload(directory, version, commit, repository, formats, release_label)
+    return upload(directory, version, commit, repository, formats, release_label, replace=replace)
 
 
 if __name__ == '__main__':
@@ -180,11 +173,12 @@ if __name__ == '__main__':
     parser.add_argument('--repository')
     parser.add_argument('--formats', default='all', help='all, linux, or a comma-separated package selection')
     parser.add_argument('--publish', action='store_true', help='Create and publish the remote release')
+    parser.add_argument('--replace', action='store_true', help='Explicitly allow replacement of differing published assets')
     args = parser.parse_args()
     if args.publish:
         if not args.repository:
             parser.error('--repository is required with --publish')
-        publish(args.directory, args.version, args.commit, args.repository, args.formats, args.release_label)
+        publish(args.directory, args.version, args.commit, args.repository, args.formats, args.release_label, args.replace)
     else:
         assets, _ = verify_packages(args.directory, args.version, args.commit, args.formats, args.release_label)
         print('Verified packages:', *(asset.name for asset in assets), sep='\n')

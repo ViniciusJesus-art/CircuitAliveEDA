@@ -3,38 +3,57 @@
 set -Eeuo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.."
 source /etc/os-release
-if [[ $ID != ubuntu || $VERSION_ID != 24.04 || $(uname -m) != x86_64 || ${GITHUB_ACTIONS:-} != true ]]; then
-    printf 'This profile runs on an Ubuntu 24.04 GitHub Actions runner.\n' >&2
+if [[ $ID != ubuntu || $VERSION_ID != 24.04 || $(uname -m) != x86_64 ]]; then
+    printf 'This profile requires Ubuntu 24.04 amd64, natively or in a container.\n' >&2
     exit 1
 fi
+phase=${1:-all}
+case "$phase" in
+    all|tools|check|dependencies|build|package) ;;
+    *) printf 'Unknown build phase: %s\n' "$phase" >&2; exit 1 ;;
+esac
+mkdir -p .circuitalive/logs
+exec > >(tee -a .circuitalive/logs/deb-release.log) 2>&1
+ubuntu_packages=(
+        build-essential cmake ninja-build git ccache pkg-config gettext
+        libwxgtk3.2-dev libwxgtk-webview3.2-dev libboost-all-dev libcairo2-dev libpixman-1-dev
+        libglew-dev libglm-dev freeglut3-dev libglu1-mesa-dev libgtk-3-dev
+        libcurl4-openssl-dev libgit2-dev libsecret-1-dev libspnav-dev
+        libfreetype-dev libharfbuzz-dev libfontconfig1-dev libocct-data-exchange-dev
+        libocct-ocaf-dev libocct-visualization-dev libprotobuf-dev protobuf-compiler
+        unixodbc-dev python3-dev python3-wxgtk4.0 swig zlib1g-dev libzstd-dev
+        libpoppler-dev libpoppler-glib-dev libwayland-dev dpkg-dev
+        autoconf automake libtool bison flex patch libfftw3-dev libsuitesparse-dev
+)
+if [[ $phase == check ]]; then
+    missing=()
+    for package in "${ubuntu_packages[@]}"; do
+        [[ $(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true) == 'install ok installed' ]] || missing+=("$package")
+    done
+    if (( ${#missing[@]} )); then
+        printf 'Missing Ubuntu development packages: %s\nInstall with: bash tools/circuitalive/release/build-deb.sh tools\n' "${missing[*]}" >&2
+        exit 1
+    fi
+    exit 0
+fi
+if [[ $phase == all || $phase == tools ]]; then
+    elevate=(); if [[ $EUID -ne 0 ]]; then elevate=(sudo); fi
+    "${elevate[@]}" apt-get update
+    "${elevate[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y "${ubuntu_packages[@]}"
+fi
+if [[ $phase == tools ]]; then exit 0; fi
+# Containers run as root against the host checkout.
+if [[ $EUID -eq 0 ]]; then git config --global --add safe.directory "$PWD"; fi
 : "${RELEASE_VERSION:?Missing release version}"
 : "${RELEASE_COMMIT:?Missing source commit}"
 if [[ ! $RELEASE_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+-(alpha\.)?[0-9]+(\.[0-9]+){0,3}$ || $(git rev-parse HEAD) != "$RELEASE_COMMIT" ]]; then
     printf 'Invalid release version or source checkout.\n' >&2
     exit 1
 fi
-phase=${1:-all}
-case "$phase" in
-    all|tools|dependencies|build) ;;
-    *) printf 'Unknown build phase: %s\n' "$phase" >&2; exit 1 ;;
-esac
-mkdir -p .circuitalive/logs
-exec > >(tee -a .circuitalive/logs/deb-release.log) 2>&1
-if [[ $phase == all || $phase == tools ]]; then
-    sudo apt-get update
-    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y \
-        build-essential cmake ninja-build git ccache pkg-config gettext \
-        libwxgtk3.2-dev libwxgtk-webview3.2-dev libboost-all-dev libcairo2-dev libpixman-1-dev \
-        libglew-dev libglm-dev freeglut3-dev libglu1-mesa-dev libgtk-3-dev \
-        libcurl4-openssl-dev libgit2-dev libsecret-1-dev libspnav-dev \
-        libfreetype-dev libharfbuzz-dev libfontconfig1-dev libocct-data-exchange-dev \
-        libocct-ocaf-dev libocct-visualization-dev libprotobuf-dev protobuf-compiler \
-        unixodbc-dev python3-dev python3-wxgtk4.0 swig zlib1g-dev libzstd-dev \
-        libpoppler-dev libpoppler-glib-dev libwayland-dev dpkg-dev \
-        autoconf automake libtool bison flex patch libfftw3-dev libsuitesparse-dev
-fi
-if [[ $phase == tools ]]; then exit 0; fi
 
+
+build="${CA_RELEASE_BUILD_DIR:-build/deb}"
+stage="${CA_RELEASE_STAGE_DIR:-stage/deb}"
 ngroot="$PWD/.circuitalive/deb-deps"
 jobs=${CIRCUITALIVE_JOBS:-2}
 cache_helper=tools/circuitalive/release/deb-dependency-cache.py
@@ -57,8 +76,9 @@ lock = json.loads(Path('tools/circuitalive/release/linux-toolchain.json').read_t
 for name in ('ubuntu_ngspice', 'ubuntu_nng'):
     entry = lock[name]
     archive = Path('.circuitalive') / (name + '.tar.gz')
-    with urllib.request.urlopen(entry['url'], timeout=120) as source, archive.open('wb') as dest:
-        shutil.copyfileobj(source, dest)
+    if not archive.exists() or hashlib.sha256(archive.read_bytes()).hexdigest() != entry['sha256']:
+        with urllib.request.urlopen(entry['url'], timeout=120) as source, archive.open('wb') as dest:
+            shutil.copyfileobj(source, dest)
     with archive.open('rb') as stream:
         if hashlib.file_digest(stream, 'sha256').hexdigest() != entry['sha256']:
             raise SystemExit(f'Source checksum mismatch: {name}')
@@ -104,7 +124,8 @@ export CCACHE_DIR="$PWD/.circuitalive/ccache-deb" CCACHE_BASEDIR="$PWD" CCACHE_M
 export CCACHE_COMPILERCHECK=content
 ccache --zero-stats
 trap 'ccache --show-stats || true' EXIT
-cmake -S . -B build/deb -G Ninja \
+if [[ $phase == all || $phase == build ]]; then
+cmake -S . -B "$build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release '-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG' \
     '-DCMAKE_C_FLAGS_RELEASE=-O2 -DNDEBUG' -DCMAKE_INSTALL_PREFIX=/opt/circuitaliveeda \
     -DCMAKE_INSTALL_LIBDIR=lib -DPYTHON_SITE_PACKAGE_PATH=lib/python3/dist-packages \
@@ -118,13 +139,21 @@ cmake -S . -B build/deb -G Ninja \
     -DKICAD_SCRIPTING_WXPYTHON=ON -DKICAD_IPC_API=ON -DKICAD_USE_SENTRY=OFF \
     -DKICAD_UPDATE_CHECK=OFF -DKICAD_INSTALL_DEMOS=ON -DUSE_CCACHE=ON \
     -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link
-cmake --build build/deb --parallel "$jobs" --target qa_interactive_sim
-python3 tools/circuitalive/release/prepare-runtime.py build/deb/eeschema/sim "$ngroot/lib/ngspice"
-export SPICE_SCRIPTS="$PWD/build/deb/eeschema/sim/ngspice/scripts"
-ctest --test-dir build/deb --output-on-failure --no-tests=error -R '^qa_interactive_sim$'
-cmake --build build/deb --parallel "$jobs"
-DESTDIR="$PWD/stage/deb" cmake --install build/deb
+cmake --build "$build" --parallel "$jobs" --target qa_interactive_sim
+python3 tools/circuitalive/release/prepare-runtime.py "$build/eeschema/sim" "$ngroot/lib/ngspice"
+export SPICE_SCRIPTS="$PWD/$build/eeschema/sim/ngspice/scripts"
+ctest --test-dir "$build" --output-on-failure --no-tests=error -R '^qa_interactive_sim$'
+cmake --build "$build" --parallel "$jobs"
+DESTDIR="$PWD/$stage" cmake --install "$build"
+python3 tools/circuitalive/release/release_metadata.py record-build --stage "$stage" --version "$RELEASE_VERSION" --commit "$RELEASE_COMMIT"
+fi
+if [[ $phase == build ]]; then exit 0; fi
+python3 tools/circuitalive/release/release_metadata.py verify-build --stage "$stage" --version "$RELEASE_VERSION" --commit "$RELEASE_COMMIT"
+# Package a copy so stripping/bundling never invalidates the reusable install stage.
+rm -rf stage/deb-package
+mkdir -p stage/deb-package
+cp -a "$stage/." stage/deb-package/
 python3 tools/circuitalive/release/prepare-source-libraries.py --directory .circuitalive/deb-libraries
-python3 tools/circuitalive/release/package-deb.py --stage stage/deb \
+python3 tools/circuitalive/release/package-deb.py --stage stage/deb-package \
     --libraries .circuitalive/deb-libraries --ngspice "$ngroot" \
     --version "$RELEASE_VERSION" --commit "$RELEASE_COMMIT" --output dist
