@@ -778,6 +778,61 @@ BOOST_AUTO_TEST_CASE(ProgrammableDeferredIdlePeersPreserveInputEdgesWakeupsAndPr
     BOOST_CHECK_EQUAL(edges,1u);
 }
 
+BOOST_FIXTURE_TEST_CASE(ProgrammableUnpoweredAvrWaitsInHeldWindowsAndDetectsPowerChanges,PROGRAM_FILES)
+{
+    auto device=AvrConfig(Firmware("unpowered-held",DigitalOutput(true)));
+    device.autonomousWindowSeconds=0;
+    PROGRAMMABLE_RUNTIME runtime;runtime.Configure({device});
+    auto off=AvrInputs();for(auto& input:off)if(input.pin=="VCC")input.voltage=0;
+    runtime.AdvanceTo(1e-6,off);
+    const auto start=runtime.Statistics().windows;
+    for(unsigned i=1;i<=10;++i)
+    {
+        const auto target=1e-6+i*.001;
+        runtime.AdvanceTo(target,off,false,true);
+        BOOST_CHECK_CLOSE(runtime.Time(),target,1e-8);
+        BOOST_CHECK(PinDrive(runtime,"PB5")==PROGRAMMABLE_DRIVE::HIGH_IMPEDANCE);
+    }
+    BOOST_CHECK_EQUAL(runtime.Statistics().windows-start,10u);
+    const auto poweredAt=runtime.Time();
+    runtime.AdvanceTo(poweredAt+.001,AvrInputs(),false,true);
+    BOOST_CHECK_LE(runtime.Time()-poweredAt,1e-6);
+    while(runtime.Time()<poweredAt+10e-6)runtime.AdvanceTo(poweredAt+10e-6,AvrInputs(),false,true);
+    BOOST_CHECK(PinDrive(runtime,"PB5")==PROGRAMMABLE_DRIVE::HIGH);
+    const auto removedAt=runtime.Time();
+    const auto edges=runtime.AdvanceTo(removedAt+.001,off,false,true);
+    BOOST_CHECK(PinDrive(runtime,"PB5")==PROGRAMMABLE_DRIVE::HIGH_IMPEDANCE);
+    const auto released=std::find_if(edges.begin(),edges.end(),[](const auto& event){return event.pin=="PB5";});
+    BOOST_REQUIRE(released!=edges.end());BOOST_CHECK_EQUAL(released->time,removedAt);
+}
+
+BOOST_AUTO_TEST_CASE(ProgrammableHeldInputsDoNotRequireFixedSupplyLookahead)
+{
+    PROGRAMMABLE_DEVICE_CONFIG device;device.id="U1";device.device="held-only";device.pins={"IN","OUT"};
+    device.source=R"JS(globalThis.createDevice=config=>{let now=0,held=0,regular=0;
+      function step(t,inputs){const events=[{pin:'OUT',drive:inputs[0].voltage?2:1,time:now}];now=t;return events;}
+      return {nextEventTime:()=>now+config.quantumSeconds,
+        advanceTo:(t,i)=>{regular++;return step(t,i);},
+        prepareHeldWindow:(t,i)=>{held++;const events=step(t,i);return {time:now,events,needsInputs:true};},
+        presentation:()=>({held,regular})};};)JS";
+    PROGRAMMABLE_RUNTIME runtime;runtime.Configure({device});
+    BOOST_CHECK_EQUAL(device.autonomousWindowSeconds,0);
+    BOOST_CHECK_EQUAL(runtime.HeldInputWindow(),.001);
+    runtime.AdvanceTo(1e-6,{{"U1","IN",0}});
+    auto state=nlohmann::json::parse(runtime.Presentation().at("U1"));
+    BOOST_CHECK_EQUAL(state.at("regular"),1);BOOST_CHECK_EQUAL(state.at("held"),0);
+    runtime.AdvanceTo(.001,{{"U1","IN",0}},false,true);
+    BOOST_CHECK_EQUAL(runtime.Time(),.001);
+    const auto edge=runtime.AdvanceTo(.002,{{"U1","IN",5}},false,true);
+    BOOST_REQUIRE_EQUAL(edge.size(),1);BOOST_CHECK_EQUAL(edge[0].time,.001);
+    BOOST_CHECK(edge[0].drive==PROGRAMMABLE_DRIVE::HIGH);
+    state=nlohmann::json::parse(runtime.Presentation().at("U1"));BOOST_CHECK_EQUAL(state.at("held"),2);
+    auto peer=device;peer.id="U2";runtime.Configure({device,peer});
+    BOOST_CHECK_EQUAL(runtime.HeldInputWindow(),0); // Peer feedback retains its input barriers.
+    device.source="globalThis.createDevice=()=>({nextEventTime:()=>1,advanceTo:()=>[]});";
+    runtime.Configure({device});BOOST_CHECK_EQUAL(runtime.HeldInputWindow(),0);
+}
+
 BOOST_AUTO_TEST_CASE(ProgrammableHeldInputGrantStopsAtTheFirstPeerWakeup)
 {
     PROGRAMMABLE_DEVICE_CONFIG active;

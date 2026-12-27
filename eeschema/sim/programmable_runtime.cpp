@@ -350,7 +350,7 @@ struct DEVICE
         VALUE horizon(context,JS_GetPropertyStr(context,object,"idleUntil"));
         idleCapable=cooperative&&JS_IsFunction(context,idle.value)&&JS_IsFunction(context,horizon.value);
         VALUE held(context,JS_GetPropertyStr(context,object,"prepareHeldWindow"));
-        heldCapable=cooperative&&JS_IsFunction(context,held.value);
+        heldCapable=JS_IsFunction(context,held.value);
         VALUE immutable(context,JS_GetPropertyStr(context,object,"immutableInputSnapshots"));
         immutableInputSnapshots=JS_IsBool(immutable.value)&&JS_ToBool(context,immutable.value);
         UpdateNext( 0.0 );
@@ -379,10 +379,11 @@ struct DEVICE
     {
         JS_UpdateStackTop( runtime );
         VALUE prepareMethod( context, JS_GetPropertyStr( context, object, "prepareWindow" ) );
-        const bool adaptive = config.autonomousWindowSeconds > 0 && JS_IsFunction( context, prepareMethod.value );
+        const bool adaptive = held || ( config.autonomousWindowSeconds > 0 && JS_IsFunction( context, prepareMethod.value ) );
         this->cooperative = adaptive;
         if( !adaptive ) needsInputs = true;
-        if( adaptive ) to = std::min( to, from + config.autonomousWindowSeconds );
+        if( adaptive ) to = std::min( to, from + ( held && config.autonomousWindowSeconds == 0
+                                                  ? .001 : config.autonomousWindowSeconds ) );
         if( config.autonomousWindowSeconds > 0 && !adaptive ) to = std::min( to, from + config.quantumSeconds );
         VALUE time( context, JS_NewFloat64( context, to ) );
         VALUE arg( context, Inputs( inputs ) );
@@ -814,6 +815,13 @@ double PROGRAMMABLE_RUNTIME::NextEventTime() const
 }
 
 double PROGRAMMABLE_RUNTIME::Time() const { return m_impl->time; }
+double PROGRAMMABLE_RUNTIME::HeldInputWindow() const
+{
+    if(m_impl->devices.size()!=1||!m_impl->devices.front()->heldCapable)return 0;
+    const auto window=m_impl->devices.front()->config.autonomousWindowSeconds;
+    return window>0?window:.001;
+}
+
 double PROGRAMMABLE_RUNTIME::SafeIdleUntil() const
 {
     if(m_impl->devices.empty())return m_impl->time;

@@ -14,19 +14,16 @@ namespace CIRCUITALIVE
 {
 bool EnsureArduinoIntegration(wxWindow* parent,bool showSuccess)
 {
-#ifdef _WIN32
-    throw std::runtime_error("Arduino IDE upload is currently available on Linux");
-#endif
     const auto home=std::filesystem::u8path(wxGetHomeDir().ToStdString(wxConvUTF8));
     const auto application=ExecutablePath();
     auto source=application.parent_path().parent_path()/"share"/"circuitalive"/"arduino"/"avr";
     auto ancestor=application.parent_path();
     for(unsigned i=0;i<6&&!std::filesystem::exists(source/"boards.txt");++i)
     {source=ancestor/"simulation"/"arduino"/"avr";ancestor=ancestor.parent_path();}
-    auto helper=std::filesystem::u8path(FindSessionWorker(PathUtf8(application))).parent_path()/"circuitalive-arduino-discovery";
+    auto helper=std::filesystem::u8path(FindSessionWorker(PathUtf8(application))).parent_path()/ARDUINO_DISCOVERY_NAME;
     ancestor=application.parent_path();
     for(unsigned i=0;i<6&&!std::filesystem::is_regular_file(helper);++i)
-    {helper=ancestor/"eeschema/sim/circuitalive-arduino-discovery";ancestor=ancestor.parent_path();}
+    {helper=ancestor/"eeschema"/"sim"/ARDUINO_DISCOVERY_NAME;ancestor=ancestor.parent_path();}
     std::atomic<unsigned> stage=0;
     bool canceled=false;
     auto run=[&](auto task)

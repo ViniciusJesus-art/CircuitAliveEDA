@@ -5,6 +5,7 @@
 #include <sstream>
 #include <set>
 #include <array>
+#include <vector>
 #include <nlohmann/json.hpp>
 
 namespace CIRCUITALIVE
@@ -85,7 +86,11 @@ std::filesystem::path FindArduinoSketchbook(const std::filesystem::path& home)
     }
     catch(const nlohmann::json::exception&){}
     if(unresolved||configured.size()>1)return {};
-    const auto defaults=home/"Arduino";
+    const auto defaults=home/
+#ifdef _WIN32
+        "Documents"/
+#endif
+        "Arduino";
     return std::filesystem::is_directory(defaults)?defaults:std::filesystem::path{};
 }
 
@@ -103,6 +108,17 @@ bool SameFile(const std::filesystem::path& a,const std::filesystem::path& b)
         if(first.gcount()!=second.gcount()||!std::equal(x.begin(),x.begin()+first.gcount(),y.begin()))return false;
     }
     return first.eof()&&second.eof();
+}
+std::vector<std::filesystem::path> HelperFiles(const std::filesystem::path& helper)
+{
+    std::vector<std::filesystem::path> files{helper};
+#ifdef _WIN32
+    // The IDE launches its copy outside our bin directory. Ship the app-local
+    // MSVC runtime too, so a clean Windows install needs no global redist.
+    for(const auto* name:{"msvcp140.dll","msvcp140_atomic_wait.dll","vcruntime140.dll","vcruntime140_1.dll"})
+        if(std::filesystem::is_regular_file(helper.parent_path()/name))files.push_back(helper.parent_path()/name);
+#endif
+    return files;
 }
 }
 void RememberArduinoSketchbook(const std::filesystem::path& home,const std::filesystem::path& sketchbook)
@@ -125,9 +141,12 @@ bool ArduinoIntegrationCurrent(const std::filesystem::path& sketchbook,
     const std::filesystem::path& source,const std::filesystem::path& helper)
 {
     const auto target=sketchbook/"hardware"/"circuitalive"/"avr";
-    return std::filesystem::is_regular_file(target/"circuitalive-platform.txt")
+    if(!(std::filesystem::is_regular_file(target/"circuitalive-platform.txt")
         &&SameFile(source/"boards.txt",target/"boards.txt")&&SameFile(source/"platform.txt",target/"platform.txt")
-        &&SameFile(helper,target/"tools"/"circuitalive-arduino-discovery");
+        &&SameFile(helper,target/"tools"/ARDUINO_DISCOVERY_NAME)))return false;
+    for(const auto& file:HelperFiles(helper))
+        if(file!=helper&&!SameFile(file,target/"tools"/file.filename()))return false;
+    return true;
 }
 void InstallArduinoIntegration(const std::filesystem::path& sketchbook,
     const std::filesystem::path& source,const std::filesystem::path& helper)
@@ -148,8 +167,13 @@ void InstallArduinoIntegration(const std::filesystem::path& sketchbook,
         std::filesystem::copy_file(source/name,staged,std::filesystem::copy_options::overwrite_existing);
         ReplaceSavedFile(staged,target/name);
     }
-    const auto staged=target/"tools"/"discovery.new";
-    std::filesystem::copy_file(helper,staged,std::filesystem::copy_options::overwrite_existing);
-    ReplaceSavedFile(staged,target/"tools"/"circuitalive-arduino-discovery");
+    for(const auto& file:HelperFiles(helper))
+    {
+        const auto destination=target/"tools"/(file==helper?std::filesystem::path(ARDUINO_DISCOVERY_NAME):file.filename());
+        if(SameFile(file,destination))continue;
+        auto staged=destination;staged+=".new";
+        std::filesystem::copy_file(file,staged,std::filesystem::copy_options::overwrite_existing);
+        ReplaceSavedFile(staged,destination);
+    }
 }
 }

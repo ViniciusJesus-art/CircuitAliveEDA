@@ -259,6 +259,12 @@ and multiple active peers retain ordinary input barriers. Presentation and
 transaction exchange flush any deferred interval before reading device state.
 The configured input quantum still limits ADC, RX, EXTI and external-clock
 sampling whenever the coordinator cannot prove that inputs remain held.
+In a memoryless circuit, a single MCU with a held-input backend may use bounded
+windows even when its supply is floating or off. The solver must prove stable
+independent inputs and cap each window at native-device deadlines. GPIO edges
+still yield for electrical feedback. Without that proof, the configured input
+sampling period remains in effect; changing power and reset are not skipped.
+
 Compiler-certified UART connections to Host Bridge can instead use its explicit
 poll/frame deadlines. This requires fixed power/control references and a purely
 resistive interface network. Capacitors, independent drivers and unknown models

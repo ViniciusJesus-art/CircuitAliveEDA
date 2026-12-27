@@ -3,5 +3,8 @@ version=0.1.0
 # Compilation recipes and libraries come from arduino:avr; no duplicate core.
 # This local development platform uses Arduino's recipe discovery syntax.
 pluggable_discovery.circuitalive.pattern="{runtime.platform.path}/tools/circuitalive-arduino-discovery"
+pluggable_discovery.circuitalive.pattern.windows="{runtime.platform.path}/tools/circuitalive-arduino-discovery.exe"
 pluggable_monitor.pattern.serial="{runtime.platform.path}/tools/circuitalive-arduino-discovery" --monitor
+pluggable_monitor.pattern.serial.windows="{runtime.platform.path}/tools/circuitalive-arduino-discovery.exe" --monitor
 tools.circuitalive.upload.pattern="{runtime.platform.path}/tools/circuitalive-arduino-discovery" --upload "{upload.port.address}" "{runtime.tools.avrdude.path}/bin/avrdude" "{runtime.tools.avrdude.path}/etc/avrdude.conf" "{build.path}/{build.project_name}.hex"
+tools.circuitalive.upload.pattern.windows="{runtime.platform.path}/tools/circuitalive-arduino-discovery.exe" --upload "{upload.port.address}" "{runtime.tools.avrdude.path}/bin/avrdude.exe" "{runtime.tools.avrdude.path}/etc/avrdude.conf" "{build.path}/{build.project_name}.hex"

@@ -1,4 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+#ifdef _WIN32
+#include <sim/arduino_socket.h>
+#endif
 #include <boost/test/unit_test.hpp>
 #include <circuitalive/circuit_snapshot.h>
 #include <circuitalive/simulation_model.h>
@@ -14,6 +17,7 @@
 #include <thread>
 #include <random>
 #include <sim/platform_runtime.h>
+#include <sim/interactive_sim_protocol.h>
 #ifndef _WIN32
 #include <fcntl.h>
 #include <sys/socket.h>
@@ -247,7 +251,61 @@ BOOST_AUTO_TEST_CASE(HeldInputWindowsYieldForGpioFeedbackAndPreserveEdgeTimes)
     for(std::size_t i=0;i<held.size();i++)
     {BOOST_CHECK_EQUAL(held[i].first,reference[i].first);BOOST_CHECK_SMALL(held[i].second-reference[i].second,1e-12);}
 }
-#ifndef _WIN32
+#ifdef _WIN32
+BOOST_AUTO_TEST_CASE(WindowsBoardTransportSupportsSerialBaudUploadPauseAndReconnect)
+{
+    namespace io=ARDUINO_IO;
+    HOST_CONNECTION_CONFIG config;config.id="A1.usb";config.transport="arduino";
+    config.contextJson=R"({"options":{"arduinoBoard":"uno","programmerTarget":"A1"}})";
+    auto backend=CreateArduinoBackend(nullptr);backend->Open(config);
+    auto second=CreateArduinoBackend(nullptr);second->Open(config);
+    BOOST_CHECK_NE(backend->Endpoint(),second->Endpoint());
+    const auto endpoint=backend->Endpoint();
+    const auto upload=endpoint.substr(endpoint.find("upload=")+7);
+    const auto serial=endpoint.substr(0,endpoint.find(';'));
+    struct SOCKET_OWNER {io::SOCKET_HANDLE value;~SOCKET_OWNER(){io::Close(value);}};
+    SOCKET_OWNER client{io::Connect(upload)};
+    auto packet=[&](ARDUINO_PACKET type)
+    {
+        for(unsigned i=0;i<200;i++)
+        {
+            if(auto bytes=backend->Read();bytes&&bytes->at(0)==std::uint8_t(type))return *bytes;
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        BOOST_ERROR("Missing Windows Arduino packet");return std::vector<std::uint8_t>{};
+    };
+    const auto connected=packet(ARDUINO_PACKET::CONNECT);BOOST_REQUIRE_EQUAL(connected.size(),5);
+    std::uint32_t generation=0;for(unsigned i=0;i<4;i++)generation|=std::uint32_t(connected[i+1])<<(8*i);
+    const std::uint8_t request[]={0x30,0x20};BOOST_REQUIRE_EQUAL(io::Send(client.value,request,2),2);
+    BOOST_CHECK(packet(ARDUINO_PACKET::PROGRAM)==ArduinoPacket(ARDUINO_PACKET::PROGRAM,generation,{0x30,0x20}));
+    auto reply=ArduinoPacket(ARDUINO_PACKET::PROGRAM,generation,{0x14,0x10});
+    BOOST_CHECK(backend->Write(reply.data(),reply.size())==reply.size());
+    std::uint8_t bytes[2]{};int count=-1;
+    for(unsigned i=0;i<200&&count<0;i++){count=io::Receive(client.value,bytes,2);std::this_thread::sleep_for(std::chrono::milliseconds(2));}
+    BOOST_REQUIRE_EQUAL(count,2);BOOST_CHECK_EQUAL(bytes[0],0x14);BOOST_CHECK_EQUAL(bytes[1],0x10);
+    SOCKET_OWNER monitor{io::Connect(serial.substr(13))};io::FRAMED link;
+    BOOST_REQUIRE(link.Queue(ArduinoPacket(ARDUINO_PACKET::BAUD,0,{0x00,0xc2,0x01,0x00})));link.Flush(monitor.value);
+    BOOST_CHECK(packet(ARDUINO_PACKET::BAUD)==ArduinoPacket(ARDUINO_PACKET::BAUD,0,{0x00,0xc2,0x01,0x00}));
+    BOOST_REQUIRE(link.Queue(ArduinoPacket(ARDUINO_PACKET::SERIAL,0,{0,0xff,0x20})));link.Flush(monitor.value);
+    BOOST_CHECK(packet(ARDUINO_PACKET::SERIAL)==ArduinoPacket(ARDUINO_PACKET::SERIAL,0,{0,0xff,0x20}));
+    reply=ArduinoPacket(ARDUINO_PACKET::SERIAL,0,{0xab,0xcd});BOOST_CHECK(backend->Write(reply.data(),reply.size())==reply.size());
+    std::vector<std::uint8_t> received;
+    for(unsigned i=0;i<200&&received.empty();i++){backend->Read();received=link.Read(monitor.value);std::this_thread::sleep_for(std::chrono::milliseconds(2));}
+    BOOST_CHECK(received==ArduinoPacket(ARDUINO_PACKET::SERIAL,0,{0xab,0xcd}));
+    backend->Pause(true);packet(ARDUINO_PACKET::DISCONNECT);
+    BOOST_CHECK_EQUAL(io::Receive(client.value,bytes,2),0);
+    BOOST_REQUIRE(link.Queue(ArduinoPacket(ARDUINO_PACKET::SERIAL,0,{0x42})));link.Flush(monitor.value);
+    BOOST_CHECK(packet(ARDUINO_PACKET::SERIAL)==ArduinoPacket(ARDUINO_PACKET::SERIAL,0,{0x42}));
+    backend->Pause(false);
+    SOCKET_OWNER next{io::Connect(upload)};const auto reconnected=packet(ARDUINO_PACKET::CONNECT);
+    BOOST_CHECK(reconnected!=connected);
+    // Late replies to a disconnected upload must not reach its replacement.
+    reply=ArduinoPacket(ARDUINO_PACKET::PROGRAM,generation,{0x14,0x10});backend->Write(reply.data(),reply.size());
+    BOOST_CHECK_EQUAL(io::Receive(next.value,bytes,2),-1);
+    backend.reset();second.reset();
+    BOOST_CHECK_THROW(io::Connect(upload),std::runtime_error);
+}
+#else
 BOOST_AUTO_TEST_CASE(TwoBoardsKeepSerialUploadQueuesAndResourceLifetimesIndependent)
 {
     HOST_BRIDGE bridge;std::vector<HOST_CONNECTION_CONFIG> connections;
@@ -315,6 +373,41 @@ BOOST_AUTO_TEST_CASE(TwoBoardsKeepSerialUploadQueuesAndResourceLifetimesIndepend
         BOOST_CHECK(!std::filesystem::exists(connection.endpoint.substr(0,connection.endpoint.find(';'))));
 }
 #endif
+BOOST_AUTO_TEST_CASE(ArduinoBlinkDiagnostic,*boost::unit_test::disabled())
+{
+    const auto* directory=std::getenv("CIRCUITALIVE_ARDUINO_BLINK_DIAGNOSTIC");
+    if(!directory)return;
+    const auto path=std::filesystem::u8path(directory);
+    CIRCUIT_COMPONENT uno{"A1","MCU_Module:Arduino_UNO_R3","Arduino_UNO_R3",
+        {{"5","vcc"},{"6","0"},{"7","0"},{"29","0"},{"3","vcc"},{"30","vcc"},{"28","led"}}};
+    uno.projectDirectory=directory;
+    uno.resources["firmware"]={PathUtf8(path/"firmware/Blink.ino.hex"),"auto",0};
+    for(const auto& pin:MODEL_REPOSITORY().SelectModel(uno).pins)uno.pins.try_emplace(pin.defaultPin,"");
+    std::vector<CIRCUIT_COMPONENT> parts;
+    if(std::getenv("CIRCUITALIVE_ARDUINO_BLINK_BARE"))
+    {for(auto& [pin,net]:uno.pins)net.clear();parts={uno};}
+    else parts={{"V1","Simulation_SPICE:VDC","5",{{"1","vcc"},{"2","0"}}},uno,
+        {"R1","Device:R","1k",{{"1","led"},{"2","0"}}}};
+    auto circuit=BuildCircuitSnapshot(parts);
+    const auto& config=circuit.config;
+    auto devices=nlohmann::json::array();
+    for(const auto& device:config.programmableDevices)devices.push_back(PROTOCOL::SerializeProgrammableDevice(device));
+    std::ofstream(path/"configure.json")<<nlohmann::json{{"op","configure"},{"netlist",circuit.netlist},
+        {"step",config.step},{"max_step",config.maxStep},{"horizon",10.},{"uic",config.useInitialConditions},
+        {"capacity",32},{"signals",config.signals},{"programmable_devices",devices},{"memories",nlohmann::json::array()},
+        {"host_access_grants",HostAccessGrantsFor(HostConnectionRequests(config.programmableDevices))},
+        {"accelerate_expressions",config.accelerateExpressions},{"accelerate_stateless",config.accelerateStateless}}.dump();
+    circuit.config.hostAccessGrants=HostAccessGrantsFor(HostConnectionRequests(config.programmableDevices));
+    SESSION_RUNNER runner(CIRCUITALIVE_TEST_WORKER);runner.Start(circuit);
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+    const auto first=runner.View();const auto start=std::chrono::steady_clock::now();
+    std::this_thread::sleep_for(std::chrono::seconds(3));
+    const auto last=runner.View();
+    std::ofstream(path/"playback.json")<<nlohmann::json{{"first",first.sample.latest.time},{"last",last.sample.latest.time},
+        {"wall",std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count()},
+        {"error",last.error},{"requested_speed",last.speed}}.dump();
+    runner.Stop();
+}
 BOOST_AUTO_TEST_CASE(ArduinoIdeEndToEnd,*boost::unit_test::disabled())
 {
     // Opt-in fixture for the real Arduino CLI/IDE toolchain. A companion test
@@ -357,7 +450,7 @@ BOOST_AUTO_TEST_CASE(ArduinoIdeEndToEnd,*boost::unit_test::disabled())
                 {"paused",view.state==EDITOR_SESSION_STATE::PAUSED},
                 {"led",view.sample.latest.values.at(index)},{"requested_speed",view.speed}};
             std::ofstream(path/"sample.new")<<sample.dump();
-            std::filesystem::rename(path/"sample.new",path/"sample.json");
+            ReplaceSavedFile(path/"sample.new",path/"sample.json");
         }
         if(std::filesystem::exists(path/"finish")){finished=true;break;}
         std::this_thread::sleep_for(std::chrono::milliseconds(10));

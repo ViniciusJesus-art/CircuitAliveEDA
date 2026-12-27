@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "arduino_socket.h"
 #include "arduino_monitor.h"
+#include "host_bridge_arduino.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <array>
@@ -130,13 +132,92 @@ private:
         {if(!m_stop)m_emit({{"eventType","port_closed"},{"message",error.what()}});}
     }
 };
+#else
+const std::map<std::string,unsigned> RATES={{"300",300},{"600",600},{"1200",1200},{"2400",2400},
+    {"4800",4800},{"9600",9600},{"19200",19200},{"38400",38400},{"57600",57600},
+    {"115200",115200},{"230400",230400},{"460800",460800},{"500000",500000},
+    {"576000",576000},{"921600",921600},{"1000000",1000000}};
+class MONITOR
+{
+    ARDUINO_IO::SOCKET_HANDLE m_board=ARDUINO_IO::INVALID,m_client=ARDUINO_IO::INVALID;
+    ARDUINO_IO::FRAMED m_link;
+    std::mutex m_mutex;
+    std::atomic<bool> m_stop{false};
+    std::thread m_thread;
+    std::function<void(const JSON&)> m_emit;
+public:
+    explicit MONITOR(std::function<void(const JSON&)> emit):m_emit(std::move(emit)){}
+    ~MONITOR(){Close();}
+    void Configure(const std::string& baud)
+    {
+        std::lock_guard lock(m_mutex);
+        if(m_board==ARDUINO_IO::INVALID)return;
+        const auto rate=RATES.at(baud);std::vector<std::uint8_t> bytes;
+        for(unsigned i=0;i<4;i++)bytes.push_back((rate>>(8*i))&255);
+        if(!m_link.Queue(ArduinoPacket(ARDUINO_PACKET::BAUD,0,bytes)))throw std::runtime_error("Arduino monitor configuration queue is full");
+    }
+    void Close()
+    {
+        m_stop=true;if(m_thread.joinable())m_thread.join();
+        ARDUINO_IO::Close(m_board);ARDUINO_IO::Close(m_client);
+        m_board=m_client=ARDUINO_IO::INVALID;m_link.Reset();
+    }
+    void Open(const std::string& endpoint,const std::string& port,const std::string& baud)
+    {
+        Close();
+        if(!port.starts_with("circuitalive:"))throw std::runtime_error("Invalid CircuitAlive monitor port");
+        try
+        {
+            m_board=ARDUINO_IO::Connect(port.substr(13));Configure(baud);
+            m_client=ARDUINO_IO::Connect(endpoint);
+            m_stop=false;m_thread=std::thread([this]{Run();});
+        }
+        catch(...){Close();throw;}
+    }
+private:
+    void Run()
+    {
+        std::vector<std::uint8_t> toBoard,toClient;std::array<std::uint8_t,4096> bytes{};
+        try
+        {
+            while(!m_stop)
+            {
+                {
+                    std::lock_guard lock(m_mutex);m_link.Flush(m_board);
+                    if(!toBoard.empty()&&m_link.Queue(ArduinoPacket(ARDUINO_PACKET::SERIAL,0,toBoard)))toBoard.clear();
+                    if(toClient.size()<61440)
+                    {
+                        const auto packet=m_link.Read(m_board);
+                        if(!packet.empty())
+                        {
+                            if(packet[0]!=std::uint8_t(ARDUINO_PACKET::SERIAL))throw std::runtime_error("Invalid virtual monitor response");
+                            toClient.insert(toClient.end(),packet.begin()+5,packet.end());
+                        }
+                    }
+                }
+                if(toBoard.empty())
+                {
+                    const auto count=ARDUINO_IO::Receive(m_client,bytes.data(),bytes.size());
+                    if(!count||(count<0&&!ARDUINO_IO::Again()))throw std::runtime_error("IDE monitor client disconnected");
+                    if(count>0)toBoard.assign(bytes.begin(),bytes.begin()+count);
+                }
+                if(!toClient.empty())
+                {
+                    const auto count=ARDUINO_IO::Send(m_client,toClient.data(),toClient.size());
+                    if(count<0){if(!ARDUINO_IO::Again())throw std::runtime_error("IDE monitor client disconnected");}
+                    else toClient.erase(toClient.begin(),toClient.begin()+count);
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            }
+        }
+        catch(const std::exception& error)
+        {if(!m_stop)m_emit({{"eventType","port_closed"},{"message",error.what()}});}
+    }
+};
 #endif
 }
 int RunArduinoMonitor(const std::function<bool(const std::string&)>& validPort)
 {
-#ifdef _WIN32
-    std::cerr<<"The Arduino PTY monitor currently requires Linux\n";return 1;
-#else
     std::mutex output;auto emit=[&](const JSON& value){std::lock_guard lock(output);std::cout<<value.dump()<<std::endl;};
     MONITOR monitor(emit);std::string baud="9600",line;bool hello=false;
     while(std::getline(std::cin,line))
@@ -171,6 +252,5 @@ int RunArduinoMonitor(const std::function<bool(const std::string&)>& validPort)
         catch(const std::exception& error){emit({{"eventType",event},{"error",true},{"message",error.what()}});}
     }
     return 0;
-#endif
 }
 }

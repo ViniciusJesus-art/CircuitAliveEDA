@@ -74,7 +74,6 @@ inline const char* const DIAGNOSTIC_STRINGS[] = {
     wxTRANSLATE( "Too many programmable events in one sampling window" ),
     wxTRANSLATE( "Unsupported directive in interactive SPICE import: " ),
     wxTRANSLATE( "A component deck with a title and .end is required" ),
-    wxTRANSLATE( "Arduino IDE upload is currently available on Linux" ),
     wxTRANSLATE( "Custom SPICE fields require an explicit model file" ),
     wxTRANSLATE( "SPICE library exceeds the interactive import limit" ),
     wxTRANSLATE( "Saved Arduino firmware size does not match board: " ),

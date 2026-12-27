@@ -85344,6 +85344,9 @@ msgstr "Nova PTY e porta TCP de gravação local atribuída pelo sistema operaci
 msgid "Arduino IDE upload is currently available on Linux"
 msgstr "A gravação pela Arduino IDE está disponível no Linux nesta versão"
 
+msgid "New localhost TCP ports for Arduino upload and Serial Monitor"
+msgstr "Novas portas TCP locais para gravação pela Arduino IDE e Monitor Serial"
+
 #: CircuitAlive Arduino IDE integration
 msgid "Programs the simulated Uno application flash and resets the MCU. Uploads stay in this simulation session; Stop restores the configured firmware file. No physical programmer is opened."
 msgstr "Grava a memória Flash de aplicação do Uno simulado e reinicia o MCU. O firmware enviado vale nesta sessão; Stop restaura o arquivo configurado. Nenhum gravador físico é aberto."

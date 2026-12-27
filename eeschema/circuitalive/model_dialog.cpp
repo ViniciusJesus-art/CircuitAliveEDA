@@ -457,9 +457,6 @@ private:
         else if(m_parameterPages->GetPageCount()>1){m_parameterPages->RemovePage(1);m_appearance->Hide();}
         m_files->Show(m_model && !m_model->resources.empty());
         m_arduinoSetup->Show(m_model&&m_model->runtime&&m_model->runtime->optionParameters.contains("arduinoIde"));
-#ifdef _WIN32
-        m_arduinoSetup->Hide();
-#endif
         m_filePath->Show( m_model && !m_model->resources.empty() );
         updateResourcePaths();
         m_makeDefault->Enable(m_model.has_value());
