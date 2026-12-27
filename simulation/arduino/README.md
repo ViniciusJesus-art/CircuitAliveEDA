@@ -1,6 +1,6 @@
 # Arduino IDE integration
 
-Linux support for `MCU_Module:Arduino_UNO_R3`, `Arduino_UNO_R2`,
+Linux and Windows support for `MCU_Module:Arduino_UNO_R3`, `Arduino_UNO_R2`,
 `Arduino_Nano_v3.x` and `Arduino_Nano_v2.x`. The boards share the existing AVR
 CPU/peripheral engine, with separate connector maps and programmer profiles. Bare AVR chips retain file-based firmware loading.
 Other Arduino modules require their own CPU, board pin map and upload protocol;
@@ -60,7 +60,11 @@ A6/A7 as analog-only inputs and both reset contacts. It does not emulate the ATm
 enumeration, Optiboot instructions, DTR/RTS reset, fuse/lock programming, EEPROM
 upload or Burn Bootloader. UART defaults to 8N1. No physical serial/programmer
 device is opened, no system driver is installed, and the listener binds only to
-an OS-assigned `127.0.0.1` port after consent. Windows upload remains unavailable.
+OS-assigned `127.0.0.1` ports after consent. Windows exposes a CircuitAlive port
+through Arduino's pluggable discovery and monitor APIs; no COM driver is required.
+It is visible inside Arduino IDE/CLI, rather than as a system COM device. The
+Windows monitor uses a bounded framed loopback link for UART bytes and baud-rate
+changes; Linux retains its PTY. Upload uses the same STK500v1 programmer on both.
 
 The native discovery tool follows Arduino's pluggable discovery protocol. Records
 are private to the OS user, expire after a crash, and are not read from schematics.
@@ -68,6 +72,9 @@ On Linux they live in `~/.circuitalive-arduino` (mode 0700), so an Arduino IDE
 Flatpak with its usual home, device and network permissions can see the same
 boards without sharing the entire host runtime directory. Sandbox discovery
 uses heartbeat expiry because the worker's host PID is outside its PID namespace.
+Windows records live in `%LOCALAPPDATA%/CircuitAliveEDA/arduino`, with a private
+user ACL, process liveness checks and the same heartbeat expiry. Native helper
+and avrdude recipes use `.exe` on Windows and preserve quoted paths with spaces.
 The installer copies only trusted application recipes and the native helper into
 `<sketchbook>/hardware/circuitalive/avr`, with no Python dependency. This development
 package uses recipe-based discovery; a future Boards Manager distribution should
@@ -76,7 +83,7 @@ declare packaged discovery dependencies. Arduino IDE 1.x is not supported.
 Developer end-to-end check: `qa/tests/cli/test_arduino_ide.py --help`. Use an isolated
 Arduino CLI JSON config with Arduino AVR Boards installed. It compiles real sketches,
 checks board discovery, uploads with the platform's avrdude, checks live GPIO and
-uses Arduino CLI's monitor frontend with the bundled PTY monitor for bidirectional
+uses Arduino CLI's monitor frontend with the bundled monitor for bidirectional
 firmware echo. Linux PTYs do not implement modem-control ioctls required by the
 built-in physical serial monitor, so this adapter deliberately uses raw 8N1 and
 does not claim to emulate DTR/RTS.
@@ -113,7 +120,10 @@ Stop fecha as conexões; Play volta a criar uma porta detectável. A autorizaç�
 conexões continua sendo solicitada a cada execução por segurança. Desative o upload
 nas propriedades se quiser simular a placa sem integração externa.
 
-Esta versão atende Uno R2/R3 e Nano clássicos 2.x/3.x no Linux. O padrão habilitado aplica-se às placas que
+Esta versão atende Uno R2/R3 e Nano clássicos 2.x/3.x no Linux e no Windows.
+No Windows, a porta CircuitAlive aparece na Arduino IDE/CLI sem instalar driver COM;
+upload e Monitor Serial usam conexões locais. No Linux, a serial continua usando PTY.
+O padrão habilitado aplica-se às placas que
 implementarem esse contrato de upload; os demais módulos ainda precisam de seus
 próprios modelos de CPU, mapeamento e protocolo. Chips avulsos continuam recebendo
 firmware por arquivo. O gravador usa STK500v1 funcional; não emula o chip USB, o

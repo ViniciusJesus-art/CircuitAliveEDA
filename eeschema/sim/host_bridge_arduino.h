@@ -12,4 +12,5 @@ std::vector<std::uint8_t> ArduinoPacket(ARDUINO_PACKET,std::uint32_t,
                                      const std::vector<std::uint8_t>& = {});
 std::unique_ptr<HOST_BACKEND> CreateArduinoBackend(std::unique_ptr<HOST_BACKEND> serial);
 std::filesystem::path ArduinoRegistryDirectory();
+void PrepareArduinoRegistryDirectory();
 }

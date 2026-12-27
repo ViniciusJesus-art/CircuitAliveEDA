@@ -1,7 +1,7 @@
 {
   "backend": "ngspice+runtime",
   "category": "Microcontrollers",
-  "description": "Firmware-driven AVR functional model: GPIO, timers/PWM/capture, ADC/comparator, USART, SPI/TWI, watchdog, sleep and Flash self-programming. Configure clock, fuses, supply range/current and input sampling. Oscillator, calibration and consumption use functional approximations. Arduino IDE upload is enabled by default and exposes a virtual board after Host Bridge authorization (Linux). Firmware files are optional in that mode; successful uploads are saved per board in the project and restored on subsequent runs. Uses a functional STK500v1 programmer and electrical UART, without emulating the ATmega16U2 USB chip. VIN and board regulators are not modeled.",
+  "description": "Firmware-driven AVR functional model: GPIO, timers/PWM/capture, ADC/comparator, USART, SPI/TWI, watchdog, sleep and Flash self-programming. Configure clock, fuses, supply range/current and input sampling. Oscillator, calibration and consumption use functional approximations. Arduino IDE upload is enabled by default and exposes a virtual board after Host Bridge authorization (Linux and Windows). Firmware files are optional in that mode; successful uploads are saved per board in the project and restored on subsequent runs. Uses a functional STK500v1 programmer and electrical UART, without emulating the ATmega16U2 USB chip. VIN and board regulators are not modeled.",
   "family": "AVR8",
   "id": "mcu_arduino_uno_r3",
   "license": "GPL-3.0-or-later",

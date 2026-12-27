@@ -8,16 +8,12 @@
 
 *An independent personal project based on [KiCad](https://www.kicad.org/).*
 
-<a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases" title="CircuitAliveEDA-x86_64.exe">
-  <img height="24" src="https://img.shields.io/badge/Windows-Download_EXE-0078D6?style=for-the-badge" alt="Download CircuitAliveEDA-x86_64.exe">
+<a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases/latest/download/CircuitAliveEDA-10.0.7-alpha.4.3.0.exe">
+  <img height="24" src="https://img.shields.io/badge/Windows-Download_EXE-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows">
 </a>
 &nbsp;&nbsp;
-<a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases" title="CircuitAliveEDA-x86_64.AppImage">
-  <img height="24" src="https://img.shields.io/badge/Linux-Download_AppImage-1793D1?style=for-the-badge" alt="Download CircuitAliveEDA-x86_64.AppImage">
-</a>
-&nbsp;&nbsp;
-<a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases" title="CircuitAliveEDA-x86_64.rpm">
-  <img height="24" src="https://img.shields.io/badge/Fedora-Download_RPM-294172?style=for-the-badge" alt="Download CircuitAliveEDA-x86_64.rpm">
+<a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases/latest/download/CircuitAliveEDA-10.0.7-alpha.4.3.0.AppImage">
+  <img height="24" src="https://img.shields.io/badge/Linux-Download_AppImage-1793D1?style=for-the-badge&logo=linux&logoColor=white" alt="Download Linux AppImage">
 </a>
 &nbsp;&nbsp;
 <a href="https://github.com/ViniciusJesus-art/CircuitAliveEDA/releases" title="CircuitAliveEDA-amd64.deb">

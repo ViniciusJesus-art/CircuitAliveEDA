@@ -42,7 +42,6 @@ public:
     }
 };
 }
-#ifndef _WIN32
 BOOST_FIXTURE_TEST_CASE(ArduinoFirstPlaySetupIsInstalledOnceAndReusedWithoutFolderPrompts,ISOLATED_ARDUINO_HOME)
 {
     BOOST_REQUIRE_EQUAL(wxGetHomeDir().ToStdString(wxConvUTF8),PathUtf8(root));
@@ -52,7 +51,7 @@ BOOST_FIXTURE_TEST_CASE(ArduinoFirstPlaySetupIsInstalledOnceAndReusedWithoutFold
     SETUP_DIALOG_HOOK hook;hook.Register();
     BOOST_CHECK(EnsureArduinoIntegration(nullptr));
     BOOST_CHECK_EQUAL(hook.folders,0);BOOST_CHECK_EQUAL(hook.messages,1);
-    BOOST_CHECK(std::filesystem::exists(book/"hardware/circuitalive/avr/tools/circuitalive-arduino-discovery"));
+    BOOST_CHECK(std::filesystem::exists(book/"hardware/circuitalive/avr/tools"/ARDUINO_DISCOVERY_NAME));
     BOOST_CHECK(std::filesystem::exists(root/".circuitalive/arduino-integration.json"));
     // Reopening with no IDE config uses the persisted manual/automatic choice.
     std::filesystem::remove(root/".arduinoIDE/arduino-cli.yaml");
@@ -68,4 +67,3 @@ BOOST_FIXTURE_TEST_CASE(ArduinoMissingSketchbookExplainsFolderSelectionAndAllows
     BOOST_CHECK(!std::filesystem::exists(root/".circuitalive/arduino-integration.json"));
     hook.Unregister();
 }
-#endif

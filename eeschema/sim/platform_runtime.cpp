@@ -55,8 +55,16 @@ void SetRuntimeEnvironment(const char* name,const std::string& value)
 void ReplaceSavedFile(const std::filesystem::path& source,const std::filesystem::path& destination)
 {
 #ifdef _WIN32
-    if(!MoveFileExW(source.c_str(),destination.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))
-        throw std::runtime_error("Cannot replace saved file: "+PathUtf8(destination));
+    for(unsigned attempt=0;;++attempt)
+    {
+        if(MoveFileExW(source.c_str(),destination.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))break;
+        const auto error=GetLastError();
+        // Brief readers (IDE discovery, antivirus or a status monitor) may
+        // deny delete sharing. Preserve atomic replacement and bound retries.
+        if(attempt>=50||(error!=ERROR_SHARING_VIOLATION&&error!=ERROR_LOCK_VIOLATION&&error!=ERROR_ACCESS_DENIED))
+            throw std::runtime_error("Cannot replace saved file: "+PathUtf8(destination));
+        Sleep(5);
+    }
 #else
     std::filesystem::rename(source,destination);
 #endif

@@ -248,6 +248,24 @@ private:
                         else if(compact[i]==')'&&!--depth){ownConductance=i+2==compact.size()&&compact.back()=='}';break;}
                     }
                 }
+                // The compiler also emits a passive supply load: positive
+                // conductance below the operating voltage, constant current
+                // above it. It has no stored state, including on a floating
+                // rail. Keep arbitrary nonlinear/negative feedback excluded.
+                std::smatch supplyLoad;
+                if(std::regex_search(compact,supplyLoad,std::regex(
+                    R"(i=\{([0-9eE.+-]+)\*min\(1,max\(0,v\(([^,()]+),([^,()]+)\)/([0-9eE.+-]+)\)\)\}$)"))
+                    &&supplyLoad[2].str()==positive&&supplyLoad[3].str()==negative)
+                {
+                    try
+                    {
+                        std::size_t a=0,b=0;const auto current=std::stod(supplyLoad[1].str(),&a);
+                        const auto minimum=std::stod(supplyLoad[4].str(),&b);
+                        ownConductance=current>0&&std::isfinite(current)&&minimum>0&&std::isfinite(minimum)
+                            &&a==supplyLoad[1].length()&&b==supplyLoad[4].length();
+                    }
+                    catch(const std::exception&){} // Unrecognized expressions retain normal integration.
+                }
                 for( std::sregex_iterator i( line.begin(), line.end(), function ), end; i != end; ++i )
                     if( !functions.contains( ( *i )[1].str() ) ) return false;
                 for( std::sregex_iterator i( line.begin(), line.end(), voltageRead ), end; i != end; ++i )
@@ -1229,7 +1247,12 @@ private:
         {
             const double external=std::min({m_nativePeripherals.Deadline(),m_nativeSettleDeadline,
                 m_programTransitions.empty()?std::numeric_limits<double>::infinity():*m_programTransitions.begin()});
-            if(external>now+tolerance)boundary=std::min(boundary,external);
+            // A single backend with an explicit held-input contract can also
+            // wait efficiently with a floating/off supply. The circuit proof
+            // and native deadlines provide the bound; no fixed rail is needed.
+            // Dynamic sources, analog storage and peer CPUs retain sampling.
+            if(external>now+tolerance)boundary=std::min({m_programTarget,external,
+                m_programmable.Time()+std::max(window,m_programmable.HeldInputWindow())});
             else deferred=false;
         }
         bool idle=false;

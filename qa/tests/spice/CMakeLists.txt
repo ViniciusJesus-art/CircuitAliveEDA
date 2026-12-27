@@ -189,6 +189,9 @@ if( TARGET circuitalive_sim_session )
         ${PROJECT_SOURCE_DIR}/eeschema/circuitalive/arduino_setup_dialog.cpp
         ${PROJECT_SOURCE_DIR}/eeschema/circuitalive/host_access_dialog.cpp
         ${PROJECT_SOURCE_DIR}/qa/mocks/kicad/common_mocks.cpp )
+    if( WIN32 )
+        target_sources( qa_host_access_gui PRIVATE ${PROJECT_SOURCE_DIR}/resources/msw/qa_spice.rc )
+    endif()
     target_include_directories( qa_host_access_gui SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/thirdparty/nlohmann_json )
     if( MSVC )
         target_link_libraries( qa_host_access_gui PRIVATE circuitalive_interactive_gui )

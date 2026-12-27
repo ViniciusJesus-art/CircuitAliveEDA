@@ -17,6 +17,37 @@ import threading
 import time
 
 
+class ProcessTree:
+    """Retain a job handle so Windows timeouts also stop helper/avrdude children."""
+    def __init__(self, process):
+        self.handle = None
+        if os.name == 'nt':
+            import ctypes
+            from ctypes import wintypes
+            self.kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+            self.kernel.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+            self.kernel.CreateJobObjectW.restype = wintypes.HANDLE
+            self.kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+            self.kernel.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
+            self.kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+            self.handle = self.kernel.CreateJobObjectW(None, None)
+            if not self.handle or not self.kernel.AssignProcessToJobObject(self.handle, int(process._handle)):
+                self.close()
+                process.kill()
+                raise ctypes.WinError(ctypes.get_last_error())
+
+    def kill(self, process):
+        if self.handle:
+            self.kernel.TerminateJobObject(self.handle, 1)
+        else:
+            os.killpg(process.pid, signal.SIGKILL)
+
+    def close(self):
+        if self.handle:
+            self.kernel.CloseHandle(self.handle)
+            self.handle = None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--qa', type=Path, required=True)
@@ -40,19 +71,23 @@ def main():
     (platform / 'tools').mkdir(parents=True, exist_ok=True)
     for name in ('boards.txt', 'platform.txt'):
         shutil.copy2(root / 'simulation/arduino/avr' / name, platform / name)
-    shutil.copy2(args.discovery, platform / 'tools/circuitalive-arduino-discovery')
+    helper_name = 'circuitalive-arduino-discovery' + ('.exe' if os.name == 'nt' else '')
+    shutil.copy2(args.discovery, platform / 'tools' / helper_name)
     cli = [str(args.cli.resolve()), '--config-file', str(args.config.resolve())]
 
     def run(arguments, name):
         process = subprocess.Popen(cli + arguments, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                    text=True, start_new_session=True)
+        tree = ProcessTree(process)
         try:
             stdout, stderr = process.communicate(timeout=35)
         except subprocess.TimeoutExpired:
-            os.killpg(process.pid, signal.SIGKILL)
-            stdout, stderr = process.communicate()
+            tree.kill(process)
+            stdout, stderr = process.communicate(timeout=5)
             (artifacts / (name + '.log')).write_text(stdout + stderr)
             raise
+        finally:
+            tree.close()
         (artifacts / (name + '.log')).write_text(stdout + stderr)
         if process.returncode:
             raise RuntimeError(name + ': ' + stdout + stderr)
@@ -83,7 +118,7 @@ def main():
                         value = json.loads(path.read_text())
                         if predicate(value):
                             return value
-                    except (FileNotFoundError, json.JSONDecodeError):
+                    except (FileNotFoundError, PermissionError, json.JSONDecodeError):
                         pass
                     time.sleep(.03)
                 raise TimeoutError(str(path))

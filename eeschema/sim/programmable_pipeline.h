@@ -27,6 +27,7 @@ public:
         const std::vector<PROGRAMMABLE_PIN_INPUT>& aInputs, double aBatchTarget = 0,
         bool aInputsHeldWhileIdle = false, bool aAllowDeferredIdle = false );
     double SafeIdleUntil() const { return m_future.valid() ? m_time : m_runtime.SafeIdleUntil(); }
+    double HeldInputWindow() const { return m_future.valid() ? 0 : m_runtime.HeldInputWindow(); }
     double Time() const { return m_time; }
     std::vector<HOST_USB_TRANSFER> ExchangeUSB(const std::string& id,const std::vector<HOST_USB_TRANSFER>& requests)
     { if(m_future.valid())throw std::runtime_error("USB exchange cannot cross a speculative runtime window"); return m_runtime.ExchangeUSB(id,requests); }

@@ -49,8 +49,7 @@ HOST_ACCESS_DIALOG::HOST_ACCESS_DIALOG( wxWindow* parent,
             operation = _( "Create an Arduino IDE serial port and allow firmware uploads" );
             endpoint = _( "New PTY and an OS-assigned localhost TCP upload port" );
 #ifdef _WIN32
-            endpoint = _( "Arduino IDE upload is currently available on Linux" );
-            m_canAuthorize = false;
+            endpoint = _( "New localhost TCP ports for Arduino upload and Serial Monitor" );
 #endif
         }
         else if( c.transport == "pty" )

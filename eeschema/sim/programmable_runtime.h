@@ -52,6 +52,9 @@ public:
     // Common quiet horizon, available only when all private frontiers fit in
     // overlapping intervals without an internal wake-up or unpublished edge.
     double SafeIdleUntil() const;
+    /// Optional single-device window, usable only while the solver explicitly
+    /// guarantees held inputs. Independent of a fixed supply/reset proof.
+    double HeldInputWindow() const;
     std::vector<PROGRAMMABLE_PIN_STATE> States() const;
     /// Transaction I/O at a confirmed frontier; no OS access is exposed to scripts.
     std::vector<HOST_USB_TRANSFER> ExchangeUSB( const std::string&, const std::vector<HOST_USB_TRANSFER>& );
