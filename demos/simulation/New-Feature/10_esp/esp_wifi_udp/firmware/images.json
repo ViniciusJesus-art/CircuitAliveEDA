@@ -1,0 +1,12 @@
+{
+  "esp8266peer": {
+    "chip": "esp8266",
+    "output": "esp8266.caesp",
+    "wifi": true
+  },
+  "esp32peer": {
+    "chip": "esp32",
+    "output": "esp32.caesp",
+    "wifi": false
+  }
+}

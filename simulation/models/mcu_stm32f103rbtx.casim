@@ -433,6 +433,20 @@
       "default": "10m",
       "min": 0,
       "max": 10
+    },
+    {
+      "id": "gdb_enabled",
+      "label": "Enable CubeIDE / GDB remote debugging (0/1)",
+      "default": "0",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "gdb_port",
+      "label": "GDB localhost TCP port",
+      "default": "3333",
+      "min": 1,
+      "max": 65535
     }
   ],
   "resources": [
@@ -463,6 +477,10 @@
       "../runtime/stm32-system.js",
       "../runtime/stm32-usb.js",
       "../runtime/stm32-ethernet.js",
+      "../runtime/stm32-can.js",
+      "../runtime/stm32-storage.js",
+      "../runtime/stm32-media.js",
+      "../runtime/stm32-protection.js",
       "../runtime/stm32.js"
     ],
     "clock_parameter": "clock_hz",
@@ -768,6 +786,10 @@
         "dp": "PA12",
         "dm": "PA11"
       }
+    },
+    "option_parameters": {
+      "gdbEnabled": "gdb_enabled",
+      "gdbPort": "gdb_port"
     }
   },
   "spice": {

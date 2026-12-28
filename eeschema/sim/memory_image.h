@@ -7,7 +7,7 @@
 
 namespace CIRCUITALIVE
 {
-constexpr std::size_t MAX_MEMORY_BYTES = 2 * 1024 * 1024;
+constexpr std::size_t MAX_MEMORY_BYTES = 16 * 1024 * 1024;
 struct RESOURCE_SELECTION
 {
     std::string path, format = "auto";

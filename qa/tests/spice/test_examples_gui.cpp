@@ -17,7 +17,7 @@ BOOST_AUTO_TEST_CASE(ExamplesCatalogIncludesLocalizedReadyProjectsAndExplicitUsb
 {
     const auto root=fs::path(CIRCUITALIVE_TEST_EXAMPLES);
     const auto en=LoadExamples(root,"en"),pt=LoadExamples(root,"pt-BR");
-    BOOST_REQUIRE_GE(en.size(),25);BOOST_REQUIRE_EQUAL(pt.size(),en.size());
+    BOOST_REQUIRE_GE(en.size(),33);BOOST_REQUIRE_EQUAL(pt.size(),en.size());
     unsigned external=0,diagnostic=0;bool arduino=false;
     for(std::size_t i=0;i<en.size();++i)
     {
@@ -106,7 +106,7 @@ BOOST_AUTO_TEST_CASE(ExamplesMenuOpensOnlyAfterExplicitSelectionAndDoesNotCopyPr
     wxFrame frame(nullptr,wxID_ANY,"Examples test");unsigned opened=0;fs::path project;
     const fs::path root=CIRCUITALIVE_TEST_EXAMPLES;
     std::unique_ptr<wxMenu> menu(CreateExamplesMenu(&frame,[&](const auto& entry){++opened;project=entry.project;},root));
-    BOOST_REQUIRE_EQUAL(menu->GetMenuItemCount(),9);
+    BOOST_REQUIRE_EQUAL(menu->GetMenuItemCount(),10);
     auto* area=menu->FindItemByPosition(0)->GetSubMenu();BOOST_REQUIRE(area);
     BOOST_CHECK_EQUAL(opened,0);
     wxCommandEvent select(wxEVT_MENU,area->FindItemByPosition(0)->GetId());area->ProcessEvent(select);

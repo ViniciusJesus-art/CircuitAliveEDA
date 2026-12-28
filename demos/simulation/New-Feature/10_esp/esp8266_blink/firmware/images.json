@@ -1,0 +1,7 @@
+{
+  "esp8266blink": {
+    "chip": "esp8266",
+    "output": "esp8266.caesp",
+    "wifi": false
+  }
+}

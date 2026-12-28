@@ -8,6 +8,10 @@
 #include <stdint.h>
 extern uint32_t _estack, _sidata, _sdata, _edata, _sbss, _ebss;
 void Reset_Handler(void);
+#ifdef TEST_EXPANDED
+void TestExpanded(void);
+void TestMemoryFault(void);
+#endif
 #ifdef TEST_IO
 void TestIO(void);
 void TestDMAIRQ(void);
@@ -36,6 +40,9 @@ void (*const vectors[107])(void) = {
     [2 ... 14]=Default_Handler, [15]=SysTick_Handler,
     [16 ... 106]=Default_Handler,
     [22]=EXTI0_IRQHandler, [44]=TIM2_IRQHandler,
+#ifdef TEST_EXPANDED
+    [4]=TestMemoryFault,
+#endif
 #ifdef TEST_IO
 #ifdef STM32F103xB
     [27]=TestDMAIRQ
@@ -96,6 +103,9 @@ static int main(void)
     HAL_NVIC_SetPriority(TIM2_IRQn,6,0); HAL_NVIC_EnableIRQ(TIM2_IRQn);
     TIM2->CR1=TIM_CR1_CEN;
     boot_ok=initialized_marker;
+#ifdef TEST_EXPANDED
+    TestExpanded();for(;;)__WFI();
+#endif
 #ifdef TEST_IO
     TestIO();
     for(;;)__WFI();

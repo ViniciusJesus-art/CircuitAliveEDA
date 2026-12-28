@@ -251,6 +251,141 @@ BOOST_FIXTURE_TEST_CASE(BundledExampleProjectsLoadTheirFirmwareAndRequestOnlyThe
     }
 }
 
+// Opt-in boot/application check of an actual menu project, including the analog
+// partitioner. Keep slow SDK boots out of the ordinary catalog packaging check.
+BOOST_FIXTURE_TEST_CASE(BundledNewFeatureFunctionalFirmwareCheck,KI_TEST::SCHEMATIC_TEST_FIXTURE)
+{
+    const char* selected=std::getenv("CIRCUITALIVE_EXAMPLE_FUNCTIONAL");
+    if(!selected)return;
+    const std::string id=selected;
+    BOOST_REQUIRE(id=="esp8266_blink"||id=="esp8266_io"||id=="esp32_io"||id=="esp_wifi_udp"
+                  ||id=="esp32_wifi_http"||id=="Uno_Display_16x2");
+    const auto examples=LoadExamples(CIRCUITALIVE_TEST_EXAMPLES);
+    const auto example=std::find_if(examples.begin(),examples.end(),[&](const auto& e){return e.id==id;});
+    BOOST_REQUIRE(example!=examples.end());
+    LoadSchematic(wxFileName(W(example->schematic)));
+    auto circuit=CaptureSchematic(*m_schematic,true).circuit;
+    const bool http=id=="esp32_wifi_http",lcd=id=="Uno_Display_16x2";
+#ifndef _WIN32
+    const unsigned port=http?FreePort():0;
+    FD peer;
+    const auto connectRequest=[&]{
+        peer.value=socket(AF_INET,SOCK_STREAM,0);BOOST_REQUIRE(peer.value>=0);
+        sockaddr_in address{};address.sin_family=AF_INET;address.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
+        address.sin_port=htons(port);
+        BOOST_REQUIRE_EQUAL(connect(peer.value,reinterpret_cast<sockaddr*>(&address),sizeof(address)),0);
+        BOOST_REQUIRE(fcntl(peer.value,F_SETFL,O_NONBLOCK)>=0);
+        const std::string request="GET / HTTP/1.0\r\n\r\n";
+        BOOST_REQUIRE_EQUAL(send(peer.value,request.data(),request.size(),0),int(request.size()));
+    };
+#else
+    BOOST_REQUIRE_MESSAGE(!http,"This opt-in socket client is currently Linux-only");
+#endif
+    for(auto& device:circuit.config.programmableDevices)
+    {
+        auto options=nlohmann::json::parse(device.optionsJson);
+        if(lcd&&options.contains("arduinoIde"))
+            options["arduinoIde"]=0; // Exercise the supplied sketch without an IDE port.
+#ifndef _WIN32
+        if(http&&UsesHostBridge(device))options["port"]=port;
+#endif
+        device.optionsJson=options.dump();
+    }
+    if(lcd)std::erase_if(circuit.config.programmableDevices,[](const auto& device){return UsesHostBridge(device);});
+    const char* benchmarkEnv=std::getenv("CIRCUITALIVE_EXAMPLE_BENCHMARK");
+    const bool benchmark=benchmarkEnv&&*benchmarkEnv;
+    circuit.config.horizon=benchmark?6:4;
+    circuit.config.synchronizeAdvances=true;
+    circuit.config.hostAccessGrants=HostAccessGrantsFor(HostConnectionRequests(circuit.config.programmableDevices));
+    ANALOG_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER,std::chrono::seconds(120));
+    session.Configure(circuit.netlist,circuit.config);
+    std::string response;
+    bool complete=false;
+    bool blinkHigh=false,blinkLow=false;
+    const bool blink=id=="esp8266_blink";
+    const auto started=std::chrono::steady_clock::now();
+    double time=0;
+    const auto high=[&](const SIM_SESSION_SNAPSHOT& sample,const std::string& reference,const std::string& pin){
+        const auto device=std::find_if(circuit.config.programmableDevices.begin(),circuit.config.programmableDevices.end(),
+                                       [&](const auto& d){return d.id==reference;});
+        if(device==circuit.config.programmableDevices.end())throw std::runtime_error("Missing MCU "+reference);
+        const auto binding=std::find_if(device->bindings.begin(),device->bindings.end(),[&](const auto& b){return b.id==pin;});
+        if(binding==device->bindings.end())throw std::runtime_error("Missing pin "+pin);
+        const auto signal=std::find(circuit.config.signals.begin(),circuit.config.signals.end(),binding->signal);
+        if(signal==circuit.config.signals.end())throw std::runtime_error("Missing observed signal "+binding->signal);
+        return sample.latest.values.at(signal-circuit.config.signals.begin())>3.;
+    };
+    while(time<3&&!complete)
+    {
+        time+=.025;session.AdvanceTo(time);
+        const auto sample=session.Snapshot(true);
+        if(lcd)
+        {
+            const auto display=nlohmann::json::parse(sample.presentation.at("DS1"));
+            std::string cells;for(const auto& c:display.at("cells"))cells+=char(c.get<unsigned>());
+            complete=display.at("powered").get<bool>()&&display.at("display").get<bool>()
+                &&cells.find("CircuitAliveEDA!")!=std::string::npos&&cells.find("Running")!=std::string::npos;
+        }
+        else if(blink)
+        {
+            // Ignore boot strapping. Observe both driven phases after setup.
+            if(time>.2)
+            {
+                blinkHigh|=high(sample,"U1","GPIO2");
+                blinkLow|=!high(sample,"U1","GPIO2");
+            }
+            complete=blinkHigh&&blinkLow;
+        }
+        else if(id=="esp_wifi_udp")
+            complete=high(sample,"U1","GPIO4")&&high(sample,"U2","GPIO4")
+                &&high(sample,"U1","GPIO2")&&high(sample,"U2","GPIO2");
+        else if(!http)complete=time>=.05&&high(sample,"U1","GPIO2");
+#ifndef _WIN32
+        else
+        {
+            if(peer.value<0&&high(sample,"U1","GPIO4"))
+                connectRequest();
+            if(peer.value>=0)
+            {
+                char data[4096];const auto count=recv(peer.value,data,sizeof(data),0);
+                if(count>0)response.append(data,count);
+                complete=response.starts_with("HTTP/1.0 200 OK\r\n")
+                    &&response.find("CircuitAlive ESP OK\n")!=std::string::npos&&high(sample,"U1","GPIO2");
+            }
+        }
+#endif
+    }
+    BOOST_CHECK_MESSAGE(complete,id+" did not reach its documented result");
+    BOOST_TEST_MESSAGE(id<<" functional result at "<<time<<" simulated seconds; "<<session.PartitionCount()<<" analog partitions");
+    BOOST_TEST_MESSAGE("Boot/application wall seconds: "
+        <<std::chrono::duration<double>(std::chrono::steady_clock::now()-started).count());
+    if(benchmark)
+    {
+        // Measure application execution after SDK boot. Continue far enough
+        // to catch queues that would otherwise fill after the first reply.
+        time=std::max(time,1.5);session.AdvanceTo(time);session.Snapshot(true);
+        const auto measured=std::chrono::steady_clock::now();
+        for(unsigned i=1;i<=40;++i){session.AdvanceTo(time+i*.025);session.Snapshot(true);}
+        const double wall=std::chrono::duration<double>(std::chrono::steady_clock::now()-measured).count();
+        BOOST_TEST_MESSAGE(id<<" steady simulation speed: "<<1/wall<<"x (1 simulated second / "<<wall<<" wall seconds)");
+        session.AdvanceTo(5);session.Snapshot(true);
+#ifndef _WIN32
+        if(http)
+        {
+            close(peer.value);peer.value=-1;response.clear();connectRequest();
+            for(unsigned i=1;i<=20&&response.find("CircuitAlive ESP OK\n")==std::string::npos;++i)
+            {
+                session.AdvanceTo(5+i*.025);session.Snapshot(true);
+                char data[4096];const auto count=recv(peer.value,data,sizeof(data),0);
+                if(count>0)response.append(data,count);
+            }
+            BOOST_CHECK(response.starts_with("HTTP/1.0 200 OK\r\n"));
+            BOOST_CHECK(response.find("CircuitAlive ESP OK\n")!=std::string::npos);
+        }
+#endif
+    }
+}
+
 BOOST_FIXTURE_TEST_CASE(CatalogQ17KeepsCallbackVectorsStableAcrossResume,KI_TEST::SCHEMATIC_TEST_FIXTURE)
 {
     const auto file=fs::path(CIRCUITALIVE_TEST_EXAMPLES).parent_path()/"q17/Q17ng.kicad_sch";

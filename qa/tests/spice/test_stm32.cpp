@@ -112,7 +112,7 @@ BOOST_AUTO_TEST_CASE( Stm32CatalogUsesExactDevicesAndPackagePins )
         const auto model = repository.SelectModel( c );
         BOOST_REQUIRE( model.runtime );
         BOOST_CHECK_EQUAL( model.runtime->firmwareBase, 0x08000000 );
-        BOOST_CHECK_EQUAL( model.runtime->modules.size(), 10 );
+        BOOST_CHECK_EQUAL( model.runtime->modules.size(), 14 );
         const unsigned expected = id[9] == 'C' ? 48 : id[9] == 'R' ? 64 : id[9] == 'V' ? 100 : 144;
         BOOST_CHECK_EQUAL( model.pins.size(), expected );
     }
@@ -224,7 +224,9 @@ BOOST_AUTO_TEST_CASE( Stm32WorkerConfiguresTwoFullSizeF427Images )
     for(const auto& config:circuit.config.programmableDevices){
         BOOST_CHECK_EQUAL(config.firmware.size(),2097152);
         auto json=PROTOCOL::SerializeProgrammableDevice(config);
-        BOOST_CHECK_LT(json.dump().size(),262144);
+        // Shared peripheral modules are part of the request. Keep a bounded
+        // payload while proving that the 2 MiB Flash padding is still omitted.
+        BOOST_CHECK_LT(json.dump().size(),524288);
         BOOST_CHECK(PROTOCOL::DeserializeProgrammableDevice(json).firmware==config.firmware);
         json["firmware_size"]=MAX_MEMORY_BYTES+1;
         BOOST_CHECK_THROW(PROTOCOL::DeserializeProgrammableDevice(json),std::runtime_error);
@@ -371,4 +373,39 @@ BOOST_AUTO_TEST_CASE( ProgrammableAnalogLevelsAndPullDownsHaveDistinctElectrical
     session.AdvanceTo(6e-6);BOOST_CHECK_CLOSE(session.Snapshot().latest.values[index],2.475,.05);
     session.AdvanceTo(9e-6);BOOST_CHECK_LT(session.Snapshot().latest.values[index],.01);
     session.AdvanceTo(15e-6);BOOST_CHECK_CLOSE(session.Snapshot().latest.values[index],.825,.05);
+}
+
+BOOST_AUTO_TEST_CASE( Stm32ExpandedHalUsesSharedControllersAndLowPowerInQuickJs )
+{
+    auto component=Stm32(true);
+    component.modelParameters["gdb_enabled"]="1";
+    component.resources["firmware"].path=PathUtf8(DATA/"f427-expanded.elf");
+    auto config=InitialModelRuntime(component,MODEL_REPOSITORY().Resolve(component));
+    config.autonomousWindowSeconds=0;
+    PROGRAMMABLE_RUNTIME runtime;runtime.Configure({config});
+    std::vector<PROGRAMMABLE_PIN_INPUT> inputs={{"U1","VCC",3.3},{"U1","GND",0},{"U1","PA0",0}};
+    const auto command=[&](const nlohmann::json& request){
+        auto result=nlohmann::json::parse(runtime.DebugCommand("U1",request.dump()));
+        BOOST_REQUIRE_MESSAGE(!result.contains("error"),result.dump());return result;
+    };
+    const auto inspect=[&]{
+        command({{"operation","halt"}});
+        const auto result=command({{"operation","readMemory"},{"address",0x20001000},{"size",20}});
+        std::vector<uint32_t> values;
+        for(unsigned n=0;n<20;n+=4){uint32_t value=0;for(unsigned i=0;i<4;++i)value|=result["data"][n+i].get<uint32_t>()<<(i*8);values.push_back(value);}
+        command({{"operation","continue"}});return values;
+    };
+    const auto power=[&]{return nlohmann::json::parse(runtime.Presentation().at("U1")).at("power").get<std::string>();};
+    runtime.AdvanceTo(0,inputs);command({{"operation","continue"}});double time=0;
+    while(time<.005&&power()!="stop"){time+=.0001;runtime.AdvanceTo(time,inputs);}
+    BOOST_REQUIRE_EQUAL(power(),"stop");
+    const auto before=inspect();BOOST_CHECK_EQUAL(before[0],0xca043201);BOOST_CHECK_EQUAL(before[1],0xf800);
+    BOOST_CHECK(before[2]&0x82);BOOST_CHECK_EQUAL(before[3],0);
+    runtime.AdvanceTo(time+=.01,inputs);BOOST_CHECK(inspect()==before);
+    inputs[2].voltage=3.3;runtime.AdvanceTo(time+=.0001,inputs);BOOST_CHECK_EQUAL(inspect()[3],0x600dcafe);
+    inputs[2].voltage=0;runtime.AdvanceTo(time+=.0001,inputs);BOOST_REQUIRE_EQUAL(power(),"standby");
+    BOOST_CHECK(Drive(runtime,"PB5")==PROGRAMMABLE_DRIVE::HIGH_IMPEDANCE);
+    inputs[2].voltage=3.3;runtime.AdvanceTo(time+=.001,inputs);
+    const auto resumed=inspect();for(unsigned i=0;i<4;++i)BOOST_CHECK_EQUAL(resumed[i],0);
+    BOOST_CHECK_EQUAL(resumed[4],0x5bf00001);
 }

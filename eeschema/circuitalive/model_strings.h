@@ -942,6 +942,7 @@ wxTRANSLATE( "Enable 1" );
 wxTRANSLATE( "Enable 2" );
 wxTRANSLATE( "Enable 3" );
 wxTRANSLATE( "Enable Arduino IDE upload (0 / 1)" );
+wxTRANSLATE( "Enable CubeIDE / GDB remote debugging (0/1)" );
 wxTRANSLATE( "Equality tolerance" );
 wxTRANSLATE( "Ethernet PHY" );
 wxTRANSLATE( "Existing TAP interface" );
@@ -995,6 +996,7 @@ wxTRANSLATE( "Functional Arduino AVR board using the shared AVR CPU/peripheral e
 wxTRANSLATE( "Functional UART AT network module with a virtual Station association and one approved TCP/UDP endpoint. Implements a documented AT command subset, forwards application bytes through Host Bridge and keeps its physical footprint/BOM. No RF, ESP CPU, ESP firmware execution, Wi-Fi radio registers, TLS, DNS or transparent data mode. The host OS owns TCP/IP. SSID/password describe the virtual network only; real host Wi-Fi settings are never changed." );
 wxTRANSLATE( "Functional peripherals" );
 wxTRANSLATE( "G" );
+wxTRANSLATE( "GDB localhost TCP port" );
 wxTRANSLATE( "GND" );
 wxTRANSLATE( "GS-065-018-2-L GaN transistor — three-terminal drawing" );
 wxTRANSLATE( "GaN enhancement mode" );

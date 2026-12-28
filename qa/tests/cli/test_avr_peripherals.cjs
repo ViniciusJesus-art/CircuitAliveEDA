@@ -1,12 +1,11 @@
 /* Functional AVR peripheral regressions. Developer Node only. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'../../..');
-const marker='    return {\n      reset:function(){';
+const marker='      reset:function(){';
 let source=fs.readFileSync(path.join(root,'simulation/runtime/avr8js.js'),'utf8');
 assert.equal(source.split(marker).length,2);
-source=source.replace(marker,`    return {
-      inspect:()=>({cpu,clock,system,nvm,adc,timer0,timer1,timer2,analog,uart,timerBridge}),
-      reset:function(){`);
+source=source.replace(marker,`      inspect:()=>({cpu,clock,system,nvm,adc,timer0,timer1,timer2,analog,uart,timerBridge}),
+${marker}`);
 function fixture(device='atmega328p',options={},firmware=[0xff,0xcf]) {
   const context={};vm.runInNewContext(source,context);
   const pins=['VCC','AVCC','AREF','GND','RESET',...['B','C','D'].flatMap(p=>Array.from({length:p==='C'?7:8},(_,i)=>'P'+p+i))];

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #pragma once
-// Private loopback transport used by Arduino upload and the Windows monitor.
+// Private loopback transport shared by Arduino upload, the Windows monitor and
+// the STM32 GDB server. No named pipes or POSIX-only endpoint contract.
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -71,13 +72,13 @@ inline unsigned Port(const std::string& endpoint)
 inline SOCKET_HANDLE Listen(unsigned& port)
 {
     Initialize();const auto s=socket(AF_INET,SOCK_STREAM,0);
-    if(s==INVALID)throw std::runtime_error("Cannot create Arduino listener");
+    if(s==INVALID)throw std::runtime_error("Cannot create localhost TCP listener");
     try
     {
-        Nonblocking(s);sockaddr_in address{};address.sin_family=AF_INET;address.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
-        if(bind(s,reinterpret_cast<sockaddr*>(&address),sizeof(address))||listen(s,1))throw std::runtime_error("Cannot bind Arduino listener to localhost");
+        Nonblocking(s);sockaddr_in address{};address.sin_family=AF_INET;address.sin_addr.s_addr=htonl(INADDR_LOOPBACK);address.sin_port=htons(static_cast<unsigned short>(port));
+        if(bind(s,reinterpret_cast<sockaddr*>(&address),sizeof(address))||listen(s,1))throw std::runtime_error("Cannot bind localhost TCP listener (port in use or unavailable)");
         LENGTH size=sizeof(address);
-        if(getsockname(s,reinterpret_cast<sockaddr*>(&address),&size))throw std::runtime_error("Cannot obtain Arduino localhost port");
+        if(getsockname(s,reinterpret_cast<sockaddr*>(&address),&size))throw std::runtime_error("Cannot obtain localhost TCP port");
         port=ntohs(address.sin_port);return s;
     }
     catch(...){Close(s);throw;}

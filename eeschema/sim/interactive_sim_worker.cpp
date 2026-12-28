@@ -505,9 +505,15 @@ private:
             // samples; all real transitions (including both edge sides) and
             // runtime input/deadline boundaries remain explicit below.
             const double grid=StatelessSourcesRamping(m_latest.time)?m_latest.time+m_config.maxStep:target;
+            // A rounded backend tail can catch up to the current analog time
+            // without yet preparing a future window. Resolve its outputs and
+            // schedule again at the next representable point; jumping to a
+            // peripheral poll or the caller target would skip CPU execution.
+            const double firmware=!m_hasClockedRuntime?target:m_programBoundary>m_latest.time
+                ?m_programBoundary:std::nextafter(m_latest.time,std::numeric_limits<double>::infinity());
             const double next = std::min( { target, grid, StatelessSourceDeadline( m_latest.time ),
                     m_nativePeripherals.Deadline(), m_nativeSettleDeadline,edge,
-                    m_hasClockedRuntime&&m_programBoundary>m_latest.time?m_programBoundary:target } );
+                    firmware } );
             if( next <= m_latest.time ) throw std::runtime_error( "Stateless peripheral deadline did not advance: "
                 +Number(m_latest.time)+" next="+Number(next)+" firmware="+Number(m_programBoundary)+" edge="+Number(edge));
             if(m_staticPulses.empty()&&!m_staticSine&&next==left&&next<target
@@ -1010,6 +1016,12 @@ private:
 
     void Advance( double aTime )
     {
+        if(m_hasClockedRuntime&&m_nativePeripherals.HasDebugger()&&m_samples)
+        {
+            m_nativePeripherals.HostPause(false);
+            if(m_nativePeripherals.ExchangeDebug(m_programmable))return;
+            aTime=std::min(aTime,m_latest.time+128*m_programQuantum);
+        }
         if( m_statelessNetwork )
         {
             if( m_programPlaying ) Pause();
@@ -1127,12 +1139,22 @@ private:
             }
         }
         m_hasClockedRuntime = !clocked.empty();
+        // Debug accesses must see each CPU at the shared confirmed frontier.
+        // Disable lookahead for this circuit, including non-debugged peers.
+        if(m_nativePeripherals.HasDebugger())
+            for(auto& device:clocked)device.autonomousWindowSeconds=0;
         const auto hostRequests=HostConnectionRequests(config.programmableDevices);
+        for(auto& device:clocked)if(device.device=="esp8266"||device.device=="esp32"){
+            bool attached=false;
+            for(const auto& host:config.programmableDevices)if(host.device=="host_wifi"&&HostConnectionEnabled(host,config.programmableDevices))
+                attached|=HostControllerAttachment(host,config.programmableDevices).controller==device.id;
+            auto options=JSON::parse(device.optionsJson);options["hostWifiAttached"]=attached;device.optionsJson=options.dump();
+        }
         // The board bridge admits external input only at its scheduled polls;
         // its electrical UART edges have explicit deadlines. Held-input CPU
         // windows are safe up to those deadlines, including during upload.
         m_idleCircuitEligible=std::all_of(hostRequests.begin(),hostRequests.end(),
-            [](const auto& request){return request.transport=="arduino";});
+            [](const auto& request){return request.transport=="arduino"||request.transport=="esp";});
         m_programmable.Configure( clocked );
     }
 
@@ -1216,7 +1238,15 @@ private:
     void ScheduleProgrammable()
     {
         const double now=m_latest.time;
-        const double tolerance=ProgrammableTolerance();
+        // A DC/event solver visits firmware boundaries exactly. Stopping it at
+        // the transient solver's sampling tolerance can leave a private peer
+        // window between the cohort and the requested pause. On resume that
+        // old window must not be mistaken for a completed analog checkpoint.
+        // Match the coordinator's arithmetic coalescing bound in this path;
+        // the transient solver still needs its electrical sampling tolerance.
+        const double tolerance=m_statelessNetwork
+            ?std::max(1e-15,8*std::numeric_limits<double>::epsilon()*std::abs(now))
+            :ProgrammableTolerance();
         if(now>=m_programTarget-tolerance)return;
         if(m_programReady&&now<m_programBoundary-tolerance)return;
         if(m_programReady&&now>m_programBoundary+tolerance)
@@ -1236,6 +1266,7 @@ private:
         const bool refresh=m_programInputRefresh;
         m_programInputRefresh=false;
         if(refresh)window=m_programQuantum;
+        if(m_nativePeripherals.HasDebugger())window=m_programQuantum;
         bool deferred=!refresh&&m_statelessNetwork&&m_idleCircuitEligible&&m_staticPulses.empty()&&!m_staticSine;
         double boundary=std::min(m_programTarget,m_programmable.Time()+window);
         if(m_scheduledHostInputs)
@@ -1270,6 +1301,7 @@ private:
         m_nativePeripherals.ExchangeUSB(m_programmable,now);
         m_nativePeripherals.ExchangeNetwork(m_programmable,now);
         m_nativePeripherals.ExchangeProgramming(m_programmable,now);
+        m_nativePeripherals.ExchangeDebug(m_programmable);
         const auto profileStart=std::chrono::steady_clock::now();
         // A native peripheral may introduce an input edge at its next poll.
         // A quiet/held CPU must not prefetch past that boundary (including
@@ -1499,7 +1531,8 @@ private:
 
     JSON Snapshot( bool aDrain,const std::optional<std::vector<std::size_t>>& historySignals={} )
     {
-        if(m_programPlaying)
+        const bool debugHalted=m_hasClockedRuntime&&m_nativePeripherals.ExchangeDebug(m_programmable);
+        if(m_programPlaying&&!debugHalted)
         {
             m_programPlaying=false;m_state=SIM_SESSION_STATE::PAUSED;
             if( m_statelessNetwork ) AdvanceStateless( ProgrammablePollDeadline() );

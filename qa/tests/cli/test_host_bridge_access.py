@@ -38,7 +38,7 @@ class HostBridgeAccessTests(unittest.TestCase):
                 device = dict(id='U1', engine='native', device=kind, source='',
                               clock_hz=16000000, quantum=1e-6, firmware='', firmware_size=0,
                               eeprom='', eeprom_size=0, pins=[], bindings=bindings,
-                              options=json.dumps(dict(transport='nat' if kind == 'host_ethernet' else 'tcp-server', address='127.0.0.1',
+                              options=json.dumps(dict(transport='nat' if kind in ('host_ethernet', 'host_wifi') else 'tcp-server', address='127.0.0.1',
                                                       port=port, localPort=80, authorized=True,
                                                       host_access_grants=['*'])))
                 configure = dict(op='configure', netlist='Consent test\nV1 out 0 3.3\nR1 out 0 1k\n.end\n',

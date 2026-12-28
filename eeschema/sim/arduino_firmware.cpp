@@ -35,7 +35,8 @@ bool LoadArduinoFirmware(const fs::path& path,std::vector<std::uint8_t>& image,s
     if(path.empty())return false;
     ValidateArduinoFirmwarePath(path);
     if(!fs::exists(path))return false;
-    if((bytes!=16384&&bytes!=32768)||fs::file_size(path)!=bytes)throw std::runtime_error("Saved Arduino firmware size does not match board: "+PathUtf8(path));
+    const bool capacity=bytes==16384||bytes==32768||(bytes>=262144&&bytes<=16*1024*1024&&!(bytes&(bytes-1)));
+    if(!capacity||fs::file_size(path)!=bytes)throw std::runtime_error("Saved firmware size does not match board: "+PathUtf8(path));
     std::ifstream stream(path,std::ios::binary);
     std::vector<std::uint8_t> data(bytes);
     if(!stream.read(reinterpret_cast<char*>(data.data()),data.size()))
@@ -46,7 +47,9 @@ void SaveArduinoFirmware(const fs::path& path,const std::vector<std::uint8_t>& i
 {
     if(path.empty())return;
     ValidateArduinoFirmwarePath(path);
-    if(image.size()!=16384&&image.size()!=32768)throw std::runtime_error("Invalid Arduino firmware image size");
+    const auto size=image.size();
+    if(size!=16384&&size!=32768&&!(size>=262144&&size<=16*1024*1024&&!(size&(size-1))))
+        throw std::runtime_error("Invalid board firmware image size");
     fs::create_directories(path.parent_path());
     // An exclusively-created staging directory avoids truncating pre-existing
     // files or following a symlink at a predictable temporary filename.

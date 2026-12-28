@@ -3,6 +3,7 @@
 #include "host_bridge_arduino.h"
 #include "arduino_board.h"
 #include "arduino_monitor.h"
+#include "esp_monitor.h"
 #include <nlohmann/json.hpp>
 #include <chrono>
 #include <condition_variable>
@@ -25,6 +26,7 @@ namespace
 {
 using JSON=nlohmann::json;
 using PORTS=std::map<std::string,JSON>;
+std::string espDiscovery;
 PORTS Ports()
 {
     PORTS ports;
@@ -60,13 +62,21 @@ PORTS Ports()
                 const auto port=record.at("port");const auto address=port.at("address").get<std::string>();
                 const auto target=port.at("properties").at("programmer").get<std::string>();
                 const auto board=port.at("properties").at("board").get<std::string>();
-                if(port.at("protocol")!="serial"||!board.starts_with("circuitalive_")||!CIRCUITALIVE::ArduinoBoard(board.substr(13))
+                const auto chip=port.at("properties").value("chip","");
+                const bool esp=port.at("protocol")=="circuitalive-esp"&&(chip=="esp8266"||chip=="esp32");
+                if(espDiscovery.empty()?esp:!esp||(!espDiscovery.empty()&&espDiscovery!="all"&&chip!=espDiscovery))continue;
+                if((!esp&&(port.at("protocol")!="serial"||!board.starts_with("circuitalive_")||!CIRCUITALIVE::ArduinoBoard(board.substr(13))))
                     ||address.size()>256||!target.starts_with("127.0.0.1:"))continue;
+                if(esp)
+                {
+                    if(address!="rfc2217://"+target)continue;
+                    CIRCUITALIVE::ARDUINO_IO::Port(target);
+                }
 #ifdef _WIN32
-                if(!address.starts_with("circuitalive:"))continue;
-                CIRCUITALIVE::ARDUINO_IO::Port(address.substr(13));
+                else {if(!address.starts_with("circuitalive:"))continue;
+                    CIRCUITALIVE::ARDUINO_IO::Port(address.substr(13));}
 #else
-                if(!address.starts_with("/dev/pts/"))continue;
+                else if(!address.starts_with("/dev/pts/"))continue;
 #endif
                 std::size_t used=0;const auto number=std::stoul(target.substr(10),&used);
                 if(!number||number>65535||used!=target.size()-10)continue;
@@ -121,10 +131,15 @@ int DiscoveryMain(int argc,char** argv)
 {
     try
     {
+        if(argc==3&&std::string(argv[1])=="--esp-discovery")
+        {espDiscovery=argv[2];if(espDiscovery!="esp8266"&&espDiscovery!="esp32")throw std::runtime_error("Unknown ESP discovery family");argc=1;}
+        if(argc==2&&(std::string(argv[1])=="--esp-list"||std::string(argv[1])=="--esp-monitor"))espDiscovery="all";
         if(argc>1&&std::string(argv[1])=="--upload")return Upload(argc,argv);
         if(argc==2&&std::string(argv[1])=="--monitor")
             return CIRCUITALIVE::RunArduinoMonitor([](const auto& port){return Ports().contains(port);});
-        if(argc>1&&std::string(argv[1])=="--list")
+        if(argc==2&&std::string(argv[1])=="--esp-monitor")
+            return CIRCUITALIVE::RunEspMonitor([](const auto& port){return Ports().contains(port);});
+        if(argc>1&&(std::string(argv[1])=="--list"||std::string(argv[1])=="--esp-list"))
         {JSON ports=JSON::array();for(const auto& [id,port]:Ports())ports.push_back(port);std::cout<<ports.dump()<<std::endl;return 0;}
         if(argc!=1)throw std::runtime_error("Usage: circuitalive-arduino-discovery [--list | --upload ...]");
         std::mutex mutex,output;std::condition_variable wake;bool quit=false,started=false,sync=false;

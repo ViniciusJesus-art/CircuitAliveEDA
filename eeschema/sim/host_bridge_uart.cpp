@@ -3,6 +3,7 @@
 #include "host_bridge_access.h"
 #include "host_usb_transfer.h"
 #include "host_bridge_arduino.h"
+#include "host_bridge_gdb.h"
 #include "arduino_firmware.h"
 #include "programmable_pipeline.h"
 #include <nlohmann/json.hpp>
@@ -16,9 +17,10 @@ namespace CIRCUITALIVE
 {
 void HOST_INTERFACE_RUNTIME::Configure(const std::vector<PROGRAMMABLE_DEVICE_CONFIG>& devices,const std::vector<std::string>& signals,const std::vector<std::string>& grants)
 {
-    m_bridge.Stop();m_uarts.clear();m_usb.clear();m_network.clear();m_arduinos.clear();m_inactive.clear();m_enabled=m_activated=false;
+    m_bridge.Stop();m_uarts.clear();m_usb.clear();m_network.clear();m_arduinos.clear();m_esps.clear();m_debuggers.clear();m_inactive.clear();m_enabled=m_activated=false;
     const auto connections=HostConnectionRequests(devices);
-    auto connection=connections.begin();
+    for(const auto& config:connections)if(config.transport=="gdb")
+    {DEBUGGER debugger;debugger.id=config.id;debugger.target=nlohmann::json::parse(config.contextJson).at("target");m_debuggers.push_back(std::move(debugger));}
     for(const auto& device:devices){
         if(!UsesHostBridge(device))continue;
         if(!HostConnectionEnabled(device,devices))
@@ -30,9 +32,9 @@ void HOST_INTERFACE_RUNTIME::Configure(const std::vector<PROGRAMMABLE_DEVICE_CON
                 {"detail",cable?"No compatible controller is wired to this component":"Host cable disconnected"}}.dump();
             continue;
         }
-        const auto config=*connection++;
+        const auto config=*std::find_if(connections.begin(),connections.end(),[&](const auto& c){return c.id==device.id;});
         const auto options=nlohmann::json::parse(device.optionsJson);
-        if(device.device=="host_ethernet"){
+        if(device.device=="host_ethernet"||device.device=="host_wifi"){
             NETWORK network;network.id=device.id;network.phyAddress=options.value("phyAddress",0u);
             if(network.phyAddress>31)throw std::runtime_error("Invalid Ethernet PHY address");
             const auto attachment=HostControllerAttachment(device,devices);
@@ -42,6 +44,8 @@ void HOST_INTERFACE_RUNTIME::Configure(const std::vector<PROGRAMMABLE_DEVICE_CON
                 if(!signal.empty()&&it==signals.end())throw std::runtime_error("Missing Host Ethernet supply signal");return std::size_t(it-signals.begin());};
             network.vcc=input("VCC");network.gnd=input("GND");
             network.physical=options.value("attachment","")=="ethernet-rmii";
+            network.attached=options.contains("attachment");
+            network.wifi=device.device=="host_wifi";
             network.minimum=options.value("supplyMin",2.);network.maximum=options.value("supplyMax",3.6);
             if(network.physical){network.reset=input("RESET");network.analog1=input("VDDA1");network.analog2=input("VDDA2");network.strap=input("PHYAD0");}
             m_network.push_back(std::move(network));continue;
@@ -66,6 +70,12 @@ void HOST_INTERFACE_RUNTIME::Configure(const std::vector<PROGRAMMABLE_DEVICE_CON
         {
             ARDUINO board;board.id=device.id;board.target=options.at("programmerTarget");
             board.profile=options.at("arduinoBoard");board.firmwarePath=options.value("uploadFirmwarePath","");m_arduinos.push_back(std::move(board));
+        }
+        if(config.transport=="esp")
+        {
+            ESP_BOARD board;board.id=device.id;board.target=options.at("programmerTarget");
+            board.chip=options.at("espChip");board.capacity=options.at("flashBytes");
+            board.firmwarePath=options.value("uploadFirmwarePath","");m_esps.push_back(std::move(board));
         }
         UART uart{};uart.config=config;uart.minimum=options.value("supplyMin",1.8);uart.maximum=options.value("supplyMax",5.5);
         if(!std::isfinite(uart.minimum)||!std::isfinite(uart.maximum)||uart.minimum<=0||uart.maximum<uart.minimum)throw std::runtime_error("Invalid Host UART supply range");
@@ -106,12 +116,63 @@ void HOST_INTERFACE_RUNTIME::Configure(const std::vector<PROGRAMMABLE_DEVICE_CON
 void HOST_INTERFACE_RUNTIME::Reset()
 {
     m_poll=m_enabled?0:NEVER;m_usbPoll=m_networkPoll=m_programmingPoll=0;
+    for(auto& debugger:m_debuggers){debugger.remote.reset();debugger.generation=0;debugger.replies.clear();debugger.halted=true;debugger.pc=0;}
     for(auto& board:m_arduinos){board.programmer.reset();board.replies.clear();board.generation=0;}
+    for(auto& board:m_esps){board.programmer.reset();board.replies.clear();board.previousFlash.clear();board.generation=0;}
     for(auto& n:m_network){n.outgoing.clear();n.powered=false;}
     for(auto& usb:m_usb){usb.responses.clear();usb.powered=false;}
     for(auto& uart:m_uarts){uart.txNext=uart.rxNext=NEVER;uart.txDrive=uart.rtsDrive=-1;uart.previous=true;
         if(uart.modem)uart.modem->Reset(m_bridge);
         uart.receiving=uart.powered=false;uart.frame.clear();uart.incoming.clear();uart.packet.clear();uart.escaped=uart.discard=false;}
+}
+bool HOST_INTERFACE_RUNTIME::ExchangeDebug(PROGRAMMABLE_PIPELINE& runtime)
+{
+    if(m_debuggers.empty()||!m_activated||runtime.HasPrefetch())return false;
+    bool halted=false;
+    for(auto& debugger:m_debuggers)
+    {
+        if(!runtime.ProgrammingReady(debugger.target))continue;
+        auto command=[&runtime,target=debugger.target](const std::string& request){return runtime.DebugCommand(target,request);};
+        auto send=[&](std::vector<std::uint8_t> bytes)
+        {
+            if(bytes.empty())return;
+            if(debugger.replies.size()>=16)throw std::runtime_error("GDB reply queue overflow");
+            debugger.replies.push_back(GdbPacket(GDB_EVENT::DATA,debugger.generation,bytes));
+        };
+        // Backpressure applies before consuming a command, so a slow debugger
+        // cannot grow runtime reply buffers without bound.
+        for(unsigned count=0;count<16&&debugger.replies.size()<8;++count)
+        {
+            const auto packet=m_bridge.ReceivePacket(debugger.id);if(!packet)break;
+            if(packet->size()<5)throw std::runtime_error("Invalid GDB bridge event");
+            std::uint32_t generation=0;for(unsigned i=0;i<4;++i)generation|=std::uint32_t((*packet)[i+1])<<(8*i);
+            const auto type=static_cast<GDB_EVENT>((*packet)[0]);
+            if(type==GDB_EVENT::CONNECT)
+            {
+                debugger.replies.clear();debugger.generation=generation;
+                debugger.remote=std::make_unique<GDB_REMOTE>(command);
+            }
+            else if(generation==debugger.generation&&type==GDB_EVENT::DISCONNECT)
+            {
+                // A clean detach resumes; an interrupted connection holds the
+                // target. A subsequent client starts with fresh protocol state.
+                if(debugger.remote&&!debugger.remote->Detached())command(R"({"operation":"disconnect"})");
+                debugger.remote.reset();debugger.replies.clear();debugger.generation=0;
+            }
+            else if(generation==debugger.generation&&type==GDB_EVENT::DATA&&debugger.remote)
+                send(debugger.remote->Input({packet->begin()+5,packet->end()}));
+        }
+        if(debugger.remote)send(debugger.remote->Poll());
+        const auto state=nlohmann::json::parse(command(R"({"operation":"status"})"));
+        debugger.halted=state.value("halted",true);debugger.pc=state.value("pc",0u);
+        halted|=debugger.halted;
+        while(!debugger.replies.empty()&&m_bridge.TransmitReady(debugger.id,debugger.replies.front().size()))
+        {
+            if(!m_bridge.Send(debugger.id,debugger.replies.front()))break;
+            debugger.replies.pop_front();
+        }
+    }
+    return halted;
 }
 void HOST_INTERFACE_RUNTIME::ExchangeUSB(PROGRAMMABLE_PIPELINE& runtime,double time)
 {
@@ -158,7 +219,7 @@ void HOST_INTERFACE_RUNTIME::ExchangeNetwork(PROGRAMMABLE_PIPELINE& runtime,doub
 }
 void HOST_INTERFACE_RUNTIME::ExchangeProgramming(PROGRAMMABLE_PIPELINE& runtime,double time)
 {
-    if(m_arduinos.empty()||!m_activated||runtime.HasPrefetch()||time+1e-12<m_programmingPoll)return;
+    if((m_arduinos.empty()&&m_esps.empty())||!m_activated||runtime.HasPrefetch()||time+1e-12<m_programmingPoll)return;
     m_programmingPoll=time+.001;
     for(auto& board:m_arduinos)
     {
@@ -217,6 +278,77 @@ void HOST_INTERFACE_RUNTIME::ExchangeProgramming(PROGRAMMABLE_PIPELINE& runtime,
         while(!board.replies.empty()&&m_bridge.TransmitReady(board.id,board.replies.front().size()))
         {if(!m_bridge.Send(board.id,board.replies.front()))break;board.replies.pop_front();}
     }
+    for(auto& board:m_esps)
+    {
+        if(!runtime.ProgrammingReady(board.target))continue;
+        if(!board.programmer)board.programmer=std::make_unique<ESP_PROGRAMMER>(board.chip,board.capacity,
+            [&runtime,&board](const auto& operation,const auto& image){
+                const auto path=std::filesystem::u8path(board.firmwarePath);
+                if(operation=="begin")
+                {
+                    auto result=runtime.ProgramFirmware(board.target,operation,image);
+                    board.previousFile=!path.empty()&&std::filesystem::exists(path);
+                    board.previousFlash=result;return result;
+                }
+                if(operation=="commit")
+                {
+                    SaveArduinoFirmware(path,image);
+                    try{auto result=runtime.ProgramFirmware(board.target,operation,image);board.previousFlash.clear();return result;}
+                    catch(...)
+                    {
+                        if(!path.empty())
+                        {if(board.previousFile)SaveArduinoFirmware(path,board.previousFlash);else std::filesystem::remove(path);}
+                        throw;
+                    }
+                }
+                auto result=runtime.ProgramFirmware(board.target,operation,image);board.previousFlash.clear();return result;
+            });
+        const auto found=std::find_if(m_uarts.begin(),m_uarts.end(),[&](const auto& u){return u.config.id==board.id;});
+        auto& uart=*found;
+        for(unsigned count=0;count<32;++count)
+        {
+            const auto packet=m_bridge.ReceivePacket(board.id);if(!packet)break;
+            if(packet->size()<5)throw std::runtime_error("Invalid ESP serial input packet");
+            std::uint32_t generation=0;for(unsigned i=0;i<4;++i)generation|=std::uint32_t((*packet)[i+1])<<(i*8);
+            const auto type=static_cast<ARDUINO_PACKET>((*packet)[0]);
+            std::vector<std::uint8_t> bytes(packet->begin()+5,packet->end());
+            if(type==ARDUINO_PACKET::CONNECT)
+            {
+                board.programmer->Disconnect();board.generation=generation;board.replies.clear();
+                uart.incoming.clear();uart.frame.clear();uart.receiving=false;uart.rxNext=uart.txNext=NEVER;
+            }
+            else if(generation!=board.generation||!generation)continue;
+            else if(type==ARDUINO_PACKET::DISCONNECT)
+            {board.programmer->Disconnect();board.generation=0;board.replies.clear();}
+            else if(type==ARDUINO_PACKET::RESET)
+            {if(uart.powered)board.programmer->Reset();}
+            else if(type==ARDUINO_PACKET::BAUD&&bytes.size()==4)
+            {
+                unsigned baud=0;for(unsigned i=0;i<4;++i)baud|=unsigned(bytes[i])<<(i*8);
+                if(baud&&baud<=4000000)uart.config.baud=baud;
+            }
+            else if(type==ARDUINO_PACKET::PROGRAM)
+            {
+                try
+                {
+                    if(!uart.powered)throw std::runtime_error("Power the simulated ESP before uploading");
+                    auto reply=board.programmer->Input(bytes);
+                    if(!reply.empty())
+                    {
+                        if(board.replies.size()>=128)throw std::runtime_error("ESP programmer reply queue overflow");
+                        board.replies.push_back(ArduinoPacket(ARDUINO_PACKET::PROGRAM,generation,reply));
+                    }
+                    auto serial=board.programmer->TakeSerial();
+                    if(serial.size()>uart.config.queueBytes-uart.incoming.size())throw std::runtime_error("ESP serial input queue overflow");
+                    uart.incoming.insert(uart.incoming.end(),serial.begin(),serial.end());
+                }
+                catch(const std::exception& error)
+                {board.programmer->Disconnect();m_bridge.ReportError(board.id,error.what());}
+            }
+        }
+        while(!board.replies.empty()&&m_bridge.TransmitReady(board.id,board.replies.front().size()))
+        {if(!m_bridge.Send(board.id,board.replies.front()))break;board.replies.pop_front();}
+    }
 }
 double HOST_INTERFACE_RUNTIME::Deadline() const
 {
@@ -245,8 +377,8 @@ std::vector<PROGRAMMABLE_PIN_STATE> HOST_INTERFACE_RUNTIME::Observe(double time,
                 &&read(n.analog1)-ground>=3&&read(n.analog1)-ground<=3.6
                 &&read(n.analog2)-ground>=3&&read(n.analog2)-ground<=3.6;
             if(powered&&!n.powered)n.phyAddress=read(n.strap)-ground>supply*.5?1:0;
-            if(powered!=n.powered)m_bridge.SetEnabled(n.id,powered);
         }
+        if(n.attached&&powered!=n.powered)m_bridge.SetEnabled(n.id,powered);
         n.powered=powered;
     }
     for(auto& u:m_uarts){
@@ -256,8 +388,9 @@ std::vector<PROGRAMMABLE_PIN_STATE> HOST_INTERFACE_RUNTIME::Observe(double time,
             &&(!u.hasPower||(power>=u.powerMinimum&&power<=u.powerMaximum))
             &&(!u.hasEnable||read(5)-ground>supply*.5)&&(!u.hasReset||read(6)-ground>supply*.5);
         const bool line=read(2)-ground>supply*.5,cts=read(3)-ground<supply*.5;
-        const bool programming=std::any_of(m_arduinos.begin(),m_arduinos.end(),[&](const auto& board){
-            return board.id==u.config.id&&board.programmer&&board.programmer->Programming();});
+        const auto active=[&](const auto& board){return board.id==u.config.id&&board.programmer&&board.programmer->Programming();};
+        const bool programming=std::any_of(m_arduinos.begin(),m_arduinos.end(),active)
+            ||std::any_of(m_esps.begin(),m_esps.end(),active);
         const double period=1./u.config.baud;
         auto drive=[&](const char* pin,int value,int& previous){if(std::string_view(pin)=="RTS"&&!u.hasRts)return;if(value!=previous){previous=value;events.push_back({u.config.id,pin,static_cast<PROGRAMMABLE_DRIVE>(value),time});}};
         if(!powered){if(u.powered&&u.modem)u.modem->Reset(m_bridge);u.frame.clear();u.incoming.clear();u.packet.clear();u.escaped=u.discard=false;u.receiving=false;u.txNext=u.rxNext=NEVER;drive("TX",0,u.txDrive);drive("RTS",0,u.rtsDrive);u.previous=line;u.powered=false;continue;}
@@ -280,7 +413,7 @@ std::vector<PROGRAMMABLE_PIN_STATE> HOST_INTERFACE_RUNTIME::Observe(double time,
                 }else{if(u.rxValue&256)m_bridge.FramingError(u.config.id);else{
                     auto byte=std::uint8_t(u.rxValue);
                     if(u.modem)u.modem->Input(byte,m_bridge,time);
-                    else if(u.framing=="stream")m_bridge.Send(u.config.id,u.config.transport=="arduino"
+                    else if(u.framing=="stream")m_bridge.Send(u.config.id,(u.config.transport=="arduino"||u.config.transport=="esp")
                         ?ArduinoPacket(ARDUINO_PACKET::SERIAL,0,{byte}):std::vector<std::uint8_t>{byte});
                     else if((u.framing=="slip"&&byte==0xc0)||(u.framing=="line"&&byte==10)){
                         if(u.escaped){u.discard=true;m_bridge.ReportError(u.config.id,"Invalid SLIP escape",u.packet.size()+1);}
@@ -301,7 +434,7 @@ std::vector<PROGRAMMABLE_PIN_STATE> HOST_INTERFACE_RUNTIME::Observe(double time,
         u.previous=line;
         if(time+1e-12>=m_poll){
             if(u.modem){u.modem->Poll(m_bridge,time);const auto bytes=u.modem->Read(u.config.queueBytes-u.incoming.size());u.incoming.insert(u.incoming.end(),bytes.begin(),bytes.end());}
-            else if(u.config.transport=="arduino"){} // Multiplexed at a confirmed firmware frontier.
+            else if(u.config.transport=="arduino"||u.config.transport=="esp"){} // Multiplexed at a confirmed firmware frontier.
             else if(u.framing=="slip"){
                 if(u.incoming.empty()){
                     const auto packet=m_bridge.ReceivePacket(u.config.id);std::vector<std::uint8_t> bytes;
@@ -348,7 +481,7 @@ std::map<std::string,std::string> HOST_INTERFACE_RUNTIME::Presentation() const
             if(usb.firmware.empty()){info["state"]="unavailable";info["error"]="Connect D+/D- directly to one compatible USB device controller";}
         }
         for(const auto& n:m_network)if(n.id==s.id){
-            info["protocol"]="ethernet-rmii";info["controller"]=n.firmware;info["phy_address"]=n.phyAddress;
+            info["protocol"]=n.wifi?"esp-wifi":"ethernet-rmii";info["controller"]=n.firmware;if(!n.wifi)info["phy_address"]=n.phyAddress;
             info["link"]=n.powered&&s.state=="connected";
             if(n.firmware.empty()){info["state"]="unavailable";info["error"]="Connect all nine RMII/MDIO signals directly to one compatible Ethernet controller";}
         }
@@ -358,6 +491,14 @@ std::map<std::string,std::string> HOST_INTERFACE_RUNTIME::Presentation() const
             info["programming"]=board.programmer&&board.programmer->Programming();
             info["firmware_file"]=board.firmwarePath;
         }
+        for(const auto& board:m_esps)if(board.id==s.id)
+        {
+            info["protocol"]="esp-rom-esptool";info["controller"]=board.target;
+            info["programming"]=board.programmer&&board.programmer->Programming();
+            info["firmware_file"]=board.firmwarePath;
+        }
+        for(const auto& debugger:m_debuggers)if(debugger.id==s.id)
+        {info["protocol"]="gdb-rsp";info["controller"]=debugger.target;info["halted"]=debugger.halted;info["pc"]=debugger.pc;}
         out[s.id]=info.dump();
     }
     return out;

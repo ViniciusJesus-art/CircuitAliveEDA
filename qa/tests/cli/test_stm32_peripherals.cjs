@@ -244,3 +244,83 @@ console.log('STM32 peripherals: Flash locking/program/erase/errors, CRC, watchdo
   p.analog.trigger('TIM6_trgo',p.time());assert(p.read(dac+52)&0x2000);assert(p.irqs.includes(70));
 }
 console.log('STM32 peripherals: DAC data alignment, output levels, software/timer triggers, DMA and underrun passed');
+// New modes share the existing electrical engines; exercise the pads rather
+// than injecting receive registers or fabricated acknowledgements.
+{
+  const p=pair('i2c'),base=0x40005400;
+  for(let i=0;i<2;i++){p.write(i,base+4,8);p.write(i,base+28,40);p.write(i,base,0x401);}
+  p.write(1,base+8,0xc2a5); // 10-bit address 2a5h
+  p.write(0,base,0x501);p.until(()=>p.read(0,base+20)&1);p.write(0,base+16,0xf4);
+  p.until(()=>p.read(0,base+20)&8);assert.equal(p.read(1,base+20)&2,0,'10-bit header alone must not assert ADDR');
+  p.write(0,base+16,0xa5);p.until(()=>p.read(1,base+20)&2);
+  p.read(1,base+20);p.read(1,base+24);p.until(()=>p.read(0,base+20)&2);p.read(0,base+20);p.read(0,base+24);
+  p.write(0,base+16,0x42);p.until(()=>p.read(1,base+20)&64);assert.equal(p.read(1,base+16),0x42);p.until(()=>p.read(0,base+20)&4);
+  p.write(0,base,0x501);p.until(()=>p.read(0,base+20)&1);p.write(0,base+16,0xf5);p.until(()=>p.read(1,base+20)&2);
+  p.read(1,base+20);p.read(1,base+24);p.write(1,base+16,0x69);p.until(()=>p.read(0,base+20)&2);
+  p.write(0,base,1);p.read(0,base+20);p.read(0,base+24);p.write(0,base,0x201);
+  p.until(()=>p.read(0,base+20)&64);assert.equal(p.read(0,base+16),0x69);p.until(()=>!(p.read(0,base+24)&2));
+}
+{
+  const p=pair('spi'),base=0x40013000;
+  p.write(0,base,0x3344);p.write(1,base,0x3240); // CRCEN/CRCNEXT, software NSS
+  p.write(1,base+12,0x69);p.tick();p.write(0,base+12,0xa5);
+  p.until(()=>!!(p.read(0,base+8)&1)&&!!(p.read(1,base+8)&1));
+  assert.equal(p.read(0,base+12),0x69);assert.equal(p.read(1,base+12),0xa5);
+  p.until(()=>!(p.read(0,base+8)&128));assert.equal(p.read(0,base+8)&16,0);assert.equal(p.read(1,base+8)&16,0);
+  assert.equal(p.read(0,base+20),p.read(1,base+24));assert.equal(p.read(1,base+20),p.read(0,base+24));
+}
+for(const format of [0,1,2]){
+  const p=pair('spi'),base=0x40003800;
+  p.write(0,base+32,4);p.write(1,base+32,4);
+  p.write(0,base+28,0x800|(format<<4));p.write(1,base+28,0x800|(format<<4));
+  p.write(0,base+12,0xa569);p.write(1,base+28,0xd00|(format<<4));p.write(0,base+28,0xe00|(format<<4));
+  p.until(()=>p.read(1,base+8)&1);assert.equal(p.read(1,base+12),0xa569,'I2S format '+format);
+}
+console.log('STM32 serial extensions: 10-bit I2C repeated-START, SPI CRC and electrical I2S formats passed');
+for(const f4 of [false,true]){
+  let time=0,controller;const flash=new Uint8Array(131072),base=f4?0x40023c00:0x40022000;
+  const env={f4,profile:{flashControl:base},options:{},now:()=>time,flashData:()=>flash,enabled:()=>true,powered:()=>true,frequency:()=>8e6,
+    voltage:()=>3.3,hseHz:8e6,rcc:()=>0,backupWritable:()=>true,reset:()=>{},irq:()=>{},exti:()=>{}};
+  controller=ctx.createSTM32System(env);
+  const write=(off,v)=>assert(controller.write(base+off,v,0xffffffff));
+  const finish=()=>{time+=.03;controller.advance(time);};
+  const unlock=()=>{write(4,0x45670123);write(4,0xcdef89ab);write(8,f4?0x08192a3b:0x45670123);write(8,f4?0x4c5d6e7f:0xcdef89ab);};
+  unlock();if(f4)write(20,0x0ffeaaee);else{write(16,0x210);controller.optionMemory(0x1ffff808,2,254);}finish();
+  controller=ctx.createSTM32System(env,controller.retain());unlock();write(16,f4?0x201:1);controller.program(0x08000000,0,2);
+  assert(controller.read(base+12).value&16,'option WRP must reject writes after reset');assert.equal(flash[0],0);
+  write(12,0xffffffff);controller.program(0x08004000,0,2);finish();assert.equal(flash[0x4000],0);
+  // Options persist across MCU reset; returning RDP level 1 to level 0 must
+  // erase user Flash instead of exposing protected contents.
+  unlock();if(f4)write(20,0x0fff55ee);else{write(16,0x210);controller.optionMemory(0x1ffff800,2,0x55);}finish();
+  controller=ctx.createSTM32System(env,controller.retain());assert(controller.readProtected());unlock();
+  if(f4)write(20,0x0fffaaee);else{write(16,0x210);controller.optionMemory(0x1ffff800,2,0xa5);}finish();
+  assert.equal(flash[0],255);assert.equal(flash[0x4000],255);
+  controller=ctx.createSTM32System(env,controller.retain());assert(!controller.readProtected());
+  if(!f4)assert.equal(controller.optionMemory(0x1ffff800,2).value,0x5aa5);
+}
+console.log('STM32 Flash options: unlock/program, reset persistence, write protection and RDP regression erase passed');
+{
+  const p=pair('uart'),base=0x40011000;p.write(0,base+8,80);p.write(0,base+16,0x900);p.write(0,base+12,0x2008);p.write(0,base+4,0xa5);
+  p.until(()=>p.read(0,base)&64);
+  const edges=p.events.filter(e=>e.name==='USART1'&&e.role==='ck'&&e.time>0);
+  assert.equal(edges.length,16,'LBCL enables one synchronous clock pulse per data bit');
+  assert(edges[0].time>=10e-6,'start bit must not generate CK pulses');assert.equal(edges.at(-1).drive,1);
+}
+{
+  const p=pair('uart'),base=0x40011000;
+  for(let i=0;i<2;i++){p.write(i,base+8,80);p.write(i,base+16,0x4060);p.write(i,base+12,0x200c);}
+  p.write(0,base+12,0x200d);p.until(()=>p.read(1,base)&256);assert(p.irqs.some(([i,n])=>i===1&&n===53));
+  p.until(()=>p.read(0,base)&64);const edges=p.events.filter(e=>e.index===0&&e.name==='USART1'&&e.role==='tx');
+  const start=edges.find(e=>e.drive===1),end=edges.find(e=>e.drive===2&&e.time>start.time);
+  assert(Math.abs(end.time-start.time-130e-6)<1e-9,'LIN break must last 13 baud periods');
+}
+for(const f4 of [false,true]){
+  const p=mixed(f4),master=f4?0x40012000:0x40012400,slave=master+(f4?0x100:0x400);
+  p.inputs.set('PA0',1.65);p.inputs.set('PA1',3.3);p.write(slave+52,1);p.write(slave+8,1);
+  if(f4){p.write(0x40012304,22);p.write(master+0x200+52,2);p.inputs.set('PA2',.825);p.write(master+0x200+8,1);}
+  else p.write(master+4,6<<16);
+  p.write(master+8,1|(f4?0x40000000:0x400000));p.at(20e-6);
+  assert.equal(p.read(slave+76),4095);assert.equal(p.read(f4?0x40012308:master+76)>>>0,0x0fff0800);
+  if(f4)assert.equal(p.read(master+0x200+76),1024);
+}
+console.log('STM32 USART/ADC extensions: synchronous CK pulses, 13-bit LIN break and dual/triple simultaneous conversion passed');

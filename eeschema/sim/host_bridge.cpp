@@ -3,6 +3,7 @@
 #include "host_bridge_network.h"
 #include "host_bridge_usbip.h"
 #include "host_bridge_arduino.h"
+#include "host_bridge_gdb.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <array>
@@ -359,7 +360,9 @@ HOST_BRIDGE::HOST_BRIDGE():m_impl(std::make_unique<IMPL>())
 {
     RegisterBackend("nat",CreateNatBackend);
     RegisterBackend("usb",CreateUsbIpBackend);
+    RegisterBackend("gdb",CreateGdbBackend);
     RegisterBackend("arduino",[]{return CreateArduinoBackend(std::make_unique<SERIAL_BACKEND>());});
+    RegisterBackend("esp",[]{return CreateEspSerialBackend();});
     for(const auto* kind:{"pty","serial","virtual-com","tap","tun"})RegisterBackend(kind,[]{return std::make_unique<SERIAL_BACKEND>();});
     for(const auto* kind:{"tcp-client","tcp-server","udp"})RegisterBackend(kind,[]{return std::make_unique<SOCKET_BACKEND>();});
 }
@@ -383,8 +386,12 @@ void HOST_BRIDGE::Validate(const HOST_CONNECTION_CONFIG& c)
     if((c.transport=="serial"||c.transport=="virtual-com"||c.transport=="tap"||c.transport=="tun")&&c.endpoint.empty())throw std::runtime_error("Select a host device/interface");
     if(c.transport=="usb"&&(c.address!="127.0.0.1"||c.queueBytes<16416))throw std::runtime_error("USB/IP requires localhost and at least 16416 queue bytes");
     if(c.transport=="nat")ValidateHostNetwork(c);
+    if(c.transport=="gdb"&&(c.address!="127.0.0.1"||!c.port||c.localPort||!c.endpoint.empty()||c.queueBytes<32768))
+        throw std::runtime_error("GDB requires a fixed localhost TCP port and bounded debug queues");
     if(c.transport=="arduino"&&(c.address!="127.0.0.1"||c.port||c.localPort||c.queueBytes<8192))
         throw std::runtime_error("Arduino programming requires an OS-assigned localhost port and bounded serial queues");
+    if(c.transport=="esp"&&(c.address!="127.0.0.1"||c.port||c.localPort||!c.endpoint.empty()||c.queueBytes<65536))
+        throw std::runtime_error("ESP programming requires an OS-assigned localhost serial port and bounded queues");
     if(c.transport=="tcp-client"||c.transport=="tcp-server"||c.transport=="udp"||c.transport=="usb"){
         Address(c.address,c.port);if(!c.port)throw std::runtime_error("Host socket port must be 1..65535");}
 }

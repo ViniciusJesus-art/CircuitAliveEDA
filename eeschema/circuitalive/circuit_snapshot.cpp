@@ -569,7 +569,8 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
                 if( result.config.programmableDevices.size() >= 32 )
                     throw std::runtime_error( "Circuit supports at most 32 programmable devices" );
                 const auto options=nlohmann::json::parse(runtime.optionsJson);
-                if(ArduinoIdeUploadEnabled(c,model.model))
+                const bool espIde=EspIdeUploadEnabled(c,model.model);
+                if(ArduinoIdeUploadEnabled(c,model.model)||espIde)
                 {
                     // The board's serial RX driver remains independent of the
                     // MCU's PD0 driver, preserving electrical contention.
@@ -577,7 +578,7 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
                     bridge.id=runtime.id+".usb";bridge.engine="native";bridge.device="host_uart";
                     bridge.pins={"VCC","GND","RX","TX"};
                     for(const auto& [role,pad]:std::vector<std::pair<std::string,std::string>>{
-                        {"VCC","VCC"},{"GND","GND"},{"RX","PD1"},{"TX","PD0"}})
+                        {"VCC","VCC"},{"GND","GND"},{"RX",espIde?"GPIO1":"PD1"},{"TX",espIde?"GPIO3":"PD0"}})
                     {
                         const auto found=std::find_if(runtime.bindings.begin(),runtime.bindings.end(),[&](const auto& b){return b.id==pad;});
                         if(found==runtime.bindings.end())throw std::runtime_error("Missing Arduino board UART pad");
@@ -592,10 +593,14 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
                         }
                         bridge.bindings.push_back(std::move(binding));
                     }
-                    bridge.optionsJson=nlohmann::json{{"transport","arduino"},{"arduinoBoard",options.at("arduinoBoard")},
+                    auto bridgeOptions=nlohmann::json{{"transport",espIde?"esp":"arduino"},
                         {"programmerTarget",runtime.id},{"boardIdentity",c.identity.empty()?runtime.id:c.identity},
                         {"uploadFirmwarePath",PathUtf8(ArduinoFirmwarePath(c.projectDirectory,c.identity.empty()?runtime.id:c.identity))},
-                        {"baud",9600},{"supplyMin",options.at("supplyMin")},{"supplyMax",options.at("supplyMax")}}.dump();
+                        {"baud",espIde?115200:9600},{"supplyMin",options.at("supplyMin")},{"supplyMax",options.at("supplyMax")}};
+                    if(espIde){bridgeOptions["espChip"]=runtime.device;bridgeOptions["flashBytes"]=runtime.firmware.size();
+                        bridgeOptions["espBoard"]=options.value("espBoard",runtime.device=="esp8266"?"esp8266:esp8266:generic":"esp32:esp32:esp32");}
+                    else bridgeOptions["arduinoBoard"]=options.at("arduinoBoard");
+                    bridge.optionsJson=bridgeOptions.dump();
                     if(result.config.programmableDevices.size()>=31)throw std::runtime_error("Circuit supports at most 32 programmable devices");
                     result.config.programmableDevices.push_back(std::move(bridge));
                 }
@@ -831,12 +836,28 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
             {
                 if(i==owner&&pin==ownPin)continue;
                 if(i>=models.size())return false;
+                if(i>=aComponents.size()&&i<powerStart)
+                {
+                    // Voltage probes only observe; series current probes are
+                    // ideal shorts. Neither introduces an autonomous edge.
+                    for(const auto& [physical,next]:topology.nodes[i])pending.push_back(next);
+                    continue;
+                }
                 if(scheduled&&scheduledHostTerminal(i,pin,ground))continue;
                 const auto& model=models.at(i).model;
+                if(model.runtime)return false; // A peer can drive independently of this pad.
                 const bool resistor=model.instance==std::vector<std::string>{"R${id} ${pin:p} ${pin:n} ${param:resistance}"}&&model.definitions.empty();
                 const bool contact=model.instance==std::vector<std::string>{"Vcontrol${id} control${id} 0 ${control:initial}","S${id} ${pin:p} ${pin:n} control${id} 0 m${id}"}
                     &&model.definitions==std::vector<std::string>{".model m${id} SW(Ron=${param:on_resistance} Roff=${param:off_resistance} Vt=2.5 Vh=0.1)"};
-                if(!resistor&&!contact)return false;
+                // The stock LED is a memoryless diode: it can load this pad,
+                // but cannot change it independently. Check the complete
+                // electrical template so custom/capacitive diode models do
+                // not inherit this proof from a name or symbol association.
+                const bool led=model.instance==std::vector<std::string>{"D${id} ${pin:a} ${pin:k} m${id} area={area${id}}"}
+                    &&model.definitions==std::vector<std::string>{
+                        ".param area${id}={${param:reference_current}/(exp((${param:forward_voltage}-${param:reference_current}*${param:series_resistance})/(${param:emission}*0.0258649258))-1)/1e-12}",
+                        ".model m${id} D(Is=1e-12 N=${param:emission} Rs={${param:series_resistance}*area${id}} Tnom=27)"};
+                if(!resistor&&!contact&&!led)return false;
                 for(const auto& [physical,next]:topology.nodes[i])pending.push_back(next);
             }
         }
@@ -912,7 +933,8 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
         for(const auto& pin:descriptor.pins)
         {
             const auto& node=nodes.at(model.pins.at(pin.port));
-            const bool boardSerial=options.value("arduinoIde",0.)==1&&(pin.id=="PD0"||pin.id=="PD1");
+            const bool boardSerial=(options.value("arduinoIde",0.)==1&&(pin.id=="PD0"||pin.id=="PD1"))
+                ||(options.value("espIde",0.)==1&&(pin.id=="GPIO1"||pin.id=="GPIO3"));
             if(supplies.Difference(node,ground))options["constantInputs"].push_back(pin.id);
             else if(!boardSerial&&terminals.at(node).size()==1)options["unconnectedPins"].push_back(pin.id);
             if(!boardSerial&&staticInputNetwork(node,ground,index,model.pins.at(pin.port)))options["staticInputs"].push_back(pin.id);
@@ -921,11 +943,9 @@ CIRCUIT_SNAPSHOT BuildCircuitSnapshot( const std::vector<CIRCUIT_COMPONENT>& aCo
         }
         runtime.optionsJson=options.dump();
         bool fixed = supplies.Difference( vcc, ground ).has_value();
-        const auto reset = std::find_if( descriptor.pins.begin(), descriptor.pins.end(),
-                []( const auto& pin ) { return pin.id == "RESET"; } );
-        if( reset != descriptor.pins.end() )
+        for(const auto& reset:descriptor.pins)if(reset.id=="RESET"||reset.id=="EN")
         {
-            const auto& physical = model.pins.at( reset->port );
+            const auto& physical = model.pins.at( reset.port );
             const auto connection = component->pins.find( physical );
             fixed = fixed && ( connection == component->pins.end() || connection->second.empty()
                 || fixedResetNetwork( nodes.at( physical ), ground ) );

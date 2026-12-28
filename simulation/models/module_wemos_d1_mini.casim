@@ -1,0 +1,285 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "module_wemos_d1_mini",
+  "name": "WEMOS D1 mini — ESP8266 Xtensa firmware",
+  "description": "WEMOS D1 mini pin profile using the same isolated ESP8266 CPU, firmware loader and virtual Wi-Fi backend as ESP-12F. Supply 3.3 V at pin 8 and GND at pin 10. D0..D8 map to GPIO16,5,4,0,2,14,12,13,15. The onboard 5 V regulator and USB-UART bridge are not modeled.",
+  "license": "GPL-3.0-or-later",
+  "category": "Microcontrollers",
+  "family": "Espressif",
+  "pins": [
+    {
+      "id": "pad1",
+      "label": "~{RST}",
+      "role": "input",
+      "default_pin": "1"
+    },
+    {
+      "id": "pad2",
+      "label": "A0",
+      "role": "input",
+      "default_pin": "2"
+    },
+    {
+      "id": "pad3",
+      "label": "D0",
+      "role": "bidirectional",
+      "default_pin": "3"
+    },
+    {
+      "id": "pad4",
+      "label": "SCK/D5",
+      "role": "bidirectional",
+      "default_pin": "4"
+    },
+    {
+      "id": "pad5",
+      "label": "MISO/D6",
+      "role": "bidirectional",
+      "default_pin": "5"
+    },
+    {
+      "id": "pad6",
+      "label": "MOSI/D7",
+      "role": "bidirectional",
+      "default_pin": "6"
+    },
+    {
+      "id": "pad7",
+      "label": "CS/D8",
+      "role": "bidirectional",
+      "default_pin": "7"
+    },
+    {
+      "id": "pad8",
+      "label": "3V3",
+      "role": "power",
+      "default_pin": "8"
+    },
+    {
+      "id": "pad9",
+      "label": "5V",
+      "role": "power",
+      "default_pin": "9"
+    },
+    {
+      "id": "pad10",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "10"
+    },
+    {
+      "id": "pad11",
+      "label": "D4",
+      "role": "bidirectional",
+      "default_pin": "11"
+    },
+    {
+      "id": "pad12",
+      "label": "D3",
+      "role": "bidirectional",
+      "default_pin": "12"
+    },
+    {
+      "id": "pad13",
+      "label": "SDA/D2",
+      "role": "bidirectional",
+      "default_pin": "13"
+    },
+    {
+      "id": "pad14",
+      "label": "SCL/D1",
+      "role": "bidirectional",
+      "default_pin": "14"
+    },
+    {
+      "id": "pad15",
+      "label": "RX",
+      "role": "input",
+      "default_pin": "15"
+    },
+    {
+      "id": "pad16",
+      "label": "TX",
+      "role": "bidirectional",
+      "default_pin": "16"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "clock_hz",
+      "label": "CPU clock",
+      "default": "80000000",
+      "min": 80000000,
+      "max": 160000000,
+      "unit": "Hz"
+    },
+    {
+      "id": "flash_bytes",
+      "label": "Flash capacity (power of two)",
+      "default": "4194304",
+      "min": 262144,
+      "max": 16777216,
+      "unit": "bytes"
+    },
+    {
+      "id": "sample_period",
+      "label": "Electrical input sample period",
+      "default": "1u",
+      "min": 1e-09,
+      "max": 0.001,
+      "unit": "s"
+    },
+    {
+      "id": "network_group",
+      "label": "Local virtual network group",
+      "default": "CircuitAlive",
+      "type": "text"
+    },
+    {
+      "id": "esp_ide",
+      "label": "IDE serial connection (esptool upload and monitor)",
+      "default": "1",
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "resources": [
+    {
+      "id": "firmware",
+      "label": "Merged flash BIN / CAESP firmware bundle",
+      "kind": "firmware",
+      "formats": [
+        "bin",
+        "ihex",
+        "caesp"
+      ],
+      "required": true,
+      "max_bytes": 35651584
+    }
+  ],
+  "runtime": {
+    "api_version": 1,
+    "engine": "javascript",
+    "device": "esp8266",
+    "modules": [
+      "../runtime/esp.js"
+    ],
+    "clock_parameter": "clock_hz",
+    "firmware_resource": "firmware",
+    "firmware_bytes": 4194304,
+    "vcc": "pad8",
+    "gnd": "pad10",
+    "min_supply": 3.0,
+    "max_supply": 3.6,
+    "pins": [
+      {
+        "id": "RESET",
+        "port": "pad1",
+        "drive": false
+      },
+      {
+        "id": "ADC0",
+        "port": "pad2",
+        "drive": false
+      },
+      {
+        "id": "GPIO16",
+        "port": "pad3",
+        "drive": true
+      },
+      {
+        "id": "GPIO14",
+        "port": "pad4",
+        "drive": true
+      },
+      {
+        "id": "GPIO12",
+        "port": "pad5",
+        "drive": true
+      },
+      {
+        "id": "GPIO13",
+        "port": "pad6",
+        "drive": true
+      },
+      {
+        "id": "GPIO15",
+        "port": "pad7",
+        "drive": true
+      },
+      {
+        "id": "VCC",
+        "port": "pad8",
+        "drive": false
+      },
+      {
+        "id": "GND",
+        "port": "pad10",
+        "drive": false
+      },
+      {
+        "id": "GPIO2",
+        "port": "pad11",
+        "drive": true
+      },
+      {
+        "id": "GPIO0",
+        "port": "pad12",
+        "drive": true
+      },
+      {
+        "id": "GPIO4",
+        "port": "pad13",
+        "drive": true
+      },
+      {
+        "id": "GPIO5",
+        "port": "pad14",
+        "drive": true
+      },
+      {
+        "id": "GPIO3",
+        "port": "pad15",
+        "drive": true
+      },
+      {
+        "id": "GPIO1",
+        "port": "pad16",
+        "drive": true
+      }
+    ],
+    "options": {
+      "supplyMin": 3.0,
+      "supplyMax": 3.6,
+      "wifiNetwork": "CircuitAlive",
+      "flashBytes": 4194304,
+      "espIde": 1,
+      "espBoard": "esp8266:esp8266:d1_mini"
+    },
+    "option_parameters": {
+      "flashBytes": "flash_bytes",
+      "wifiNetwork": "network_group",
+      "espIde": "esp_ide"
+    }
+  },
+  "spice": {
+    "instance": [
+      "Rinput_1_${id} ${pin:pad1} ${pin:pad10} 1e12",
+      "Rinput_2_${id} ${pin:pad2} ${pin:pad10} 1e12",
+      "Rinput_8_${id} ${pin:pad8} ${pin:pad10} 1e12",
+      "Rinput_9_${id} ${pin:pad9} ${pin:pad10} 1e12",
+      "Rpull_RESET_${id} ${pin:pad1} ${pin:pad8} 100k",
+      "Rboot0_${id} ${pin:pad12} ${pin:pad8} 100k",
+      "Rboot2_${id} ${pin:pad11} ${pin:pad8} 100k",
+      "Rboot15_${id} ${pin:pad7} ${pin:pad10} 100k"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "RF_Module:WEMOS_D1_mini"
+    ]
+  },
+  "default_footprint": "RF_Module:WEMOS_D1_mini_light"
+}

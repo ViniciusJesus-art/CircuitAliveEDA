@@ -1,0 +1,7 @@
+{
+  "esp32": {
+    "chip": "esp32",
+    "output": "esp32.caesp",
+    "wifi": false
+  }
+}

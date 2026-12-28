@@ -223,15 +223,22 @@ The editor processes Pause/Stop between bounded batches.
 
 Load these modules in order: `mcu-serial.js`, `cortex-m.js`, `stm32-devices.js`,
 `stm32-serial.js`, `stm32-analog-dma.js`, `stm32-timers.js`, `stm32-system.js`,
-`stm32-usb.js`, `stm32-ethernet.js`, `stm32.js`. They use the same per-instance runtime/electrical contract as AVR,
+`stm32-usb.js`, `stm32-ethernet.js`, `stm32-can.js`, `stm32-storage.js`,
+`stm32-media.js`, `stm32-protection.js`, `stm32.js`.
+They use the same per-instance runtime/electrical contract as AVR,
 with separate ARM instruction execution and F1/F4 register maps. Exact initial
 targets are F103C8/CB/R8/RB and F427VG/VI/ZG/ZI. The loader accepts ARM ELF32,
 absolute HEX and BIN at the descriptor's `firmware_base`.
 
 Coverage includes RCC/GPIO/AF, NVIC/EXTI/SysTick, timers/PWM/capture, asynchronous
-USART with RTS/CTS, SPI, 7-bit I2C, ADC/DMA, Flash program/erase, CRC, RTC and watchdogs.
-F427 also provides FP32/DSP instructions, backup SRAM and two DAC outputs. Coverage varies by mode;
-USB FS device transactions connect the F103 PMA and F427 OTG_FS controllers to Host Bridge USB/IP. F427 RMII Ethernet MAC/DMA connects firmware-owned lwIP/IP to Host Bridge NAT/TAP (see STM32_ETHERNET.md). CAN and other advanced blocks remain absent. `clockHz` is the HSE
+USART with RTS/CTS, SPI/CRC, 7/10-bit I2C, bxCAN, ADC/DMA, Flash program/erase/options,
+CRC, RTC, watchdogs and functional STOP/STANDBY. F427 adds MPU, FP32/FP16/fixed-point
+and DSP instructions, backup SRAM, two DAC outputs, SDIO with explicit virtual media,
+FMC SRAM/SDRAM attachments, DMA2D, DCMI, SAI and I2S.
+Coverage varies by mode; see `docs/circuitalive/STM32_SIMULATION.md` for limits and
+attachment configuration. USB FS device transactions connect the F103 PMA and F427
+OTG_FS controllers to Host Bridge USB/IP. F427 RMII Ethernet MAC/DMA connects
+firmware-owned lwIP/IP to Host Bridge NAT/TAP (see STM32_ETHERNET.md). `clockHz` is the HSE
 oscillator; firmware configures system/APB clocks. Instruction costs, clock startup
 and analog peripherals are functional approximations. A bounded native Thumb
 interpreter accelerates supported register and local-memory instructions; MMIO,
@@ -278,6 +285,15 @@ worker and ngspice module to be deployed together. See the
 
 ## Host interfaces
 
+STM32 models can opt into a Host Bridge GDB RSP endpoint with `gdbEnabled: 1`
+and `gdbPort` (default 3333). The C++ host calls their bounded `debugCommand`
+method only at a confirmed electrical frontier; scripts receive no sockets.
+The worker holds circuit time between execution batches when a target is halted,
+and disables runtime prefetch and analog partitioning for that circuit.
+The protocol supports core/FPU registers, memory, virtual PC breakpoints,
+single-step, Ctrl+C, reset and staged Flash download. See
+[STM32 GDB / CubeIDE](../../docs/circuitalive/STM32_GDB.md) for setup and timing limits.
+
 Native `host_uart` models encode/decode electrical UART signals and consume the
 central C++ Host Bridge, independently of the MCU implementation. JavaScript
 models retain their isolated execution contract and receive no OS APIs. Linux PTYs,
@@ -290,8 +306,10 @@ BOM/PCB/placement files. Interface modules share the same infrastructure while
 retaining physical pins, footprints and normal manufacturing output.
 
 The Host Interfaces instrument tab inserts symbols and monitors endpoints, states,
-traffic, queues, errors and real-time lag. Native Wi-Fi still reports its missing
-controller backend and does not run ESP Wi-Fi firmware. USB FS has firmware-owned
+traffic, queues, errors and real-time lag. Native Wi-Fi attaches by explicit ESP
+reference and exchanges guest frames with NAT/TAP; local virtual Wi-Fi uses
+simulated time without host endpoints. See [ESP simulation](../../docs/circuitalive/ESP_SIMULATION.md)
+for the ESP8266 SDK profile and classic ESP32 backend coverage. USB FS has firmware-owned
 endpoints and a localhost USB/IP export; OS enumeration requires a separately
 installed virtual host-controller driver and explicit attachment. See
 [STM32 USB](../../docs/circuitalive/STM32_USB.md). The UART/serial and FT232RL
@@ -333,3 +351,26 @@ Python, compiler, package manager or external emulator is needed by the runtime.
 Release packaging checks these files and licenses, then runs AVR, PIC and STM32 firmware
 against the relocated worker. Developer scripts and release validation may use
 Python, which is separate from a user's simulation requirements.
+
+## Included ESP backends
+
+`esp.js` binds to one private native helper per ESP8266/ESP32 instance. It uses
+bounded cooperative windows, resolved voltage snapshots and confirmed electrical
+frontiers. Dynamic input pads retain the configured sampling bound; held or
+proven static inputs may advance up to 1 ms. Native CPU code has no host network
+transport: complete Ethernet frames cross the local virtual medium or Host Bridge.
+Local peers synchronize at 1 ms radio delivery barriers, independently of GPIO
+sampling. Outgoing frames share execution replies and stay private until the
+cohort reaches that frontier; empty network polls avoid another helper IPC.
+
+ESP8266 uses the vendored MIT LX106/functional ROM engine; ESP32 uses the pinned,
+patched PICSimLab QEMU shared library built with `tools/circuitalive/build_esp32_backend.py`.
+Modules differ through `.casim` pin/flash profiles. IDE-enabled boards accept
+standard esptool uploads over a loopback RFC2217 serial port, with native image
+offsets, flash persistence, reset and electrical UART monitoring. ESP8266
+Arduino 3.1.2/lwIP2 SDK signatures are recognized internally from the BIN.
+Merged BIN/IHEX and verified CAESP files remain optional; Xtensa ELF is never loaded as ARM flash. See
+[ESP simulation](../../docs/circuitalive/ESP_SIMULATION.md) for usage and remaining
+peripheral, SDK, IDE and platform limits.
+The WEMOS D1 mini profile uses that same ESP8266 engine with board pin mapping
+and internal EN. Its 5 V regulator and USB bridge are not modeled: use 3V3/GND.

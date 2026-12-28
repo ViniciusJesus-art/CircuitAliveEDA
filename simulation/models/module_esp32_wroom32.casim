@@ -1,0 +1,528 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "module_esp32_wroom32",
+  "name": "ESP32-WROOM-32 — Xtensa firmware",
+  "description": "Runs original Xtensa firmware using an isolated native CPU backend. GPIO, UART and virtual Wi-Fi share CircuitAlive accepted electrical time. Local execution is unpaced; real Host Bridge sessions default to 1x. Peripheral/SDK coverage and functional timing limits are documented in ESP_SIMULATION.md.",
+  "license": "GPL-3.0-or-later",
+  "category": "Microcontrollers",
+  "family": "Espressif",
+  "pins": [
+    {
+      "id": "pad1",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "1"
+    },
+    {
+      "id": "pad2",
+      "label": "VDD",
+      "role": "power",
+      "default_pin": "2"
+    },
+    {
+      "id": "pad3",
+      "label": "EN",
+      "role": "input",
+      "default_pin": "3"
+    },
+    {
+      "id": "pad4",
+      "label": "SENSOR_VP",
+      "role": "input",
+      "default_pin": "4"
+    },
+    {
+      "id": "pad5",
+      "label": "SENSOR_VN",
+      "role": "input",
+      "default_pin": "5"
+    },
+    {
+      "id": "pad6",
+      "label": "IO34",
+      "role": "input",
+      "default_pin": "6"
+    },
+    {
+      "id": "pad7",
+      "label": "IO35",
+      "role": "input",
+      "default_pin": "7"
+    },
+    {
+      "id": "pad8",
+      "label": "IO32",
+      "role": "bidirectional",
+      "default_pin": "8"
+    },
+    {
+      "id": "pad9",
+      "label": "IO33",
+      "role": "bidirectional",
+      "default_pin": "9"
+    },
+    {
+      "id": "pad10",
+      "label": "IO25",
+      "role": "bidirectional",
+      "default_pin": "10"
+    },
+    {
+      "id": "pad11",
+      "label": "IO26",
+      "role": "bidirectional",
+      "default_pin": "11"
+    },
+    {
+      "id": "pad12",
+      "label": "IO27",
+      "role": "bidirectional",
+      "default_pin": "12"
+    },
+    {
+      "id": "pad13",
+      "label": "IO14",
+      "role": "bidirectional",
+      "default_pin": "13"
+    },
+    {
+      "id": "pad14",
+      "label": "IO12",
+      "role": "bidirectional",
+      "default_pin": "14"
+    },
+    {
+      "id": "pad15",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "15"
+    },
+    {
+      "id": "pad16",
+      "label": "IO13",
+      "role": "bidirectional",
+      "default_pin": "16"
+    },
+    {
+      "id": "pad17",
+      "label": "SHD/SD2",
+      "role": "bidirectional",
+      "default_pin": "17"
+    },
+    {
+      "id": "pad18",
+      "label": "SWP/SD3",
+      "role": "bidirectional",
+      "default_pin": "18"
+    },
+    {
+      "id": "pad19",
+      "label": "SCS/CMD",
+      "role": "bidirectional",
+      "default_pin": "19"
+    },
+    {
+      "id": "pad20",
+      "label": "SCK/CLK",
+      "role": "bidirectional",
+      "default_pin": "20"
+    },
+    {
+      "id": "pad21",
+      "label": "SDO/SD0",
+      "role": "bidirectional",
+      "default_pin": "21"
+    },
+    {
+      "id": "pad22",
+      "label": "SDI/SD1",
+      "role": "bidirectional",
+      "default_pin": "22"
+    },
+    {
+      "id": "pad23",
+      "label": "IO15",
+      "role": "bidirectional",
+      "default_pin": "23"
+    },
+    {
+      "id": "pad24",
+      "label": "IO2",
+      "role": "bidirectional",
+      "default_pin": "24"
+    },
+    {
+      "id": "pad25",
+      "label": "IO0",
+      "role": "bidirectional",
+      "default_pin": "25"
+    },
+    {
+      "id": "pad26",
+      "label": "IO4",
+      "role": "bidirectional",
+      "default_pin": "26"
+    },
+    {
+      "id": "pad27",
+      "label": "IO16",
+      "role": "bidirectional",
+      "default_pin": "27"
+    },
+    {
+      "id": "pad28",
+      "label": "IO17",
+      "role": "bidirectional",
+      "default_pin": "28"
+    },
+    {
+      "id": "pad29",
+      "label": "IO5",
+      "role": "bidirectional",
+      "default_pin": "29"
+    },
+    {
+      "id": "pad30",
+      "label": "IO18",
+      "role": "bidirectional",
+      "default_pin": "30"
+    },
+    {
+      "id": "pad31",
+      "label": "IO19",
+      "role": "bidirectional",
+      "default_pin": "31"
+    },
+    {
+      "id": "pad32",
+      "label": "NC",
+      "role": "input",
+      "default_pin": "32"
+    },
+    {
+      "id": "pad33",
+      "label": "IO21",
+      "role": "bidirectional",
+      "default_pin": "33"
+    },
+    {
+      "id": "pad34",
+      "label": "RXD0/IO3",
+      "role": "bidirectional",
+      "default_pin": "34"
+    },
+    {
+      "id": "pad35",
+      "label": "TXD0/IO1",
+      "role": "bidirectional",
+      "default_pin": "35"
+    },
+    {
+      "id": "pad36",
+      "label": "IO22",
+      "role": "bidirectional",
+      "default_pin": "36"
+    },
+    {
+      "id": "pad37",
+      "label": "IO23",
+      "role": "bidirectional",
+      "default_pin": "37"
+    },
+    {
+      "id": "pad38",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "38"
+    },
+    {
+      "id": "pad39",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "39"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "clock_hz",
+      "label": "CPU clock",
+      "default": "240000000",
+      "min": 80000000,
+      "max": 240000000,
+      "unit": "Hz"
+    },
+    {
+      "id": "flash_bytes",
+      "label": "Flash capacity (power of two)",
+      "default": "4194304",
+      "min": 2097152,
+      "max": 16777216,
+      "unit": "bytes"
+    },
+    {
+      "id": "sample_period",
+      "label": "Electrical input sample period",
+      "default": "1u",
+      "min": 1e-09,
+      "max": 0.001,
+      "unit": "s"
+    },
+    {
+      "id": "network_group",
+      "label": "Local virtual network group",
+      "default": "CircuitAlive",
+      "type": "text"
+    },
+    {
+      "id": "esp_ide",
+      "label": "IDE serial connection (esptool upload and monitor)",
+      "default": "0",
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "resources": [
+    {
+      "id": "firmware",
+      "label": "Merged flash BIN / CAESP firmware bundle",
+      "kind": "firmware",
+      "formats": [
+        "bin",
+        "ihex",
+        "caesp"
+      ],
+      "required": true,
+      "max_bytes": 35651584
+    }
+  ],
+  "runtime": {
+    "api_version": 1,
+    "engine": "javascript",
+    "device": "esp32",
+    "modules": [
+      "../runtime/esp.js"
+    ],
+    "clock_parameter": "clock_hz",
+    "firmware_resource": "firmware",
+    "firmware_bytes": 4194304,
+    "vcc": "pad2",
+    "gnd": "pad1",
+    "min_supply": 3.0,
+    "max_supply": 3.6,
+    "pins": [
+      {
+        "id": "GND",
+        "port": "pad1",
+        "drive": false
+      },
+      {
+        "id": "VCC",
+        "port": "pad2",
+        "drive": false
+      },
+      {
+        "id": "EN",
+        "port": "pad3",
+        "drive": false
+      },
+      {
+        "id": "GPIO36",
+        "port": "pad4",
+        "drive": false
+      },
+      {
+        "id": "GPIO39",
+        "port": "pad5",
+        "drive": false
+      },
+      {
+        "id": "GPIO34",
+        "port": "pad6",
+        "drive": false
+      },
+      {
+        "id": "GPIO35",
+        "port": "pad7",
+        "drive": false
+      },
+      {
+        "id": "GPIO32",
+        "port": "pad8",
+        "drive": true
+      },
+      {
+        "id": "GPIO33",
+        "port": "pad9",
+        "drive": true
+      },
+      {
+        "id": "GPIO25",
+        "port": "pad10",
+        "drive": true
+      },
+      {
+        "id": "GPIO26",
+        "port": "pad11",
+        "drive": true
+      },
+      {
+        "id": "GPIO27",
+        "port": "pad12",
+        "drive": true
+      },
+      {
+        "id": "GPIO14",
+        "port": "pad13",
+        "drive": true
+      },
+      {
+        "id": "GPIO12",
+        "port": "pad14",
+        "drive": true
+      },
+      {
+        "id": "GPIO13",
+        "port": "pad16",
+        "drive": true
+      },
+      {
+        "id": "GPIO9",
+        "port": "pad17",
+        "drive": true
+      },
+      {
+        "id": "GPIO10",
+        "port": "pad18",
+        "drive": true
+      },
+      {
+        "id": "GPIO11",
+        "port": "pad19",
+        "drive": true
+      },
+      {
+        "id": "GPIO6",
+        "port": "pad20",
+        "drive": true
+      },
+      {
+        "id": "GPIO7",
+        "port": "pad21",
+        "drive": true
+      },
+      {
+        "id": "GPIO8",
+        "port": "pad22",
+        "drive": true
+      },
+      {
+        "id": "GPIO15",
+        "port": "pad23",
+        "drive": true
+      },
+      {
+        "id": "GPIO2",
+        "port": "pad24",
+        "drive": true
+      },
+      {
+        "id": "GPIO0",
+        "port": "pad25",
+        "drive": true
+      },
+      {
+        "id": "GPIO4",
+        "port": "pad26",
+        "drive": true
+      },
+      {
+        "id": "GPIO16",
+        "port": "pad27",
+        "drive": true
+      },
+      {
+        "id": "GPIO17",
+        "port": "pad28",
+        "drive": true
+      },
+      {
+        "id": "GPIO5",
+        "port": "pad29",
+        "drive": true
+      },
+      {
+        "id": "GPIO18",
+        "port": "pad30",
+        "drive": true
+      },
+      {
+        "id": "GPIO19",
+        "port": "pad31",
+        "drive": true
+      },
+      {
+        "id": "GPIO21",
+        "port": "pad33",
+        "drive": true
+      },
+      {
+        "id": "GPIO3",
+        "port": "pad34",
+        "drive": true
+      },
+      {
+        "id": "GPIO1",
+        "port": "pad35",
+        "drive": true
+      },
+      {
+        "id": "GPIO22",
+        "port": "pad36",
+        "drive": true
+      },
+      {
+        "id": "GPIO23",
+        "port": "pad37",
+        "drive": true
+      }
+    ],
+    "options": {
+      "supplyMin": 3.0,
+      "supplyMax": 3.6,
+      "wifiNetwork": "CircuitAlive",
+      "flashBytes": 4194304,
+      "espIde": 0,
+      "espBoard": "esp32:esp32:esp32"
+    },
+    "option_parameters": {
+      "flashBytes": "flash_bytes",
+      "wifiNetwork": "network_group",
+      "espIde": "esp_ide"
+    }
+  },
+  "spice": {
+    "instance": [
+      "Rinput_2_${id} ${pin:pad2} ${pin:pad1} 1e12",
+      "Rinput_3_${id} ${pin:pad3} ${pin:pad1} 1e12",
+      "Rinput_4_${id} ${pin:pad4} ${pin:pad1} 1e12",
+      "Rinput_5_${id} ${pin:pad5} ${pin:pad1} 1e12",
+      "Rinput_6_${id} ${pin:pad6} ${pin:pad1} 1e12",
+      "Rinput_7_${id} ${pin:pad7} ${pin:pad1} 1e12",
+      "Ralias_15_${id} ${pin:pad15} ${pin:pad1} 1m",
+      "Rinput_32_${id} ${pin:pad32} ${pin:pad1} 1e12",
+      "Ralias_38_${id} ${pin:pad38} ${pin:pad1} 1m",
+      "Ralias_39_${id} ${pin:pad39} ${pin:pad1} 1m",
+      "Rpull_EN_${id} ${pin:pad3} ${pin:pad2} 100k",
+      "Rboot0_${id} ${pin:pad25} ${pin:pad2} 100k",
+      "Rboot15_${id} ${pin:pad23} ${pin:pad1} 100k"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "RF_Module:ESP32-WROOM-32"
+    ]
+  },
+  "default_footprint": "RF_Module:ESP32-WROOM-32"
+}

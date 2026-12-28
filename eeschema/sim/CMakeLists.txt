@@ -1,9 +1,10 @@
 # Isolated solver process on Linux and Windows.
 if( CMAKE_SYSTEM_NAME STREQUAL "Linux" OR WIN32 )
     find_package( Threads REQUIRED )
+    find_package( ZLIB REQUIRED )
     add_subdirectory( ${PROJECT_SOURCE_DIR}/thirdparty/quickjs-ng
         ${CMAKE_CURRENT_BINARY_DIR}/quickjs-ng )
-    add_library( circuitalive_programmable_runtime STATIC programmable_runtime.cpp avr_accelerator.cpp cortex_accelerator.cpp compiled_expression.cpp programmable_pipeline.cpp )
+    add_library( circuitalive_programmable_runtime STATIC programmable_runtime.cpp avr_accelerator.cpp cortex_accelerator.cpp esp_accelerator.cpp esp_process.cpp esp_virtual_network.cpp compiled_expression.cpp programmable_pipeline.cpp )
     set_target_properties( circuitalive_programmable_runtime PROPERTIES POSITION_INDEPENDENT_CODE ON )
     if( CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" )
         target_compile_options( circuitalive_programmable_runtime PRIVATE
@@ -13,22 +14,69 @@ if( CMAKE_SYSTEM_NAME STREQUAL "Linux" OR WIN32 )
     target_include_directories( circuitalive_programmable_runtime SYSTEM PRIVATE
         ${PROJECT_SOURCE_DIR}/thirdparty/nlohmann_json )
     target_link_libraries( circuitalive_programmable_runtime PRIVATE circuitalive_quickjs Threads::Threads )
+    set(CIRCUITALIVE_ESP32_QEMU_LIBRARY "${PROJECT_SOURCE_DIR}/.circuitalive/esp32/lib/libqemu-xtensa${CMAKE_SHARED_LIBRARY_SUFFIX}" CACHE FILEPATH "CircuitAlive patched PICSimLab QEMU library")
+    add_library(circuitalive_esp8266 STATIC
+        ${PROJECT_SOURCE_DIR}/thirdparty/esp8266-emulator/src/cpu.c
+        ${PROJECT_SOURCE_DIR}/thirdparty/esp8266-emulator/src/soc.c
+        ${PROJECT_SOURCE_DIR}/thirdparty/esp8266-emulator/src/rom.c
+        ${PROJECT_SOURCE_DIR}/thirdparty/esp8266-emulator/src/crypto.c
+        ${PROJECT_SOURCE_DIR}/thirdparty/esp8266-emulator/src/net.c
+        ${PROJECT_SOURCE_DIR}/thirdparty/esp8266-emulator/src/chip_profile.c)
+    target_include_directories(circuitalive_esp8266 PUBLIC ${PROJECT_SOURCE_DIR}/thirdparty/esp8266-emulator/src)
+    # CircuitAlive adds a portable switch dispatch for MSVC.
+    set_target_properties(circuitalive_esp8266 PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+    option(CIRCUITALIVE_PORTABLE_XTENSA "Use portable LX106 dispatch (also used by MSVC)" OFF)
+    if(MSVC OR CIRCUITALIVE_PORTABLE_XTENSA)
+        target_compile_definitions(circuitalive_esp8266 PRIVATE CIRCUITALIVE_PORTABLE_XTENSA=1)
+    endif()
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(circuitalive_esp8266 PRIVATE -O3 -Wno-sign-compare -Wno-unused-parameter)
+    endif()
+    add_executable(circuitalive-esp-worker esp_worker.cpp esp_8266_engine.cpp esp_8266_profile.cpp esp_32_engine.cpp platform_runtime.cpp)
+    target_include_directories(circuitalive-esp-worker SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/thirdparty/nlohmann_json)
+    target_link_libraries(circuitalive-esp-worker PRIVATE circuitalive_esp8266 ${CMAKE_DL_LIBS} Threads::Threads)
+    if(WIN32)
+        target_link_libraries(circuitalive-esp-worker PRIVATE ws2_32 psapi)
+    endif()
+    target_compile_definitions(circuitalive-esp-worker PRIVATE CIRCUITALIVE_ESP32_QEMU_LIBRARY="${CIRCUITALIVE_ESP32_QEMU_LIBRARY}")
+    target_compile_definitions(circuitalive_programmable_runtime PRIVATE CIRCUITALIVE_ESP_WORKER_PATH="$<TARGET_FILE:circuitalive-esp-worker>")
+    add_dependencies(circuitalive_programmable_runtime circuitalive-esp-worker)
+    install(TARGETS circuitalive-esp-worker RUNTIME DESTINATION ${KICAD_BIN})
+    install(FILES ${PROJECT_SOURCE_DIR}/tools/circuitalive/prepare_esp_firmware.py
+        ${PROJECT_SOURCE_DIR}/thirdparty/esp8266-emulator/scripts/network_profile.py
+        DESTINATION share/circuitalive/tools)
+    install(FILES ${PROJECT_SOURCE_DIR}/thirdparty/esp8266-emulator/LICENSE ${PROJECT_SOURCE_DIR}/thirdparty/esp8266-emulator/NOTICE.md DESTINATION share/circuitalive/licenses/esp8266-emulator)
+    install(FILES ${PROJECT_SOURCE_DIR}/thirdparty/esp8266-sdk-signatures/NOTICE.md DESTINATION share/circuitalive/licenses/esp8266-sdk-signatures)
+    if(EXISTS "${CIRCUITALIVE_ESP32_QEMU_LIBRARY}")
+        get_filename_component(CIRCUITALIVE_ESP32_BACKEND_ROOT "${CIRCUITALIVE_ESP32_QEMU_LIBRARY}" DIRECTORY)
+        get_filename_component(CIRCUITALIVE_ESP32_BACKEND_ROOT "${CIRCUITALIVE_ESP32_BACKEND_ROOT}" DIRECTORY)
+        install(FILES "${CIRCUITALIVE_ESP32_QEMU_LIBRARY}" DESTINATION lib/circuitalive/esp32)
+        if(WIN32)
+            install(DIRECTORY "${CIRCUITALIVE_ESP32_BACKEND_ROOT}/lib/" DESTINATION lib/circuitalive/esp32 FILES_MATCHING PATTERN "*.dll")
+        endif()
+        install(DIRECTORY "${CIRCUITALIVE_ESP32_BACKEND_ROOT}/share/" DESTINATION share/circuitalive/esp32 OPTIONAL)
+        install(DIRECTORY "${CIRCUITALIVE_ESP32_BACKEND_ROOT}/licenses/" DESTINATION share/circuitalive/licenses/esp32-qemu OPTIONAL)
+        install(FILES "${CIRCUITALIVE_ESP32_BACKEND_ROOT}/manifest.json" DESTINATION share/circuitalive/esp32 OPTIONAL)
+        install(DIRECTORY "${CIRCUITALIVE_ESP32_BACKEND_ROOT}/source/" DESTINATION share/circuitalive/sources/esp32-qemu OPTIONAL)
+    endif()
     set( CIRCUITALIVE_SIM_SESSION_SOURCES
-        interactive_sim_session.cpp memory_image.cpp runtime_memory.cpp platform_runtime.cpp
+        interactive_sim_session.cpp memory_image.cpp esp_firmware.cpp esp_8266_profile.cpp runtime_memory.cpp platform_runtime.cpp
         host_bridge.cpp host_bridge_usbip.cpp host_bridge_network.cpp host_bridge_access.cpp host_at_modem.cpp host_bridge_uart.cpp
-        arduino_programmer.cpp arduino_firmware.cpp arduino_registry.cpp host_bridge_arduino.cpp )
+        arduino_programmer.cpp arduino_firmware.cpp arduino_registry.cpp host_bridge_arduino.cpp
+        esp_programmer.cpp host_bridge_esp.cpp
+        host_bridge_gdb.cpp gdb_remote.cpp )
     function( circuitalive_add_session_library target )
         add_library( ${target} STATIC ${CIRCUITALIVE_SIM_SESSION_SOURCES} )
         target_include_directories( ${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} )
         target_include_directories( ${target} SYSTEM PRIVATE
             ${PROJECT_SOURCE_DIR}/thirdparty/nlohmann_json )
-        target_link_libraries( ${target} PRIVATE Threads::Threads ${CMAKE_DL_LIBS} )
+        target_link_libraries( ${target} PRIVATE Threads::Threads ${CMAKE_DL_LIBS} ZLIB::ZLIB )
         if( WIN32 )
             target_link_libraries( ${target} PRIVATE psapi ws2_32 advapi32 )
         endif()
     endfunction()
     circuitalive_add_session_library( circuitalive_sim_session )
-    add_executable( circuitalive-arduino-discovery arduino_discovery.cpp arduino_monitor.cpp )
+    add_executable( circuitalive-arduino-discovery arduino_discovery.cpp arduino_monitor.cpp esp_monitor.cpp )
     target_include_directories( circuitalive-arduino-discovery SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/thirdparty/nlohmann_json )
     target_link_libraries( circuitalive-arduino-discovery PRIVATE circuitalive_sim_session )
     install( TARGETS circuitalive-arduino-discovery RUNTIME DESTINATION ${KICAD_BIN} )

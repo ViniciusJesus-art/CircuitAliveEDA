@@ -13,8 +13,10 @@
       this.primask=this.basepri=this.faultmask=this.control=0;this.msp=this.psp=0;
       this.sleeping=false;this.event=false;this.exclusive=null;
       this.fp=new Uint32Array(32);this.fpscr=0;this.fpccr=0xc0000000;this.fpdscr=0;this.q=false;this.ge=0;
-      this.r[13]=this.bus.read(0x08000000,4);this.msp=this.r[13];
-      const entry=this.bus.read(0x08000004,4);
+      this.lazyFrames=[];this.fpcar=0;
+      const vector=this.bus.resetVector??0x08000000;
+      this.r[13]=this.bus.read(vector,4);this.msp=this.r[13];
+      const entry=this.bus.read(vector+4,4);
       if(!(entry&1))throw new Error('Invalid Cortex-M reset vector (Thumb bit is clear)');
       if((this.r[13]&3)||!this.bus.validSP(this.r[13]))throw new Error('Initial Cortex-M stack is outside SRAM');
       this.r[15]=entry&~1;
@@ -56,6 +58,11 @@
       throw new Error('Unsupported Cortex-M special register '+id);
     }
     setSpecial(id,value) {
+      if(!this.ipsr&&(this.control&1)&&id>=8){
+        // Unprivileged firmware cannot change masks, stack registers or regain
+        // privilege with MSR. CONTROL.SPSEL remains writable in thread mode.
+        if(id===20)value|=1;else return;
+      }
       if(id<=3){const ge=this.ge;this.setFlags(value);this.ge=ge;return;}
       if(id===8){this.msp=value&~3;if(this.ipsr||!(this.control&2))this.r[13]=this.msp;return;}
       if(id===9){this.psp=value&~3;if(!this.ipsr&&(this.control&2))this.r[13]=this.psp;return;}
@@ -75,10 +82,12 @@
       const floating=this.bus.fpu&&!!(this.control&4),sp=((r[13]-(floating?104:32))&~7)>>>0;
       const frame=[r[0],r[1],r[2],r[3],r[12],r[14],r[15],this.xpsr()|(align?512:0)];
       for(let i=0;i<8;i++)this.bus.write(sp+i*4,frame[i],4);
-      if(floating){for(let i=0;i<16;i++)this.bus.write(sp+32+i*4,this.fp[i],4);this.bus.write(sp+96,this.fpscr,4);this.bus.write(sp+100,0,4);}
+      const lazy=floating&&(this.fpccr&0x40000000);
+      if(lazy){this.lazyFrames.push({sp,fp:new Uint32Array(this.fp.slice(0,16)),fpscr:this.fpscr});this.fpccr|=1;this.fpcar=sp+32;}
+      else if(floating){for(let i=0;i<16;i++)this.bus.write(sp+32+i*4,this.fp[i],4);this.bus.write(sp+96,this.fpscr,4);this.bus.write(sp+100,0,4);}
       if(process){this.psp=sp;r[13]=this.msp;}else{r[13]=sp;this.msp=sp;}
       r[14]=old?0xfffffff1:process?0xfffffffd:0xfffffff9;
-      if(floating)r[14]&=~16;this.control&=~4;this.fpscr=this.fpdscr;
+      if(floating)r[14]&=~16;this.control&=~4;if(!lazy)this.fpscr=this.fpdscr;
       const handler=this.bus.read((vectorBase+number*4)>>>0,4);
       if(!(handler&1))throw new Error('Invalid Cortex-M exception vector '+number);
       r[15]=handler&~1;this.ipsr=number;this.it=0;this.sleeping=false;this.exclusive=null;
@@ -92,13 +101,15 @@
         if(!(frame[7]&0x1000000))throw new Error('Invalid exception return xPSR');
         const old=this.ipsr;[r[0],r[1],r[2],r[3],r[12],r[14],r[15]]=frame;
         this.setFlags(frame[7]);this.it=((frame[7]>>>25)&3)|((frame[7]>>>8)&0xfc);this.ipsr=frame[7]&511;
-        const floating=!(value&16);if(floating){for(let i=0;i<16;i++)this.fp[i]=this.bus.read(sp+32+i*4,4);this.fpscr=this.bus.read(sp+96,4);this.control|=4;}else this.control&=~4;
+        const lazy=this.lazyFrames.findIndex(frame=>frame.sp===sp);
+        const floating=!(value&16);if(floating){if(lazy>=0)this.lazyFrames.splice(lazy,1);else{for(let i=0;i<16;i++)this.fp[i]=this.bus.read(sp+32+i*4,4);this.fpscr=this.bus.read(sp+96,4);}this.control|=4;}else this.control&=~4;
+        if(!this.lazyFrames.length)this.fpccr&=~1;
         const restored=(sp+(floating?104:32)+((frame[7]&512)?4:0))>>>0;
         if(process){this.msp=r[13];this.psp=restored;r[13]=restored;this.control|=2;}
         else{r[13]=restored;this.msp=restored;if(!this.ipsr)this.control&=~2;}
         this.bus.returned(old);return;
       }
-      if(!(value&1))throw new Error('Cortex-M branch target is not Thumb: 0x'+value.toString(16));
+      if(!(value&1)){this.bus.usageFault?.(1<<17,value);throw new Error('Cortex-M branch target is not Thumb: 0x'+value.toString(16));}
       this.r[15]=value&~1;
     }
     immediate(encoded) {
@@ -167,15 +178,45 @@
         if(mode===1||mode===0&&(compare>0n||compare===0n&&!!(q&1n)))q++;}
       return this.fpPack(q,1n,step);
     }
-    fpInteger(bits,signed,truncate) {
-      const a=this.fpDecode(bits);if(a.special){this.fpscr|=1;return a.special==='nan'?0:signed?(a.sign?0x80000000:0x7fffffff):a.sign?0:0xffffffff;}
+    fpInteger(bits,signed,truncate,scale=0,width=32) {
+      const min=signed?-(1n<<BigInt(width-1)):0n,max=(1n<<BigInt(width-(signed?1:0)))-1n;
+      const a=this.fpDecode(bits);if(a.special){this.fpscr|=1;return a.special==='nan'?0:Number(BigInt.asUintN(width,a.sign?min:max));}
+      a.e+=scale;
       let n=a.m,d=1n;if(a.e>=0)n<<=BigInt(a.e);else d<<=BigInt(-a.e);let q=n/d,rem=n%d;
       const mode=truncate?3:(this.fpscr>>>22)&3;if(rem&&(mode===0?(rem*2n>d||rem*2n===d&&!!(q&1n)):mode===1?!a.sign:mode===2?!!a.sign:false))q++;
-      if(a.sign)q=-q;const min=signed?-0x80000000n:0n,max=signed?0x7fffffffn:0xffffffffn;
-      if(q<min||q>max){this.fpscr|=1;q=q<min?min:max;}else if(rem)this.fpscr|=16;return Number(BigInt.asUintN(32,q));
+      if(a.sign)q=-q;
+      if(q<min||q>max){this.fpscr|=1;q=q<min?min:max;}else if(rem)this.fpscr|=16;return Number(BigInt.asUintN(width,q));
+    }
+    fpHalf(bits,toHalf) {
+      const alternative=!!(this.fpscr&0x04000000);
+      if(!toHalf){const sign=(bits>>>15)&1,exponent=(bits>>>10)&31,fraction=bits&1023;
+        if(exponent===31&&!alternative){if(!fraction)return ((sign<<31)|0x7f800000)>>>0;
+          if(!(fraction&512))this.fpscr|=1;return this.fpscr&0x2000000?0x7fc00000:((sign<<31)|0x7fc00000|(fraction<<13))>>>0;}
+        return this.fpPack(BigInt(exponent?1024+fraction:fraction),1n,exponent?exponent-25:-24,sign);
+      }
+      const a=this.fpDecode(bits),sign=a.sign<<15;
+      if(a.special){if(alternative){this.fpscr|=1;return a.special==='nan'?sign:sign|32767;}
+        if(a.special==='inf')return sign|0x7c00;if(a.signaling)this.fpscr|=1;
+        return this.fpscr&0x2000000?0x7e00:sign|0x7e00|((a.bits>>>13)&1023);}
+      if(!a.m)return sign;
+      let power=a.m.toString(2).length-1+a.e,step=Math.max(-24,power-10),shift=a.e-step;
+      const n=shift>=0?a.m<<BigInt(shift):a.m,d=shift<0?1n<<BigInt(-shift):1n;
+      let q=n/d;const rem=n%d,mode=(this.fpscr>>>22)&3;
+      if(rem){this.fpscr|=16;if(power< -14)this.fpscr|=8;
+        if(mode===0?(rem*2n>d||rem*2n===d&&!!(q&1n)):mode===1?!a.sign:mode===2?!!a.sign:false)q++;}
+      if(q>=2048n){q>>=1n;power++;step++;}
+      if(power>(alternative?16:15)){
+        this.fpscr|=alternative?1:20;
+        if(alternative)return sign|32767;
+        return sign|((mode===0||mode===1&&!a.sign||mode===2&&a.sign)?0x7c00:0x7bff);
+      }
+      return sign|(q<1024n?Number(q):((step+25)<<10)|(Number(q)&1023));
     }
     fpStep(h,lo,pc) {
-      if(!this.bus.fpu||this.bus.fpuAllowed&&!this.bus.fpuAllowed())throw new Error('FPU is unavailable or CPACR access is disabled at 0x'+pc.toString(16));
+      if(!this.bus.fpu||this.bus.fpuAllowed&&!this.bus.fpuAllowed()){
+        this.bus.usageFault?.(1<<19,pc);throw new Error('FPU is unavailable or CPACR access is disabled at 0x'+pc.toString(16));}
+      if(this.lazyFrames.length){for(const frame of this.lazyFrames){for(let i=0;i<16;i++)this.bus.write(frame.sp+32+i*4,frame.fp[i],4);this.bus.write(frame.sp+96,frame.fpscr,4);this.bus.write(frame.sp+100,0,4);}
+        this.lazyFrames=[];this.fpccr&=~1;this.fpscr=this.fpdscr;}
       const r=this.r,fp=this.fp,d=((lo>>>12)&15)*2+((h>>>6)&1),n=(h&15)*2+((lo>>>7)&1),m=(lo&15)*2+((lo>>>5)&1),rt=lo>>>12;
       if(this.fpccr&0x80000000)this.control|=4;
       if(h===0xeef1&&(lo&0xfff)===0xa10){if(rt===15){this.n=!!(this.fpscr&0x80000000);this.z=!!(this.fpscr&0x40000000);this.c=!!(this.fpscr&0x20000000);this.v=!!(this.fpscr&0x10000000);}else r[rt]=this.fpscr;return 1;}
@@ -194,12 +235,18 @@
           if(!(lo&64)){const imm=((h&15)<<4)|(lo&15),b=(imm>>>6)&1,exp=((1-b)<<7)|(b?124:0)|((imm>>>4)&3);fp[d]=((imm&128)<<24)|(exp<<23)|((imm&15)<<19);return 1;}
           if(secondary===0){fp[d]=(lo&128)?fp[m]&0x7fffffff:fp[m];return 1;}
           if(secondary===1){fp[d]=(lo&128)?this.fpSqrt(fp[m]):fp[m]^0x80000000;return 4;}
+          if(secondary===2||secondary===3){const top=!!(lo&128);
+            if(secondary===2)fp[d]=this.fpHalf(top?fp[m]>>>16:fp[m]&65535,false);
+            else{const half=this.fpHalf(fp[m],true);fp[d]=top?((fp[d]&65535)|(half<<16))>>>0:((fp[d]&0xffff0000)|half)>>>0;}return 2;}
           if(secondary===4||secondary===5){const a=this.fpDecode(fp[d]),b=this.fpDecode(secondary===5?0:fp[m]);let flags;
             if(a.special==='nan'||b.special==='nan'){flags=0x30000000;if(a.signaling||b.signaling||(lo&128))this.fpscr|=1;}
             else{const buffer=new ArrayBuffer(4),u=new Uint32Array(buffer),f=new Float32Array(buffer);u[0]=fp[d];const av=f[0];u[0]=secondary===5?0:fp[m];flags=av===f[0]?0x60000000:av<f[0]?0x80000000:0x20000000;}
             this.fpscr=((this.fpscr&0x0fffffff)|flags)>>>0;return 1;}
           if(secondary===8){const signed=!!(lo&128),value=signed?BigInt(fp[m]|0):BigInt(fp[m]);fp[d]=this.fpPack(value,1n,0);return 2;}
           if(secondary===12||secondary===13){fp[d]=this.fpInteger(fp[m],secondary===13,!!(lo&128));return 2;}
+          if([10,11,14,15].includes(secondary)){const width=lo&128?32:16,scale=width-(((lo&15)<<1)|((lo>>>5)&1)),signed=!(secondary&1);
+            if(secondary>=14)fp[d]=this.fpInteger(fp[d],signed,true,scale,width);
+            else{const raw=width===16?(signed?sx(fp[d]&65535,16):fp[d]&65535):signed?fp[d]|0:fp[d];fp[d]=this.fpPack(BigInt(raw),1n,-scale);}return 2;}
         }else if(op===3)result=this.fpAddBits(fp[n],(fp[m]^((lo&64)?0x80000000:0))>>>0);
         else if(op===2)result=(this.fpMulBits(fp[n],fp[m])^((lo&64)?0x80000000:0))>>>0;
         else if(op===8)result=this.fpDivide(fp[n],fp[m]);
@@ -207,17 +254,18 @@
         else if(op===10||op===9){result=this.fpFused(fp[n],(fp[m]^((lo&64)?0x80000000:0))>>>0,(fp[d]^(op===9?0x80000000:0))>>>0);}
         if(result!==undefined){fp[d]=result;return op===8?14:3;}
       }
-      throw new Error('Unsupported FPU instruction at 0x'+pc.toString(16)+': '+h.toString(16)+' '+lo.toString(16));
+      this.bus.usageFault?.(1<<16,pc);throw new Error('Unsupported FPU instruction at 0x'+pc.toString(16)+': '+h.toString(16)+' '+lo.toString(16));
     }
     step() {
-      const r=this.r,pc=r[15],h=this.bus.read(pc,2),wide=(h&0xf800)>=0xe800;
-      const lo=wide?this.bus.read(pc+2,2):0,oldIt=this.it;
+      const fetch=this.bus.fetch||this.bus.read;
+      const r=this.r,pc=r[15],h=fetch(pc,2),wide=(h&0xf800)>=0xe800;
+      const lo=wide?fetch(pc+2,2):0,oldIt=this.it;
       r[15]=(pc+(wide?4:2))>>>0;
       if(oldIt)this.it=(oldIt&7)?((oldIt&0xe0)|((oldIt<<1)&31)):0;
       if(oldIt&&!this.condition(oldIt>>4))return 1;
       const reg=n=>n===15?(pc+4)>>>0:r[n],nf=!oldIt;
       const put=(n,v)=>{if(n===15)this.branch(v);else r[n]=v;};
-      const fail=()=>{throw new Error('Unsupported ARM instruction at 0x'+pc.toString(16)+': '+h.toString(16)+(wide?' '+lo.toString(16):''));};
+      const fail=()=>{this.bus.usageFault?.(1<<16,pc);throw new Error('Unsupported ARM instruction at 0x'+pc.toString(16)+': '+h.toString(16)+(wide?' '+lo.toString(16):''));};
       if(!wide){
         const d=h&7,n=(h>>3)&7,m=(h>>6)&7,imm=h&255;
         if((h&0xe000)===0){
@@ -260,14 +308,14 @@
           for(const i of regs){if(pop){const value=this.bus.read(addr,4);if(i===15)target=value;else r[i]=value;}else this.bus.write(addr,r[i],4);addr+=4;}
           if(pop)r[13]=addr;if(target!==undefined)this.branch(target);return 1+regs.length;
         }
-        if((h&0xffe8)===0xb660){const disable=!!(h&0x10);if(h&2)this.primask=+disable;if(h&1)this.faultmask=+disable;return 1;}
+        if((h&0xffe8)===0xb660){const disable=!!(h&0x10);if(this.ipsr||!(this.control&1)){if(h&2)this.primask=+disable;if(h&1)this.faultmask=+disable;}return 1;}
         if((h&0xff00)===0xba00){const op=(h>>6)&3,v=r[n];
           if(op===0)r[d]=((v>>>24)|((v>>>8)&0xff00)|((v<<8)&0xff0000)|(v<<24))>>>0;
           else if(op===1)r[d]=((v>>>8)&0x00ff00ff)|((v<<8)&0xff00ff00);
           else if(op===3)r[d]=sx(((v&255)<<8)|((v>>8)&255),16);else fail();return 1;}
         if((h&0xff00)===0xbf00){if(h&15){if(oldIt||((h>>4)&15)>=14)fail();this.it=h&255;}
           else{const hint=(h>>4)&15;if(hint===2){if(this.event)this.event=false;else this.sleeping=true;}
-            else if(hint===3)this.sleeping=true;else if(hint===4)this.event=true;else if(hint>4)fail();}return 1;}
+            else if(hint===3)this.sleeping=true;else if(hint===4)this.event=true;else if(hint>4)fail();if(this.sleeping)this.bus.sleep?.();}return 1;}
         if((h&0xf000)===0xc000){const load=!!(h&0x800),base=(h>>8)&7;let addr=r[base],count=0;
           for(let i=0;i<8;i++)if(h&(1<<i)){if(load)r[i]=this.bus.read(addr,4);else this.bus.write(addr,r[i],4);addr+=4;count++;}
           if(!load||!(h&(1<<base)))r[base]=addr;return 1+count;}
@@ -346,7 +394,7 @@
         else{this.bus.write(addr,r[rt],4);this.bus.write(addr+4,r[d],4);}return 3;}
       if((h&0xfff0)===0xfb00&&(lo&0x00e0)===0){const a=(lo>>12)&15,product=Math.imul(r[n],r[m]);r[d]=a===15?product:(lo&16)?r[a]-product:r[a]+product;return 1;}
       if(((h&0xfff0)===0xfb90||(h&0xfff0)===0xfbb0)&&(lo&0xf0f0)===0xf0f0){
-        const signed=!(h&32),a=signed?r[n]|0:r[n],b=signed?r[m]|0:r[m];r[d]=b?Math.trunc(a/b):0;return 4;}
+        const signed=!(h&32),a=signed?r[n]|0:r[n],b=signed?r[m]|0:r[m];if(!b)this.bus.divzero?.();r[d]=b?Math.trunc(a/b):0;return 4;}
       if((h&0xff80)===0xfb80&&(lo&0x00f0)===0){const op=(h>>4)&7,a=op&2?BigInt(r[n]):BigInt(r[n]|0),b=op&2?BigInt(r[m]):BigInt(r[m]|0);
         const low=(lo>>12)&15,high=d;let result=a*b;if(op&4)result+=BigInt(r[low])+(BigInt(r[high])<<32n);
         result=BigInt.asUintN(64,result);r[low]=Number(result&0xffffffffn);r[high]=Number(result>>32n);return 3;}

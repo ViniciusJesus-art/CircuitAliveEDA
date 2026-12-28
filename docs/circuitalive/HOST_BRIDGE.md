@@ -2,8 +2,13 @@
 
 A Host Bridge centraliza o acesso ao sistema operacional. A implementação inicial
 conecta UART elétrica a PTYs, portas seriais, TCP/UDP e interfaces Linux TUN/TAP.
-O MAC/DMA Ethernet RMII do F427 conecta frames a NAT/TAP com [pilha HAL/lwIP no firmware](STM32_ETHERNET.md). USB FS possui [controladores STM32 e exportação USB/IP](STM32_USB.md), com anexação explícita a um controlador host virtual instalado separadamente. Wi-Fi nativo ainda não executa firmware ESP8266/ESP32. A cobertura STM32
+O MAC/DMA Ethernet RMII do F427 conecta frames a NAT/TAP com [pilha HAL/lwIP no firmware](STM32_ETHERNET.md). USB FS possui [controladores STM32 e exportação USB/IP](STM32_USB.md), com anexação explícita a um controlador host virtual instalado separadamente. Os [backends ESP8266/ESP32](ESP_SIMULATION.md) executam firmware Xtensa e conectam a pilha do guest a Wi-Fi virtual local ou NAT/TAP pela Host Bridge, dentro da cobertura documentada. A cobertura STM32
 continua experimental e está detalhada em [STM32_SIMULATION.md](STM32_SIMULATION.md).
+
+Os próprios modelos STM32 também podem solicitar um endpoint **GDB remoto** da
+Host Bridge (`gdb_enabled=1`, `gdb_port=3333`). Ele conecta o depurador do CubeIDE
+à CPU simulada por TCP localhost no Linux/Windows, com autorização por execução.
+Veja [STM32_GDB.md](STM32_GDB.md) para download de firmware, breakpoints e limites.
 
 O acesso externo exige [autorização por execução](HOST_BRIDGE_ACCESS.md). Também
 há [componentes físicos e um módulo AT de rede](HOST_AT_MODULES.md), separados da
@@ -48,9 +53,9 @@ USB e frames Ethernet pelos contratos declarados pelos dispositivos. Os modelos 
 Backends devem ter I/O não bloqueante ou com prazo curto e encerramento limitado.
 
 Há um serviço por domínio do solver e um monitor agregado no editor. Um futuro
-switch/rede Wi-Fi compartilhado entre domínios precisará de um broker ou de uma
-dependência explícita no particionador; o registro de backends, sozinho, não cria
-uma rede compartilhada. O protocolo IPC usa a versão **9**, com escopos de acesso
+broker de rede entre domínios exigirá coordenação adicional. Atualmente o
+particionador reúne ESPs do mesmo grupo de rede e seus anexos Host em um único
+domínio, permitindo a troca de frames mesmo sem fios entre os chips. O protocolo IPC usa a versão **9**, com escopos de acesso
 externo e a operação `host_pause`; aplicativo e worker devem ser atualizados juntos.
 
 ## Componentes e propriedades
@@ -63,7 +68,7 @@ Na aba **Host Interfaces** do painel de instrumentos é possível inserir:
 | Host TCP / UDP over UART | Mesmo codec UART com socket TCP servidor como padrão; também permite cliente, UDP e SLIP |
 | Host Ethernet RMII / virtual PHY | MAC/DMA do firmware a NAT libslirp ou TAP; encaminhamento TCP/UDP local, saída bloqueada por padrão |
 | Host USB | VBUS/GND/D+/D−; USB FS STM32 por transações; exportação USB/IP local com descritores do firmware |
-| Host virtual Wi-Fi | Configuração inicial de SSID, modo, RSSI, latência e perda; estado indisponível enquanto falta o backend ESP |
+| Host virtual Wi-Fi | Alvo ESP por referência; frames do firmware a NAT/TAP, com encaminhamento TCP/UDP e autorização por execução |
 | UART serial module | Componente físico com header de seis pinos; usa os mesmos transportes de Host UART |
 | Virtual Wi-Fi AT module | Componente físico com header de oito pinos; comandos AT para associação virtual e TCP/UDP no endpoint aprovado |
 
@@ -187,19 +192,27 @@ combina controlador host e dispositivo em um driver KMDF com UdeCx, desenvolvido
 com WDK. É um pacote de driver separado, com instalação e assinatura, ainda não
 fornecido. UDE e Raw Gadget não foram implementados. O backend USB/IP atual exige um controlador virtual já instalado e anexação explícita; Play sozinho não cria um dispositivo no sistema. O teste de protocolo não equivale à validação do driver do sistema.
 
+## Upload ESP pela IDE
+
+A opção `esp_ide` cria uma porta serial RFC2217 em localhost, com autorização
+por sessão, para o esptool oficial. O Arduino IDE 2 usa descoberta e monitor
+instalados por **Set up Arduino IDE…** nos pacotes oficiais ESP. PlatformIO
+e ESP-IDF recebem a URL como porta normal. Upload completo substitui a flash
+e reinicia o MCU no tempo corrente; o arquivo salvo por componente é restaurado
+no próximo Play. Veja [ESP_SIMULATION.md](ESP_SIMULATION.md).
+
 ## Wi-Fi virtual sem RF
 
-O contrato prepara Station/AP, associação/autenticação, SSID, endereços MAC, RSSI,
-latência, perda e identificador de rede. Frames distinguem IPv4, IPv6, Ethernet e
-dados Wi-Fi. Não há simulação de portadora de 2,4 GHz nem de campos eletromagnéticos.
+Os modelos ESP executam firmware compilado. O ESP8266 reconhece internamente o SDK Arduino 3.1.2/lwIP2 no BIN
+ou usa um perfil CAESP verificado na fronteira do SDK; o ESP32 clássico usa o fork
+PICSimLab do QEMU com MAC/DMA e AP virtual aberto. A pilha TCP/IP e a resposta
+HTTP pertencem ao firmware. Veja [ESP_SIMULATION.md](ESP_SIMULATION.md) para
+upload padrão por Arduino/PlatformIO/ESP-IDF, periféricos e limitações.
 
-Isso ainda não implementa CPU, ROM, registradores do rádio e interrupções dos
-ESP8266/ESP32. Esses contratos devem ser atendidos antes de afirmar que firmware
-Wi-Fi original funciona sem modificações. A
-[matriz oficial do QEMU da Espressif](https://github.com/espressif/esp-toolchain-docs/blob/main/qemu/README.md)
-lista Wi-Fi como não suportado e oferece Ethernet OpenCores virtual como
-alternativa. Usar essa alternativa exige firmware compatível; não equivale à
-emulação do Wi-Fi real. O componente atual mantém essa diferença explícita.
+Sem Host, chips do mesmo `network_group` compartilham switch e DHCP em tempo
+simulado. Com Host virtual Wi-Fi, o parâmetro `target` seleciona o MCU, e NAT/TAP
+usa as permissões e filas existentes. Não há simulação de RF, controle da placa
+Wi-Fi física do PC ou integração Bluetooth/BLE.
 
 ## Tempo, concorrência e ciclo de vida
 

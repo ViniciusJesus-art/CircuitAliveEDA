@@ -81,6 +81,12 @@ function Configure-Project {
     . "$PSScriptRoot/windows-dependencies-data.ps1"
     Assert-WindowsDependenciesComplete -Root $root
     $arguments = @('--preset', 'circuitalive-windows-msvc', "-DCIRCUITALIVE_RELEASE_VERSION=$Version")
+    $espBackend = $env:CIRCUITALIVE_ESP32_QEMU_LIBRARY
+    if (!$espBackend) { $espBackend = Join-Path $root '.circuitalive/esp32/lib/libqemu-xtensa.dll' }
+    if (!(Test-Path $espBackend)) {
+        throw 'Prepare the ESP32 DLL with tools/circuitalive/build_esp32_backend.py in MSYS2 UCRT64, then set CIRCUITALIVE_ESP32_QEMU_LIBRARY. See docs/circuitalive/ESP_SIMULATION.md.'
+    }
+    $arguments += "-DCIRCUITALIVE_ESP32_QEMU_LIBRARY=$($espBackend.Replace('\', '/'))"
     if ($env:CA_USE_SCCACHE -eq '1') {
         $cache = (Get-Command sccache -CommandType Application -ErrorAction Stop).Source.Replace('\', '/')
         # MSVC PCH and a shared compiler PDB cannot be cached by sccache.

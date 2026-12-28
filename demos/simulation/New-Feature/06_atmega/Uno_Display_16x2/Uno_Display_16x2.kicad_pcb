@@ -154,7 +154,7 @@
 				)
 			)
 		)
-		(property "CA.Model" "/home/jesus/Projetos Gerais/Projetos Completos/CircuitAliveEDA/simulation/models/lcd1602_parallel.casim"
+		(property "CA.Model" "builtin:lcd1602_parallel"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -880,7 +880,7 @@
 				)
 			)
 		)
-		(property "CA.Resources" "{\"firmware\":{\"address\":0,\"format\":\"ihex\",\"path\":\"/home/jesus/Projetos Gerais/Projetos Completos/CircuitAliveEDA/demos/simulation/New-Feature/06_atmega/arduino_ide/firmware/initial.hex\"}}"
+		(property "CA.Resources" "{\"firmware\":{\"address\":0,\"format\":\"bin\",\"path\":\"firmware/circuitalive/_b5fc3e7e-0862-4eea-8dcd-7096b855f703_0495de79-2751-4c1e-b8ac-08464cb98b44.bin\"}}"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")

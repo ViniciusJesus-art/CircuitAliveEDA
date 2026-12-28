@@ -874,6 +874,59 @@ BOOST_AUTO_TEST_CASE(ProgrammableHeldInputGrantStopsAtTheFirstPeerWakeup)
     BOOST_CHECK_EQUAL(state.at("held").get<unsigned>(),0u);
 }
 
+BOOST_FIXTURE_TEST_CASE(ProgrammableStatelessCheckpointDoesNotSkipRetainedPeerWindows,PROGRAM_FILES)
+{
+    auto circuit=AvrCircuit(AvrSymbol(Firmware("peer-checkpoint",DigitalOutput(false))));
+    auto& a=circuit.config.programmableDevices.front();
+    a.device="checkpoint-peer";a.autonomousWindowSeconds=.001;
+    a.source=R"JS(globalThis.createDevice=config=>{
+        let now=0,shortened=false;
+        function prepare(time){
+            if(!shortened&&time>=.0001){
+                shortened=true;time=.0001-(config.id==='U1'?5e-10:3e-16);
+            }
+            now=time;return {time,events:[],needsInputs:true};
+        }
+        return {nextEventTime:()=>Infinity,prepareWindow:prepare};
+    };)JS";
+    auto b=a;b.id="U2";b.bindings.clear();
+    circuit.config.programmableDevices.push_back(b);
+    circuit.config.synchronizeAdvances=true;
+    // The old sampling tolerance stopped the cohort 0.5 ns before this pause,
+    // retaining U2's private window. Resuming then reached that old window and
+    // let the stateless solver jump past all subsequent firmware boundaries.
+    INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);
+    session.Configure(circuit.netlist,circuit.config);
+    for(double target:{.0001,.0002,.0003})
+    {
+        session.AdvanceTo(target);
+        BOOST_CHECK_EQUAL(session.Snapshot().latest.time,target);
+    }
+}
+
+BOOST_FIXTURE_TEST_CASE(ProgrammableStatelessResumeDrainsRoundedBackendCatchupBeforeJumping,PROGRAM_FILES)
+{
+    auto circuit=AvrCircuit(AvrSymbol(Firmware("rounded-catchup",DigitalOutput(false))));
+    auto& device=circuit.config.programmableDevices.front();
+    device.device="rounded-catchup";device.autonomousWindowSeconds=.001;
+    device.source=R"JS(globalThis.createDevice=()=>{
+        let phase=0;
+        return {nextEventTime:()=>Infinity,prepareWindow:time=>{
+            if(phase++===0)time=.0001-3e-16;
+            else if(phase===2)time=.0001;
+            return {time,events:[],needsInputs:true};
+        }};
+    };)JS";
+    circuit.config.synchronizeAdvances=true;
+    INTERACTIVE_SIM_SESSION session(CIRCUITALIVE_TEST_WORKER);
+    session.Configure(circuit.netlist,circuit.config);
+    for(double target:{.0001,.0002,.0003})
+    {
+        session.AdvanceTo(target);
+        BOOST_CHECK_EQUAL(session.Snapshot().latest.time,target);
+    }
+}
+
 BOOST_FIXTURE_TEST_CASE( ProgrammablePipelinePreservesEventsAndRefreshesInputsAtBarriers, PROGRAM_FILES )
 {
     for( const auto& firmware : { BlinkOutput(), TimerInterruptOutput(), PwmOutput(),
@@ -1658,6 +1711,27 @@ BOOST_FIXTURE_TEST_CASE( ProgrammableResetLookaheadRejectsCapacitorsAndGpioDrive
     components[1].pins["19"] = "reset"; // A firmware output can pull RESET low.
     const auto driven = BuildCircuitSnapshot( components );
     BOOST_CHECK_EQUAL( driven.config.programmableDevices[0].autonomousWindowSeconds, 0 );
+}
+
+BOOST_FIXTURE_TEST_CASE(ProgrammableStaticInputsAllowMemorylessLedsAndProbesButRejectStorageAndPeers,PROGRAM_FILES)
+{
+    auto avr=AvrSymbol(Firmware("led-input-proof",DigitalOutput(true)));
+    std::vector<CIRCUIT_COMPONENT> parts{Supply("VCC","vcc","5"),Supply("VRESET","reset","5"),avr,
+        {"R1","Device:R","1k",{{"1","out"},{"2","led_a"}}},
+        {"D1","Device:LED","LED",{{"2","led_a"},{"1","0"}}}};
+    auto staticOutput=[](const auto& circuit){
+        const auto options=nlohmann::json::parse(circuit.config.programmableDevices.front().optionsJson);
+        const auto& pins=options.at("staticInputs");
+        return std::find(pins.begin(),pins.end(),"PB5")!=pins.end();
+    };
+    BOOST_CHECK(staticOutput(BuildCircuitSnapshot(parts)));
+    CIRCUIT_PROBE probe;probe.name="LED";probe.kind=PROBE_KIND::VOLTAGE;probe.pins={{"1","out"}};
+    BOOST_CHECK(staticOutput(BuildCircuitSnapshot(parts,{probe})));
+    parts.push_back({"C1","Device:C","100n",{{"1","led_a"},{"2","0"}}});
+    BOOST_CHECK(!staticOutput(BuildCircuitSnapshot(parts)));
+    parts.pop_back();
+    auto peer=avr;peer.reference="U2";parts.push_back(peer);
+    BOOST_CHECK(!staticOutput(BuildCircuitSnapshot(parts)));
 }
 
 BOOST_FIXTURE_TEST_CASE( ProgrammableCoordinatorKeepsVariablePowerSamplingIndependent, PROGRAM_FILES )

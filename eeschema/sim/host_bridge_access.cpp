@@ -21,6 +21,20 @@ HOST_CONTROLLER_ATTACHMENT HostControllerAttachment(
         const std::vector<PROGRAMMABLE_DEVICE_CONFIG>& devices )
 {
     HOST_CONTROLLER_ATTACHMENT result;
+    if(device.device=="host_wifi")
+    {
+        const auto options=nlohmann::json::parse(device.optionsJson);
+        const auto target=options.value("firmwareTarget","");
+        if(target.empty())return result;
+        const auto selected=std::find_if(devices.begin(),devices.end(),[&](const auto& item){return item.id==target;});
+        if(selected==devices.end()||(selected->device!="esp8266"&&selected->device!="esp32"))throw std::runtime_error("Host Wi-Fi target must name an ESP8266 or classic ESP32 instance");
+        if(selected->device=="esp8266"){
+            const auto config=nlohmann::json::parse(selected->optionsJson);
+            if(!config.contains("networkSymbols")&&config.value("espIde",0.)!=1)
+                throw std::runtime_error("ESP8266 Host Wi-Fi requires a recognized Arduino 3.1.2 image or an IDE upload connection");
+        }
+        result.controller=target;return result;
+    }
     if( device.device != "host_usb" && device.device != "host_ethernet" ) return result;
     auto net = []( const auto& d, const std::string& pin )
     {
@@ -93,7 +107,8 @@ bool HostConnectionEnabled( const PROGRAMMABLE_DEVICE_CONFIG& device,
     const auto attachment = options.value( "attachment", "" );
     if( attachment.empty() ) return true;
     if( ( attachment == "usb-device" && device.device == "host_usb" )
-        || ( attachment == "ethernet-rmii" && device.device == "host_ethernet" ) )
+        || ( attachment == "ethernet-rmii" && device.device == "host_ethernet" )
+        || ( attachment == "wifi-station" && device.device == "host_wifi" ) )
         return !HostControllerAttachment( device, devices ).controller.empty();
     throw std::runtime_error( "Unsupported component host attachment" );
 }
@@ -115,6 +130,27 @@ std::vector<HOST_CONNECTION_CONFIG> HostConnectionRequests(
         }
     for( const auto& device : devices )
     {
+        if(device.engine=="javascript"&&device.device.starts_with("stm32"))
+        {
+            // Host planning does not own validation of ordinary MCU options.
+            // Only a well-formed, explicit debug opt-in requests an OS endpoint.
+            const auto options=nlohmann::json::parse(device.optionsJson,nullptr,false);
+            if(!options.is_object())continue;
+            const double enabled=options.value("gdbEnabled",0.);
+            if(enabled!=0&&enabled!=1)throw std::runtime_error("GDB enabled must be 0 or 1");
+            if(enabled==1)
+            {
+                const double port=options.value("gdbPort",3333.);
+                if(!std::isfinite(port)||port<1||port>65535||std::floor(port)!=port)
+                    throw std::runtime_error("Invalid GDB localhost port");
+                if(!ports.insert(unsigned(port)).second)throw std::runtime_error("GDB port conflicts with another host interface");
+                HOST_CONNECTION_CONFIG c;c.id=device.id+":gdb";c.transport="gdb";c.port=unsigned(port);
+                if(!ids.insert(c.id).second)throw std::runtime_error("Duplicate host connection ID");
+                c.contextJson=nlohmann::json{{"device",device.device},{"target",device.id},
+                    {"options",{{"gdbEnabled",1},{"gdbPort",port}}}}.dump();
+                HOST_BRIDGE::Validate(c);requests.push_back(std::move(c));
+            }
+        }
         if( !HostConnectionEnabled( device, devices ) ) continue;
         if( device.device != "host_uart" && device.device != "host_usb"
                 && device.device != "host_wifi" && device.device != "host_ethernet" )
@@ -134,7 +170,7 @@ std::vector<HOST_CONNECTION_CONFIG> HostConnectionRequests(
         HOST_CONNECTION_CONFIG c;
         c.id = device.id;
         c.transport = options.value( "transport", device.device == "host_usb" ? "usb"
-                                        : device.device == "host_wifi" ? "wifi" : "pty" );
+                                        : device.device == "host_wifi" ? "nat" : "pty" );
         if(c.transport=="arduino")
         {
             ValidateArduinoFirmwarePath(std::filesystem::u8path(options.value("uploadFirmwarePath","")));
@@ -149,10 +185,25 @@ std::vector<HOST_CONNECTION_CONFIG> HostConnectionRequests(
             if(fwOptions.value("arduinoBoard","")!=board->id||fwOptions.value("arduinoIde",0.)!=1)
                 throw std::runtime_error("Arduino IDE programming is not enabled for this target");
         }
+        if(c.transport=="esp")
+        {
+            ValidateArduinoFirmwarePath(std::filesystem::u8path(options.value("uploadFirmwarePath","")));
+            const auto target=options.value("programmerTarget","");
+            const auto firmware=std::find_if(devices.begin(),devices.end(),[&](const auto& d){return d.id==target;});
+            if(device.device!="host_uart"||firmware==devices.end()||firmware->engine!="javascript"
+                ||(firmware->device!="esp8266"&&firmware->device!="esp32")
+                ||firmware->device!=options.value("espChip","")||!programmers.insert(target).second)
+                throw std::runtime_error("Invalid ESP programming target");
+            const auto fwOptions=nlohmann::json::parse(firmware->optionsJson);
+            if(fwOptions.value("espIde",0.)!=1||firmware->firmware.size()!=options.value("flashBytes",0u))
+                throw std::runtime_error("ESP IDE connection is not enabled for this target");
+        }
         if(device.device=="host_ethernet"&&(c.transport!="nat"&&c.transport!="tap"))
             throw std::runtime_error("Host Ethernet requires a frame transport: NAT or TAP");
-        if(c.transport=="nat"&&device.device!="host_ethernet")
-            throw std::runtime_error("NAT requires a Host Ethernet frame interface");
+        if(c.transport=="nat"&&device.device!="host_ethernet"&&device.device!="host_wifi")
+            throw std::runtime_error("NAT requires a firmware Ethernet or ESP Wi-Fi frame interface");
+        if(device.device=="host_wifi"&&(c.transport!="nat"&&c.transport!="tap"))
+            throw std::runtime_error("ESP Host Wi-Fi requires a frame transport: NAT or TAP");
         if(device.device=="host_ethernet"&&integer("phyAddress",0)>31)
             throw std::runtime_error("Invalid Ethernet PHY address");
         c.endpoint = options.value( "endpoint", "" );
@@ -165,7 +216,7 @@ std::vector<HOST_CONNECTION_CONFIG> HostConnectionRequests(
             if( ports.contains( c.port ) ) throw std::runtime_error( "No local port available for component" );
             ports.insert( c.port );
         }
-        if( device.device == "host_usb" || device.device == "host_ethernet" )
+        if( device.device == "host_usb" || device.device == "host_ethernet" || device.device == "host_wifi" )
         {
             const auto target = HostControllerAttachment( device, devices ).controller;
             if( !target.empty() && !controllers.insert( target + ":" + device.device ).second )
@@ -182,7 +233,7 @@ std::vector<HOST_CONNECTION_CONFIG> HostConnectionRequests(
         c.reconnect = reconnect;
         c.queueBytes = integer( "queueBytes", 65536 );
         auto context = nlohmann::json{ { "device", device.device }, { "options", options } };
-        if( device.device == "host_usb" || device.device == "host_ethernet" )
+        if( device.device == "host_usb" || device.device == "host_ethernet" || device.device == "host_wifi" )
         {
             const auto attachment = HostControllerAttachment( device, devices );
             context["controller"] = attachment.controller;

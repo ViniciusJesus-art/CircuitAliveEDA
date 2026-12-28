@@ -20,7 +20,9 @@
     TIM1_cc1:[[2,1,6],[2,3,6],[2,6,0]],TIM1_cc2:[[2,2,6],[2,6,0]],TIM1_cc3:[[2,6,6],[2,6,0]],TIM1_cc4:[[2,4,6]],
     TIM2_cc1:[[1,5,3]],TIM2_cc2:[[1,6,3]],TIM2_cc3:[[1,1,3]],TIM2_cc4:[[1,6,3],[1,7,3]],TIM3_cc1:[[1,4,5]],TIM3_cc2:[[1,5,5]],TIM3_cc3:[[1,7,5]],TIM3_cc4:[[1,2,5]],
     TIM4_cc1:[[1,0,2]],TIM4_cc2:[[1,3,2]],TIM4_cc3:[[1,7,2]],TIM5_cc1:[[1,2,6]],TIM5_cc2:[[1,4,6]],TIM5_cc3:[[1,0,6]],TIM5_cc4:[[1,1,6],[1,3,6]],
-    TIM8_cc1:[[2,2,0],[2,2,7]],TIM8_cc2:[[2,2,0],[2,3,7]],TIM8_cc3:[[2,2,0],[2,4,7]],TIM8_cc4:[[2,7,7]]};
+    TIM8_cc1:[[2,2,0],[2,2,7]],TIM8_cc2:[[2,2,0],[2,3,7]],TIM8_cc3:[[2,2,0],[2,4,7]],TIM8_cc4:[[2,7,7]],
+    SDIO_rx:[[2,3,4],[2,6,4]],SDIO_tx:[[2,3,4],[2,6,4]],DCMI_rx:[[2,1,1],[2,7,1]],
+    SAI1A_rx:[[2,1,0],[2,3,0]],SAI1A_tx:[[2,1,0],[2,3,0]],SAI1B_rx:[[2,4,1],[2,5,0]],SAI1B_tx:[[2,4,1],[2,5,0]]};
   global.createSTM32AnalogDMA=function(env) {
     const f4=env.f4,controllers=[],adcs=[];let queue=[],busy=false,common={0:0,4:0,8:0};
     const dac={control:0,status:0,holding:[0,0],output:[0,0],pending:[null,null],fresh:[false,false],noise:0xaaa,triangle:[0,0],direction:[1,1]};
@@ -123,6 +125,12 @@
         this.job={injected,sequence,index:start};this.r[0]|=injected?8:16;
         this.r[8]&=~(f4?(injected?0x400000:0x40000000):(injected?0x200000:0x400000));
         this.next=time+this.delay(sequence[start]);
+        if(this.index===0){const mode=f4?common[4]&31:(this.r[4]>>>16)&15,baseMode=mode&15;
+          const simultaneous=f4?(injected?[1,5].includes(baseMode):[1,2,6].includes(baseMode)):(injected?[1,2,3,5].includes(mode):[1,2,4,6].includes(mode));
+          if(simultaneous)for(let i=1;i<(f4&&mode>=16?3:2)&&i<adcs.length;i++)adcs[i].begin(injected,time);
+          const interleaved=f4?baseMode===7:[7,8].includes(mode);
+          if(!injected&&interleaved)for(let i=1;i<(f4&&mode>=16?3:2)&&i<adcs.length;i++){adcs[i].begin(false,time);if(adcs[i].job)adcs[i].next+=i*((f4?((common[4]>>>8)&15)+5:7)/env.adcFrequency(common[4]));}
+        }
       }
       flags(){const sr=this.r[0],cr=this.r[4];if((sr&2)&&(cr&32)||(sr&4)&&(cr&128)||(sr&1)&&(cr&64)||f4&&(sr&32)&&(cr&0x4000000))env.irq(34);}
       complete(time){const job=this.job,channel=job.sequence[job.index],bits=this.bits(),reference=env.referenceVoltage(),voltage=this.channelVoltage(channel);
@@ -135,6 +143,7 @@
         if(injected){if(last)this.r[0]|=4;}
         else if(!f4||last||(this.r[8]&0x400))this.r[0]|=2;
         if(!injected&&(this.r[8]&0x100))request(this.name,'rx');
+        if(!injected&&this.index===1&&((f4?common[4]&31:(adcs[0].r[4]>>>16)&15))&&((f4?common[4]&0xc000:adcs[0].r[8]&0x100)))request('ADC1','rx');
         this.flags();
         if(last){this.job=null;this.next=Infinity;this.disc=0;
           if(injected&&this.resume){this.job=this.resume;this.resume=null;this.next=time+this.job.remaining;}
@@ -152,9 +161,9 @@
         if((this.r[8]&(f4?0x30000000:0x100000))&&regular[(this.r[8]>>>(f4?24:17))&(f4?15:7)]===name)this.begin(false,time);
         if((this.r[8]&(f4?0x300000:0x8000))&&injected[(this.r[8]>>>(f4?16:12))&(f4?15:7)]===name)this.begin(true,time);
       }
-      read(off){const value=this.r[off]??0;if(off===76)this.r[0]&=~(f4?34:2);if(off>=60&&off<=72)this.r[0]&=~4;return value;}
+      read(off){let value=this.r[off]??0;if(!f4&&off===76&&this.index===0&&((this.r[4]>>>16)&15))value=(adcs[1].r[76]<<16)|(value&65535);
+        if(off===76)this.r[0]&=~(f4?34:2);if(off>=60&&off<=72)this.r[0]&=~4;return value;}
       write(off,value,mask,time){const old=this.r[off]??0;
-        if(!f4&&off===4&&(value&0xf0000))throw new Error('ADC dual modes are not implemented');
         if(off===0){this.r[0]&=value|~mask;return;}
         this.r[off]=merge(old,value,mask);
         if(off===8){if(!f4&&(value&12)){this.calibration=time+8/env.adcFrequency(common[4]);return;}
@@ -189,7 +198,7 @@
       write(address,value,mask){const d=dmaAt(address);if(d){if(d.on())d.write(address-d.base,value,mask);return true;}
         if(f4&&address>=0x40007400&&address<=0x40007434){if(env.enabled('apb1',29))dacWrite(address-0x40007400,value,mask);return true;}
         if(f4&&address>=0x40012300&&address<=0x40012308){const off=address-0x40012300;
-          if(off===4&&(value&31))throw new Error('ADC dual/triple modes are not implemented');common[off]=merge(common[off]??0,value,mask);return true;}
+          common[off]=merge(common[off]??0,value,mask);return true;}
         const a=adcAt(address);if(a){if(env.enabled('apb2',f4?8+a.index:9+a.index))a.write(address-a.base,value,mask,env.now());return true;}return false;},
       isDMAAddress:address=>!!dmaAt(address),
       advance(time){controllers.forEach(d=>d.advance(time));adcs.forEach(a=>a.advance(time));for(let ch=0;ch<2;ch++){const pending=dac.pending[ch];if(pending&&pending.time<=time+1e-15){dac.output[ch]=pending.value;dac.pending[ch]=null;dacPublish(ch,pending.time);}}},

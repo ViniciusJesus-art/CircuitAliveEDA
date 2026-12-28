@@ -39,6 +39,8 @@ public:
     std::vector<std::uint8_t> ProgramFirmware(const std::string& aDevice,
         const std::string& aOperation,const std::vector<std::uint8_t>& aImage = {});
     bool ProgrammingReady(const std::string& aDevice) const;
+    /// Bounded debugger request at a confirmed frontier; scripts get no sockets.
+    std::string DebugCommand(const std::string& aDevice, const std::string& aRequest);
     /// Inputs apply at the previously confirmed runtime time. Events retain backend timestamps.
     /// Cooperative configurations may yield earlier; Time() reports the actual boundary.
     /// Peer windows can be computed ahead, but States()/returned events never

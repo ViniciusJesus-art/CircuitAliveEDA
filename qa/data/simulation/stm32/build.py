@@ -17,16 +17,26 @@ parser.add_argument('--cmsis', required=True, type=Path,
                     help='Directory containing Core headers, device headers and system_stm32f{1,4}xx.c')
 parser.add_argument('--hal-f1', required=True, type=Path)
 parser.add_argument('--hal-f4', required=True, type=Path)
+parser.add_argument('--family', choices=('f1', 'f4'), help='Rebuild only one family')
+parser.add_argument('--variant', choices=('hal', 'io', 'dac', 'expanded'), help='Rebuild only one fixture')
 args = parser.parse_args()
 here = Path(__file__).resolve().parent
 for family, target, core, hal in [('f1', 'STM32F103xB', 'cortex-m3', args.hal_f1),
                                    ('f4', 'STM32F427xx', 'cortex-m4', args.hal_f4)]:
+    if args.family and family != args.family:
+        continue
     name = 'f103' if family == 'f1' else 'f427'
-    for variant in (('hal', 'io', 'dac') if family == 'f4' else ('hal', 'io')):
+    for variant in (('hal', 'io', 'dac', 'expanded') if family == 'f4' else ('hal', 'io')):
+        if args.variant and variant != args.variant:
+            continue
         elf = here / (name + '-' + variant + '.elf')
         sources = [here / 'main.c', args.cmsis / f'system_stm32{family}xx.c']
         modules = ['', '_rcc', '_rcc_ex', '_gpio', '_cortex', '_flash', '_pwr']
         flags = ['-mfloat-abi=soft']
+        if variant == 'expanded':
+            sources.append(here/'expanded.c')
+            modules += ['_can', '_dma2d', '_dma']
+            flags += ['-DTEST_EXPANDED']
         if variant in ('io', 'dac'):
             sources.append(here / ('io.c' if variant == 'io' else 'dac.c'))
             modules += ['_dma', '_uart', '_spi', '_adc', '_adc_ex', '_tim'] if variant == 'io' else ['_dac']

@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 from schematic import Schematic
 from firmware import uart_echo, wifi_http
+from esp import make_examples as esp_examples
 
 ROOT = Path(__file__).resolve().parents[3]
 DEST = ROOT/'demos/simulation/New-Feature'
@@ -18,7 +19,8 @@ CATEGORIES = [
     ('ir','05_infravermelho','Infrared and audio','Infravermelho e áudio'),
     ('avr','06_atmega','ATmega and Arduino','ATmega e Arduino'),
     ('stm32','07_stm32','STM32','STM32'), ('host','08_host_interfaces','Host Interfaces','Interfaces com o computador'),
-    ('systems','09_sistemas','Integrated systems','Sistemas integrados')]
+    ('systems','09_sistemas','Integrated systems','Sistemas integrados'),
+    ('esp','10_esp','ESP8266 and ESP32','ESP8266 e ESP32')]
 EXAMPLES = []
 
 
@@ -246,6 +248,18 @@ def make_collection():
     for file in ('uno_adc.kicad_sch','uno_adc.kicad_pro','uno_adc.asm','uno_adc.hex','uno_adc.bin'):
         if not (directory/file).is_file():raise FileNotFoundError(directory/file)
     arduino_ide_example()
+    entry('avr','Uno_Display_16x2','Uno_Display_16x2','Arduino Uno and 16x2 LCD',
+        'Arduino Uno e display 16×2',
+        'User-created Uno project with a parallel LCD and preloaded Arduino firmware.',
+        'Projeto do usuário com Uno, LCD paralelo e firmware Arduino já gravado.',host=True,duration=.002,
+        notes='O firmware fornecido exibe `CircuitAliveEDA!` e uma indicação `Running`. Ajuste RV1 para o contraste. '
+              'Este projeto mantém a integração Arduino IDE habilitada: Play pede autorização para a porta da placa. '
+              'O binário enviado pelo usuário está em firmware/circuitalive/; não há sketch-fonte incluído neste projeto. '
+              'A associação inicial também aponta para esse binário por caminho relativo, permitindo abrir uma cópia.\n\n'
+              'The supplied firmware displays CircuitAliveEDA! and a Running indicator. RV1 adjusts contrast. '
+              'Arduino IDE integration is enabled; Play requests board port authorization. '
+              'The user-uploaded binary is included; the sketch source was not supplied.')
+    esp_examples(ROOT, entry, supply, led)
     for f4,identity in ((False,'stm32f103_gpio'),(True,'stm32f427_gpio')):
         family='F427' if f4 else 'F103'
         directory=entry('stm32',identity,identity,f'STM32{family} GPIO and interrupts',f'STM32{family}: GPIO e interrupções',
@@ -353,10 +367,12 @@ def make_collection():
     (DEST/'README.md').write_text('# Exemplos CircuitAliveEDA / CircuitAliveEDA examples\n\n'
         'Abra pelo menu **Arquivo → Exemplos New Feature** no gerenciador ou editor, ou abra o `.kicad_pro` de cada pasta normalmente. '
         'O menu abre o original diretamente e nunca inicia Play, scripts ou conexões automaticamente. '
-        'Cada projeto inclui instruções, símbolos embutidos e seus dados/firmwares relativos.\n\n'
+        'Cada projeto inclui instruções, símbolos embutidos e seus dados/firmwares relativos. Os exemplos ESP IDE upload começam vazios e usam a IDE habitual.\n\n'
         'Use Save as / Salvar como para manter uma versão separada. Exemplos que usam Host Bridge pedem autorização somente em Play. '
         'Os exemplos de rede usam 127.0.0.1 e devem ser executados um de cada vez na porta 7777. '
-        'O terminal TCP usa 7778; Ethernet lwIP usa 8080 e USB/IP usa 3240. Wi-Fi é uma abstração AT; USB CDC tem exemplos funcionais por USB/IP; o diagnóstico separado usa firmware sem USB.\n\n'
+        'O terminal TCP usa 7778; Ethernet lwIP usa 8080, ESP32 HTTP usa 8081 e USB/IP usa 3240. '
+        'A categoria ESP executa firmware Xtensa nos ESP8266/ESP32; o exemplo Wi-Fi AT da categoria Host é uma abstração de protocolo. '
+        'USB CDC tem exemplos funcionais por USB/IP; o diagnóstico separado usa firmware sem USB.\n\n'
         'Open **File → Examples New Feature**, or open any project directly. The menu never starts simulation, scripts or host connections. '
         'Read each project README for controls, expected results and limitations. The original opens directly.\n\n'
         '## Coleção / Collection\n\n'+''.join(f'- [{e["title"]["pt_BR"]}]({e["readme"]}) / {e["title"]["en"]}\n' for e in EXAMPLES)+

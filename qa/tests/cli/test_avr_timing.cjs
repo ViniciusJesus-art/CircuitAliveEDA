@@ -24,17 +24,16 @@ const supply = [{pin: 'VCC', voltage: 5}, {pin: 'GND', voltage: 0}, {pin: 'RESET
 const unpowered = [{pin: 'VCC', voltage: 0}, {pin: 'GND', voltage: 0}, {pin: 'RESET', voltage: 5}];
 function device(text, firmware) {
     const context = {};
-    const marker = '    return {\n      reset:function(){';
+    const marker = '      reset:function(){';
     assert.equal(text.split(marker).length, 2);
     // Test-only observation and state injection avoid executing hours of idle
     // firmware to exercise rounding after an electrical reset at a large time.
-    text = text.replace(marker, `    return {
-      inspect:()=>({pc:cpu.pc,cycles:cpu.cycles,data:cpu.data,
+    text = text.replace(marker, `      inspect:()=>({pc:cpu.pc,cycles:cpu.cycles,data:cpu.data,
                     delta:clock.cyclesDelta,prescaler:clock.prescaler}),
       poke:(cycles,delta,base)=>{
         cpu.cycles=cycles;clock.cyclesDelta=delta;origin=base;confirmed=at();return confirmed;
       },
-      reset:function(){`);
+${marker}`);
     vm.runInNewContext(text, context);
     return context.createDevice({device: 'atmega328p', firmware, eeprom: [],
         pins: ['PB5', 'VCC', 'GND', 'RESET'], clockHz: 16e6, quantumSeconds: 1e-6});

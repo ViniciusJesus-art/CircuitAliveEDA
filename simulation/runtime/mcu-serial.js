@@ -158,6 +158,7 @@
       this.state='idle';this.bits=0;this.byte=0;this.selected=false;this.pending=false;
       this.lastSDA=true;this.lastSCL=true;this.ackStage=0;this.general=false;
       this.startCount=0;
+      this.tenAddressed=false;
     }
     line(pin,low,time) {this.env.drive(this.pins[pin],low?1:0,time);}
     resume(config,time,clear=true) {
@@ -183,6 +184,7 @@
       const stop=scl&&this.lastSCL&&!this.lastSDA&&sda;
       this.lastSDA=sda;this.lastSCL=scl;
       if(start||stop) {
+        if(stop)this.tenAddressed=false;
         if(start)this.startCount++;
         const wasSelected=this.selected;
         const illegal=wasSelected&&(this.bits!==0||this.ackStage!==0);
@@ -204,25 +206,33 @@
           this.line('sda',false,time);this.ackStage=0;
           const state=this.state;this.state=this.nextState;this.bits=0;this.byte=0;
           if(this.selected) {
-            if(state==='address')this.notify(this.general?0x70:this.reading?0xa8:0x60,time);
+            if(state==='address'||state==='addressLow'){if(!this.tenHeader)this.notify(this.general?0x70:this.reading?0xa8:0x60,time);}
             else this.notify(this.general?(this.ack?0x90:0x98):(this.ack?0x80:0x88),time,this.received);
           }
         }
         return;
       }
-      if(this.state==='address'||this.state==='receive') {
+      if(this.state==='address'||this.state==='addressLow'||this.state==='receive') {
         if(!rising)return;
         this.byte=(this.byte<<1)|(sda?1:0);
         if(++this.bits!==8)return;
         this.received=this.byte;
         if(this.state==='address') {
+          this.tenHeader=false;
           const address=this.byte>>1;
           this.general=address===0&&!(this.byte&1)&&this.config.generalCall;
           this.selected=!!(this.config.ack&&(this.general
             || (address!==0 && ((address^this.config.address)&~this.config.mask)===0)));
           this.reading=!!(this.byte&1);
+          if(this.config.address10!==undefined){
+            this.general=false;const high=(this.byte&0xfe)===(0xf0|((this.config.address10>>>7)&6));
+            this.selected=!!this.config.ack&&high&&(!this.reading||this.tenAddressed);
+            this.tenHeader=this.selected&&!this.reading;
+          }
           this.ack=this.selected;
-          this.nextState=this.selected?(this.reading?'send':'receive'):'idle';
+          this.nextState=this.selected?(this.tenHeader?'addressLow':this.reading?'send':'receive'):'idle';
+        } else if(this.state==='addressLow'){
+          this.tenHeader=false;this.selected=!!this.config.ack&&this.byte===(this.config.address10&255);this.tenAddressed=this.selected;this.ack=this.selected;this.nextState=this.ack?'receive':'idle';
         } else {this.ack=!!this.config.ack;this.nextState=this.ack?'receive':'idle';}
         this.ackStage=1;
       } else if(this.state==='send') {

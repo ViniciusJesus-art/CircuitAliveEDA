@@ -2,8 +2,8 @@
   "schema_version": 2,
   "backend": "ngspice+runtime",
   "id": "host_wifi",
-  "name": "Host virtual Wi-Fi (MCU backend pending)",
-  "description": "Virtual Wi-Fi link settings without RF simulation. Requires a real ESP8266/ESP32 CPU, radio-peripheral and firmware integration backend, which is not included yet. A TCP socket or TAP interface alone does not implement an ESP Wi-Fi peripheral.",
+  "name": "Host Wi-Fi — ESP firmware",
+  "description": "Virtual station network for an ESP8266 or classic ESP32 executing its original firmware. Select the MCU reference as target. Ethernet frames from the guest TCP/IP stack cross the centralized Host Bridge at accepted circuit points. NAT uses libslirp; real I/O runs at 1x by default. ESP8266 requires an Arduino 3.1.2 CAESP BIN/ELF bundle. ESP32 uses the backend virtual open AP SSID PICSimLabWifi. No physical RF or host Wi-Fi adapter control.",
   "license": "GPL-3.0-or-later",
   "category": "Host Interfaces",
   "family": "Host Bridge",
@@ -24,44 +24,72 @@
   ],
   "parameters": [
     {
-      "id": "ssid",
-      "label": "Virtual SSID",
-      "default": "CircuitAlive",
+      "id": "target",
+      "label": "ESP component reference",
+      "default": "",
       "type": "text"
     },
     {
-      "id": "mode",
-      "label": "Wi-Fi mode",
-      "default": "station",
+      "id": "transport",
+      "label": "Host transport",
+      "default": "nat",
       "type": "choice",
       "choices": [
-        "station",
-        "access-point"
+        "nat",
+        "tap"
       ]
     },
     {
-      "id": "rssi",
-      "label": "Signal strength",
-      "default": "-45",
-      "min": -120,
-      "max": 0,
-      "unit": "dBm"
+      "id": "endpoint",
+      "label": "Existing TAP interface",
+      "default": "",
+      "type": "text"
     },
     {
-      "id": "latency_ms",
-      "label": "Link latency",
-      "default": "0",
-      "min": 0,
-      "max": 10000,
-      "unit": "ms"
+      "id": "address",
+      "label": "Local listener address",
+      "default": "127.0.0.1",
+      "type": "text"
     },
     {
-      "id": "loss_percent",
-      "label": "Packet loss",
+      "id": "port",
+      "label": "Local forwarding port",
+      "default": "8080",
+      "min": 1,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "guest_port",
+      "label": "Firmware TCP / UDP port",
+      "default": "80",
+      "min": 1,
+      "max": 65535,
+      "unit": ""
+    },
+    {
+      "id": "guest_ip",
+      "label": "Firmware IPv4 address (10.0.2.0/24)",
+      "default": "10.0.2.15",
+      "type": "text"
+    },
+    {
+      "id": "forward_protocol",
+      "label": "Forwarded protocol",
+      "default": "tcp",
+      "type": "choice",
+      "choices": [
+        "tcp",
+        "udp"
+      ]
+    },
+    {
+      "id": "outbound",
+      "label": "Allow outbound network / Internet (0 or 1)",
       "default": "0",
       "min": 0,
-      "max": 100,
-      "unit": "%"
+      "max": 1,
+      "unit": ""
     }
   ],
   "spice": {
@@ -79,14 +107,20 @@
     "min_supply": 1.8,
     "max_supply": 5.5,
     "options": {
-      "transport": "wifi"
+      "reconnect": 1,
+      "attachment": "wifi-station",
+      "transport": "nat"
     },
     "option_parameters": {
-      "ssid": "ssid",
-      "mode": "mode",
-      "rssi": "rssi",
-      "latencyMs": "latency_ms",
-      "lossPercent": "loss_percent"
+      "transport": "transport",
+      "endpoint": "endpoint",
+      "address": "address",
+      "port": "port",
+      "localPort": "guest_port",
+      "guestIp": "guest_ip",
+      "forwardProtocol": "forward_protocol",
+      "outbound": "outbound",
+      "firmwareTarget": "target"
     },
     "pins": [
       {
@@ -104,6 +138,7 @@
   "matches": {
     "library_ids": [
       "CircuitAlive_Host:WiFi"
-    ]
+    ],
+    "automatic": false
   }
 }

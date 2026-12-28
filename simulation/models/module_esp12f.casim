@@ -1,0 +1,357 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "module_esp12f",
+  "name": "ESP-12F — Xtensa firmware",
+  "description": "Runs original Xtensa firmware using an isolated native CPU backend. GPIO, UART and virtual Wi-Fi share CircuitAlive accepted electrical time. Local execution is unpaced; real Host Bridge sessions default to 1x. Peripheral/SDK coverage and functional timing limits are documented in ESP_SIMULATION.md.",
+  "license": "GPL-3.0-or-later",
+  "category": "Microcontrollers",
+  "family": "Espressif",
+  "pins": [
+    {
+      "id": "pad1",
+      "label": "~{RST}",
+      "role": "input",
+      "default_pin": "1"
+    },
+    {
+      "id": "pad2",
+      "label": "ADC",
+      "role": "input",
+      "default_pin": "2"
+    },
+    {
+      "id": "pad3",
+      "label": "EN",
+      "role": "input",
+      "default_pin": "3"
+    },
+    {
+      "id": "pad4",
+      "label": "GPIO16",
+      "role": "bidirectional",
+      "default_pin": "4"
+    },
+    {
+      "id": "pad5",
+      "label": "GPIO14",
+      "role": "bidirectional",
+      "default_pin": "5"
+    },
+    {
+      "id": "pad6",
+      "label": "GPIO12",
+      "role": "bidirectional",
+      "default_pin": "6"
+    },
+    {
+      "id": "pad7",
+      "label": "GPIO13",
+      "role": "bidirectional",
+      "default_pin": "7"
+    },
+    {
+      "id": "pad8",
+      "label": "VCC",
+      "role": "power",
+      "default_pin": "8"
+    },
+    {
+      "id": "pad9",
+      "label": "CS0",
+      "role": "bidirectional",
+      "default_pin": "9"
+    },
+    {
+      "id": "pad10",
+      "label": "MISO",
+      "role": "bidirectional",
+      "default_pin": "10"
+    },
+    {
+      "id": "pad11",
+      "label": "GPIO9",
+      "role": "bidirectional",
+      "default_pin": "11"
+    },
+    {
+      "id": "pad12",
+      "label": "GPIO10",
+      "role": "bidirectional",
+      "default_pin": "12"
+    },
+    {
+      "id": "pad13",
+      "label": "MOSI",
+      "role": "bidirectional",
+      "default_pin": "13"
+    },
+    {
+      "id": "pad14",
+      "label": "SCLK",
+      "role": "bidirectional",
+      "default_pin": "14"
+    },
+    {
+      "id": "pad15",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "15"
+    },
+    {
+      "id": "pad16",
+      "label": "GPIO15",
+      "role": "bidirectional",
+      "default_pin": "16"
+    },
+    {
+      "id": "pad17",
+      "label": "GPIO2",
+      "role": "bidirectional",
+      "default_pin": "17"
+    },
+    {
+      "id": "pad18",
+      "label": "GPIO0",
+      "role": "bidirectional",
+      "default_pin": "18"
+    },
+    {
+      "id": "pad19",
+      "label": "GPIO4",
+      "role": "bidirectional",
+      "default_pin": "19"
+    },
+    {
+      "id": "pad20",
+      "label": "GPIO5",
+      "role": "bidirectional",
+      "default_pin": "20"
+    },
+    {
+      "id": "pad21",
+      "label": "GPIO3/RXD",
+      "role": "bidirectional",
+      "default_pin": "21"
+    },
+    {
+      "id": "pad22",
+      "label": "GPIO1/TXD",
+      "role": "bidirectional",
+      "default_pin": "22"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "clock_hz",
+      "label": "CPU clock",
+      "default": "80000000",
+      "min": 80000000,
+      "max": 160000000,
+      "unit": "Hz"
+    },
+    {
+      "id": "flash_bytes",
+      "label": "Flash capacity (power of two)",
+      "default": "4194304",
+      "min": 262144,
+      "max": 16777216,
+      "unit": "bytes"
+    },
+    {
+      "id": "sample_period",
+      "label": "Electrical input sample period",
+      "default": "1u",
+      "min": 1e-09,
+      "max": 0.001,
+      "unit": "s"
+    },
+    {
+      "id": "network_group",
+      "label": "Local virtual network group",
+      "default": "CircuitAlive",
+      "type": "text"
+    },
+    {
+      "id": "esp_ide",
+      "label": "IDE serial connection (esptool upload and monitor)",
+      "default": "0",
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "resources": [
+    {
+      "id": "firmware",
+      "label": "Merged flash BIN / CAESP firmware bundle",
+      "kind": "firmware",
+      "formats": [
+        "bin",
+        "ihex",
+        "caesp"
+      ],
+      "required": true,
+      "max_bytes": 35651584
+    }
+  ],
+  "runtime": {
+    "api_version": 1,
+    "engine": "javascript",
+    "device": "esp8266",
+    "modules": [
+      "../runtime/esp.js"
+    ],
+    "clock_parameter": "clock_hz",
+    "firmware_resource": "firmware",
+    "firmware_bytes": 4194304,
+    "vcc": "pad8",
+    "gnd": "pad15",
+    "min_supply": 3.0,
+    "max_supply": 3.6,
+    "pins": [
+      {
+        "id": "RESET",
+        "port": "pad1",
+        "drive": false
+      },
+      {
+        "id": "ADC0",
+        "port": "pad2",
+        "drive": false
+      },
+      {
+        "id": "EN",
+        "port": "pad3",
+        "drive": false
+      },
+      {
+        "id": "GPIO16",
+        "port": "pad4",
+        "drive": true
+      },
+      {
+        "id": "GPIO14",
+        "port": "pad5",
+        "drive": true
+      },
+      {
+        "id": "GPIO12",
+        "port": "pad6",
+        "drive": true
+      },
+      {
+        "id": "GPIO13",
+        "port": "pad7",
+        "drive": true
+      },
+      {
+        "id": "VCC",
+        "port": "pad8",
+        "drive": false
+      },
+      {
+        "id": "GPIO11",
+        "port": "pad9",
+        "drive": true
+      },
+      {
+        "id": "GPIO7",
+        "port": "pad10",
+        "drive": true
+      },
+      {
+        "id": "GPIO9",
+        "port": "pad11",
+        "drive": true
+      },
+      {
+        "id": "GPIO10",
+        "port": "pad12",
+        "drive": true
+      },
+      {
+        "id": "GPIO8",
+        "port": "pad13",
+        "drive": true
+      },
+      {
+        "id": "GPIO6",
+        "port": "pad14",
+        "drive": true
+      },
+      {
+        "id": "GND",
+        "port": "pad15",
+        "drive": false
+      },
+      {
+        "id": "GPIO15",
+        "port": "pad16",
+        "drive": true
+      },
+      {
+        "id": "GPIO2",
+        "port": "pad17",
+        "drive": true
+      },
+      {
+        "id": "GPIO0",
+        "port": "pad18",
+        "drive": true
+      },
+      {
+        "id": "GPIO4",
+        "port": "pad19",
+        "drive": true
+      },
+      {
+        "id": "GPIO5",
+        "port": "pad20",
+        "drive": true
+      },
+      {
+        "id": "GPIO3",
+        "port": "pad21",
+        "drive": true
+      },
+      {
+        "id": "GPIO1",
+        "port": "pad22",
+        "drive": true
+      }
+    ],
+    "options": {
+      "supplyMin": 3.0,
+      "supplyMax": 3.6,
+      "wifiNetwork": "CircuitAlive",
+      "flashBytes": 4194304,
+      "espIde": 0,
+      "espBoard": "esp8266:esp8266:generic"
+    },
+    "option_parameters": {
+      "flashBytes": "flash_bytes",
+      "wifiNetwork": "network_group",
+      "espIde": "esp_ide"
+    }
+  },
+  "spice": {
+    "instance": [
+      "Rinput_1_${id} ${pin:pad1} ${pin:pad15} 1e12",
+      "Rinput_2_${id} ${pin:pad2} ${pin:pad15} 1e12",
+      "Rinput_3_${id} ${pin:pad3} ${pin:pad15} 1e12",
+      "Rinput_8_${id} ${pin:pad8} ${pin:pad15} 1e12",
+      "Rpull_EN_${id} ${pin:pad3} ${pin:pad8} 100k",
+      "Rpull_RESET_${id} ${pin:pad1} ${pin:pad8} 100k",
+      "Rboot0_${id} ${pin:pad18} ${pin:pad8} 100k",
+      "Rboot2_${id} ${pin:pad17} ${pin:pad8} 100k",
+      "Rboot15_${id} ${pin:pad16} ${pin:pad15} 100k"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "RF_Module:ESP-12F"
+    ]
+  },
+  "default_footprint": "RF_Module:ESP-12E"
+}

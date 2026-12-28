@@ -236,6 +236,7 @@ void INSTRUMENT_PANEL::UpdateSession( const SCHEMATIC_SNAPSHOT& snapshot, const 
             m_hosts->SetItem(hostRow-1,10,info.value("protocol","")=="esp-at"
                 ?wxString::FromUTF8(info.value("ssid",""))+" — "+wxGetTranslation(wxString::FromUTF8(info.value("wifi_state","")))+" / "+wxString::FromUTF8(info.value("virtual_ip",""))
                 :info.value("protocol","")=="usbip"?"USB/IP — "+wxString::FromUTF8(info.value("controller",""))
+                :info.value("protocol","")=="gdb-rsp"?"GDB — "+wxString::FromUTF8(info.value("controller",""))+" / "+(info.value("halted",true)?_("Halted"):_("Running"))+wxString::Format(" / PC 0x%08X",info.value("pc",0u))
                 :info.value("protocol","")=="ethernet-rmii"?"RMII — "+wxString::FromUTF8(info.value("controller",""))+wxString::Format(" / PHY %u",info.value("phy_address",0u)):DiagnosticText(info.value("detail","")));
         }catch(const nlohmann::json::exception&){}
     }

@@ -54,14 +54,17 @@ bool EnsureArduinoIntegration(wxWindow* parent,bool showSuccess)
     stage=1;
     const auto result=run([&]
     {
-        const bool installed=ArduinoIntegrationCurrent(sketchbook,source,helper);
+        bool installed=ArduinoIntegrationCurrent(sketchbook,source,helper);
         if(!installed){stage=2;InstallArduinoIntegration(sketchbook,source,helper);}
+        for(const auto& data:FindArduinoDataDirectories(home))
+            if(!EspArduinoIntegrationCurrent(data,helper))
+            {stage=2;InstallEspArduinoIntegration(data,helper);installed=false;}
         RememberArduinoSketchbook(home,sketchbook);
         return installed?1:2;
     });
     if(!result)return false;
     if(result==2||showSuccess)
-        wxMessageBox(_("Arduino IDE integration is installed and will be reused automatically. Restart the Arduino IDE if it is open. Select the matching CircuitAlive board and its CircuitAlive port. Arduino AVR Boards must be installed through the IDE Boards Manager."),_("Arduino IDE"),wxOK|wxICON_INFORMATION,parent);
+        wxMessageBox(_("IDE integration is installed. Restart Arduino IDE if it is open. For ESP, install the official ESP8266/ESP32 core through Boards Manager and select your normal board and its CircuitAlive port. For AVR, select the matching CircuitAlive board; Arduino AVR Boards must also be installed."),_("Arduino IDE"),wxOK|wxICON_INFORMATION,parent);
     return true;
 }
 }

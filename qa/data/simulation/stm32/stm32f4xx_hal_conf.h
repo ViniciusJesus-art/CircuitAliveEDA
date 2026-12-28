@@ -7,6 +7,8 @@
 #define HAL_SPI_MODULE_ENABLED
 #define HAL_ADC_MODULE_ENABLED
 #define HAL_TIM_MODULE_ENABLED
+#define HAL_CAN_MODULE_ENABLED
+#define HAL_DMA2D_MODULE_ENABLED
 
 #define HAL_RCC_MODULE_ENABLED
 #define HAL_GPIO_MODULE_ENABLED
@@ -33,6 +35,8 @@
 #include "stm32f4xx_hal_spi.h"
 #include "stm32f4xx_hal_adc.h"
 #include "stm32f4xx_hal_tim.h"
+#include "stm32f4xx_hal_can.h"
+#include "stm32f4xx_hal_dma2d.h"
 #include "stm32f4xx_hal_rcc.h"
 #include "stm32f4xx_hal_gpio.h"
 #include "stm32f4xx_hal_cortex.h"

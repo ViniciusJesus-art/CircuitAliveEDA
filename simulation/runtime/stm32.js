@@ -5,21 +5,30 @@
 (function(global) {
   'use strict';
   global.createDevice=function(config) {
-    const profile=global.CircuitAliveSTM32.device(config.device),f4=profile.family==='stm32f427';
+    const profile=global.CircuitAliveSTM32.device(config.device,config.options?.deviceProfile),f4=profile.family==='stm32f427';
     // The typed-array constructor copies an array directly. Uint8Array.from
     // materializes an iterator temporary in QuickJS and exceeds the per-device
     // memory budget with a full 2 MiB F427 image.
     const options=config.options||{},pins=new Set(config.pins),original=new Uint8Array(config.firmware);
+    const romBase=f4?0x1fff0000:0x1ffff000,romSize=f4?30720:2048;
+    if(options.systemFirmware!==undefined&&(!Array.isArray(options.systemFirmware)||options.systemFirmware.length<8
+      ||options.systemFirmware.length>romSize||options.systemFirmware.some(b=>!Number.isInteger(b)||b<0||b>255)))throw new Error('Invalid STM32 system-memory image');
+    const systemROM=options.systemFirmware?new Uint8Array(options.systemFirmware):null;
+    let bootMode=0;
     if(original.length>profile.flash)throw new Error('Firmware exceeds '+config.device+' Flash capacity');
     const supplyMin=options.supplyMin??2, supplyMax=options.supplyMax??3.6;
     if(!(config.clockHz>0)||!(supplyMin>0)||supplyMax<supplyMin)throw new Error('Invalid STM32 clock or supply range');
     let flash,ram,ccm,backupRam,backupPowered=false,cpu,now=0,confirmed=0,active=false,voltages=Object.create(null),events=[],queued=[],states=Object.create(null),analogLevels=new Map(),levels=Object.create(null);
-    let rcc,gpio,syscfg,exti,system,enabled,pending,priorities,activeExceptions,systick,frequency,serial,alternate,analogDMA,timerBridge,systemRuntime,usb,ethernet,resetRequested=0;
+    let rcc,gpio,syscfg,exti,system,enabled,pending,priorities,activeExceptions,systick,frequency,serial,alternate,analogDMA,timerBridge,systemRuntime,usb,ethernet,can,storage,media,protection,resetRequested=0;
+    let powerMode='run',sleepStarted=0,standbyFlag=false;
     let peripheralDue=0,peripheralSettling=false,peripheralLast=-Infinity;
     let clockOrigin=0,clockCycles=0;
     let lastInputs=null,ioRevision=0,sampledRevision=-1,sensitivityRevision=-1,sensitive=false;
     const nativeStatus=new Uint32Array(2);
-    const nativeCPU=options.nativeCPU!==false&&typeof global.__circuitaliveCortexRun==='function'
+    const debugEnabled=options.gdbEnabled===1;
+    let debugHalted=debugEnabled,debugStep=false,debugSkip=-1,debugReason='reset',debugFlash=null;
+    const debugBreakpoints=new Set();
+    const nativeCPU=!debugEnabled&&options.nativeCPU!==false&&typeof global.__circuitaliveCortexRun==='function'
       &&profile.flash<=2097152&&profile.sram<=262144&&profile.ccm<=65536?global.__circuitaliveCortexRun:null;
     let routingRevision=0,routeCache=new Map(),alternateRoutes=new Map(),driveRevisions=new Map(),inputRoutes=null,timerStatus=new Set();
     function invalidateRoutes(){++routingRevision;routeCache.clear();alternateRoutes.clear();inputRoutes=null;}
@@ -35,7 +44,10 @@
     const emit=(pin,drive,time=now)=>{const level=drive===5?analogLevels.get(pin)??0:0;if(pins.has(pin)&&(states[pin]!==drive||levels[pin]!==level)){states[pin]=drive;levels[pin]=level;events.push({pin,drive,time,...(drive===5?{level}:{})});}};
     const unsupported=(kind,address)=>{throw new Error('Unsupported STM32 '+kind+' at 0x'+address.toString(16)+' (PC 0x'+(cpu?cpu.r[15].toString(16):'reset')+')');};
     function memory(address,size) {
-      if(address<flash.length&&size<=flash.length-address)return [flash,address,false]; // boot alias
+      if(address<0x1000000){const mode=f4?syscfg?.[0]??bootMode:bootMode;
+        const backing=mode===0?flash:mode===1?systemROM:mode===3?ram:null;
+        if(backing&&address<=backing.length-size)return [backing,address,mode===3];}
+      if(systemROM&&address>=romBase&&address-romBase<=systemROM.length-size)return [systemROM,address-romBase,false];
       if(address>=0x08000000&&address-0x08000000<=flash.length-size)return [flash,address-0x08000000,false];
       if(address>=0x20000000&&address-0x20000000<=ram.length-size)return [ram,address-0x20000000,true];
       if(ccm.length&&address>=0x10000000&&address-0x10000000<=ccm.length-size)return [ccm,address-0x10000000,true];
@@ -51,7 +63,10 @@
       if(address>=0x08000000&&address-0x08000000<=flash.length-size)return load(flashView,address-0x08000000,size);
       if(address>=0x20000000&&address-0x20000000<=ram.length-size)return load(ramView,address-0x20000000,size);
       if(ccm.length&&address>=0x10000000&&address-0x10000000<=ccm.length-size)return load(ccmView,address-0x10000000,size);
-      if(address<flash.length&&size<=flash.length-address)return load(flashView,address,size);
+      if(address<flash.length&&size<=flash.length-address&&(f4?(syscfg?.[0]??bootMode):bootMode)===0)return load(flashView,address,size);
+      if(systemRuntime){const result=systemRuntime.optionMemory(address,size);if(result)return result.value;}
+      if(f4&&address<0x1000000&&syscfg?.[0]===2)return read(0x60000000+address,size);
+      if(storage){const result=storage.memory(address,size);if(result)return result.value;}
       address>>>=0;const region=memory(address,size);
       if(region){let v=0;for(let i=0;i<size;i++)v|=region[0][region[1]+i]<<(8*i);return v>>>0;}
       if(address>=0x22000000&&address<0x24000000&&size===4){const offset=address-0x22000000;return (read(0x20000000+(offset>>>5),1)>>>((offset>>>2)&7))&1;}
@@ -61,6 +76,9 @@
     }
     function write(address,value,size) {
       address>>>=0;value>>>=0;
+      if(systemRuntime?.optionMemory(address,size,value))return;
+      if(f4&&address<0x1000000&&syscfg?.[0]===2){write(0x60000000+address,value,size);return;}
+      if(storage&&storage.memory(address,size,value))return;
       // Exception stacking and FPU fallback use the same SRAM backing store as
       // native blocks. Avoid allocating a region tuple for each stacked word.
       let view,offset;
@@ -71,7 +89,7 @@
         cpu.exclusive=null;return;
       }
       const region=memory(address,size);
-      if(region){if(!region[2]){systemRuntime.program(0x08000000+region[1],value,size);return;}for(let i=0;i<size;i++)region[0][region[1]+i]=(value>>>(i*8))&255;cpu.exclusive=null;return;}
+      if(region){if(!region[2]){if(region[0]===flash)systemRuntime.program(0x08000000+region[1],value,size);return;}for(let i=0;i<size;i++)region[0][region[1]+i]=(value>>>(i*8))&255;cpu.exclusive=null;return;}
       if((address>=0x22000000&&address<0x24000000||address>=0x42000000&&address<0x44000000)&&size===4){
         const peripheral=address>=0x42000000,offset=address-(peripheral?0x42000000:0x22000000),byte=(peripheral?0x40000000:0x20000000)+(offset>>>5),bit=1<<((offset>>>2)&7);
         write(byte,(read(byte,1)&~bit)|((value&1)?bit:0),1);return;
@@ -93,7 +111,7 @@
       clockOrigin=now;clockCycles=0;
     }
     function busFrequency(bus){if(bus==='ahb')return frequency;const bits=(rcc[f4?8:4]>>>(bus==='apb2'?(f4?13:11):(f4?10:8)))&7;return frequency/(bits<4?1:1<<(bits-3));}
-    function peripheralEnabled(bus,bit){return !!(rcc[bus==='ahb2'?0x34:bus==='ahb'?(f4?0x30:0x14):bus==='apb2'?(f4?0x44:0x18):(f4?0x40:0x1c)]&(1<<bit));}
+    function peripheralEnabled(bus,bit){return powerMode==='run'&&!!(rcc[bus==='ahb3'?0x38:bus==='ahb2'?0x34:bus==='ahb'?(f4?0x30:0x14):bus==='apb2'?(f4?0x44:0x18):(f4?0x40:0x1c)]&(1<<bit));}
     function routePins(name,role){const key=name+':'+role;if(routeCache.has(key))return routeCache.get(key);
       const route=profile.routes[name];if(!route||!Array.isArray(route[role]))return [];let candidates=route[role];
       if(!f4){const map=syscfg[4]??0;let selection=0;
@@ -104,6 +122,7 @@
         else if(name==='TIM2'){const remap=(map>>8)&3;selection=['ch1','ch2','etr'].includes(role)?(remap&1):((remap>>1)&1);}
         else if(name==='TIM3')selection=((map>>10)&3)===3?2:((map>>10)&3)===2?1:0;
         else if(name==='TIM4')selection=(map>>12)&1;
+        else if(name==='CAN1')selection=((map>>>13)&3)===3?2:((map>>>13)&3)===2?1:0;
         candidates=[candidates[selection]];
       }
       const result=candidates.filter(pin=>{if(!pin||!pins.has(pin))return false;const index=profile.ports.indexOf(pin[1]),bit=+pin.slice(2);if(index<0||!portEnabled(index))return false;
@@ -114,12 +133,19 @@
     }
     function alternateDrive(pin){let keys=alternateRoutes.get(pin);if(!keys){keys=[];for(const key of alternate.keys()){
         const split=key.lastIndexOf(':');if(routePins(key.slice(0,split),key.slice(split+1)).includes(pin))keys.push(key);}
-        alternateRoutes.set(pin,keys);}return keys.length?alternate.get(keys[0]):null;}
+        alternateRoutes.set(pin,keys);}
+      // F1 has a shared AF output selector rather than an AFR number. An
+      // inactive function publishing Hi-Z must not hide an enabled peer on the
+      // same pad (USART1.CK and TIM1.CH1 both use PA8, for example).
+      for(const key of keys){const value=alternate.get(key);if(value)return value;}
+      return keys.length?0:null;}
     function knownAlternate(pin){for(const [name,route] of Object.entries(profile.routes))for(const role of Object.keys(route))if(role!=='af'&&routePins(name,role).includes(pin))return true;return false;}
     const peripheralEnv={f4,profile,pins,options,hseHz:config.clockHz,now:()=>now,frequency:busFrequency,enabled:peripheralEnabled,irq,
       routed:(name,role,pin)=>pin?routePins(name,role).includes(pin):routePins(name,role).length>0,
       changed:(name,role,changes)=>routePins(name,role).some(pin=>changes.has(pin)),
       ethernetRMII:()=>!!(syscfg[4]&0x800000),
+      audioFrequency:kind=>{const pll=rcc[kind==='sai'?0x88:0x84]??0x20003000,m=(rcc[4]??0x24003010)&63,n=(pll>>>6)&511,q=(pll>>>24)&15,r=(pll>>>28)&7;
+        const source=(rcc[4]&0x400000)?config.clockHz:profile.hsiHz;return source/Math.max(2,m)*Math.max(50,n)/Math.max(2,kind==='sai'?q:r);},
       read:(name,role)=>{const mapped=routePins(name,role);return mapped.length?high(mapped[0]):false;},
       drive:(name,role,value,time)=>{const key=name+':'+role;
         if(alternate.has(key)&&alternate.get(key)===value&&driveRevisions.get(key)===routingRevision)return;
@@ -154,15 +180,36 @@
       return cnf===2?(output?3:4):0;
     }
     function publishGPIO(index,mask=65535) {const letter=profile.ports[index];for(let bit=0;bit<16;bit++)if((mask&(1<<bit))&&pins.has('P'+letter+bit))emit('P'+letter+bit,portDrive(index,bit));}
-    function irq(number) {pending.add(number);if(cpu)cpu.event=true;}
+    function irq(number) {pending.add(number);if(cpu)cpu.event=true;if(powerMode!=='run'&&(number<16||enabled.has(number)))wake();}
+    function shiftTime(node,delta,seen=new Set()){
+      if(!node||typeof node!=='object'||seen.has(node)||ArrayBuffer.isView(node))return;seen.add(node);
+      const fields=new Set(['next','last','idleAt','deadline','time','at','end','start','expires','lastTime']);
+      for(const key of Object.keys(node)){if(['r','regs','config','profile','options','frame','data','pins'].includes(key))continue;
+        const value=node[key];if(fields.has(key)&&typeof value==='number'&&Number.isFinite(value))node[key]=value+delta;
+        else if(typeof value==='object')shiftTime(value,delta,seen);}
+    }
+    function wake(){if(powerMode==='run')return;const previous=powerMode;powerMode='run';
+      if(previous==='standby'){ram.fill(0);ccm.fill(0);standbyFlag=true;resetRequested|=0x80000000;return;}
+      const duration=Math.max(0,now-sleepStarted);
+      systemRuntime?.resumeClocks?.(duration);storage?.resumeClocks?.(duration);media?.resumeClocks?.(duration);
+      for(const module of [serial,timerBridge,analogDMA,can,media])if(module?.units)for(const unit of module.units)shiftTime(unit,duration);
+      if(analogDMA){for(const controller of analogDMA.controllers)shiftTime(controller,duration);for(const adc of analogDMA.adcs)shiftTime(adc,duration);}
+      rcc[0]|=3;rcc[f4?8:4]&=~15;clocks();cpu.sleeping=false;system[0x40007004]=(system[0x40007004]??0)|1;peripheralDue=0;
+    }
+    function sleep(){if(!(system[0xd10]&4))return;
+      for(const number of pending)if(number<16||enabled.has(number)){cpu.sleeping=false;return;}
+      sleepStarted=now;powerMode=(system[0x40007000]&2)?'standby':'stop';
+      if(systemRuntime?.resetsOnSleep(powerMode==='standby')){resetRequested|=0x80000000;return;}
+      if(powerMode==='standby'){for(const pin of gpioPins)emit(pin,0);if((system[0x40007004]&256)&&high('PA0'))wake();}
+    }
     function priority(number) {return number===2?-2:number===3?-1:priorities[number]??0;}
     function preemptionPriority(value){if(value<0||value===256)return value;const bits=Math.min(4,7-((system[0xd0c]>>8)&7));return value>>>(8-bits);}
-    function peripheralInterrupts(){nativeStatus[0]=0;for(const unit of serial.units)unit.flags();for(const adc of analogDMA.adcs)adc.flags();for(const timer of timerBridge.units)timer.flags();systemRuntime.interrupts();if(ethernet)ethernet.flags();}
+    function peripheralInterrupts(){nativeStatus[0]=0;for(const unit of serial.units)unit.flags();for(const adc of analogDMA.adcs)adc.flags();for(const timer of timerBridge.units)timer.flags();systemRuntime.interrupts();if(ethernet)ethernet.flags();can?.flags();storage?.flags();media?.flags();}
     function serviceInterrupt() {
       if(!pending.size)return 0;
       const current=cpu.ipsr?preemptionPriority(priority(cpu.ipsr)):256;let selected=0,best=256;
       for(const number of pending){if(number>=16&&!enabled.has(number))continue;
-        cpu.sleeping=false;
+        if(powerMode!=='run')wake();cpu.sleeping=false;
         const p=priority(number),preemption=preemptionPriority(p);if(cpu.faultmask&&number!==2||cpu.primask&&number>=4||cpu.basepri&&preemption>=preemptionPriority(cpu.basepri)&&number>=4)continue;
         if(preemption<current&&(p<best||p===best&&(!selected||number<selected))){selected=number;best=p;}}
       if(selected){pending.delete(selected);activeExceptions.add(selected);cpu.exception(selected,system[0xd08]);return 12;}return 0;
@@ -174,7 +221,7 @@
         if(select>=profile.ports.length)continue;const pin='P'+profile.ports[select]+bit;
         if(!pins.has(pin))continue;const before=previous[pin],after=high(pin);
         if(before===undefined||before===after)continue;
-        if((after?exti[8]:exti[12])&(1<<bit)){exti[0x14]|=1<<bit;peripheralEnv.trigger('EXTI'+bit,confirmed);if(exti[0]&(1<<bit))irq(16+(bit<5?6+bit:bit<10?23:40));}
+        if((after?exti[8]:exti[12])&(1<<bit)){exti[0x14]|=1<<bit;peripheralEnv.trigger('EXTI'+bit,confirmed);if(exti[4]&(1<<bit)){cpu.event=true;cpu.sleeping=false;wake();}if(exti[0]&(1<<bit))irq(16+(bit<5?6+bit:bit<10?23:40));}
       }
     }
     function extiLevels(){const previous=Object.create(null);for(let bit=0;bit<16;bit++)if((exti[8]|exti[12])&(1<<bit)){
@@ -192,6 +239,8 @@
     function inputSensitive(){if(sensitivityRevision!==ioRevision){sensitivityRevision=ioRevision;sensitive=computeInputSensitivity();}return sensitive;}
     function computeInputSensitivity(){
       const changes=pin=>pins.has(pin)&&!staticInputs.has(pin);
+      if(powerMode==='standby'&&(system[0x40007004]&256)&&changes('PA0'))return true;
+      if(can?.units.some(u=>u.on())||media?.inputSensitive?.())return true;
       for(let bit=0;bit<16;bit++)if((exti[0]|exti[8]|exti[12])&(1<<bit)){
         const port=(syscfg[8+(bit>>2)*4]>>>((bit&3)*4))&15;
         if(port<profile.ports.length&&changes('P'+profile.ports[port]+bit))return true;
@@ -212,7 +261,7 @@
     }
     function sync(time,fromCPU=false) {
       let delta=time-now;if(delta<0)delta=0;
-      if(systick.control&1){const hz=frequency/((systick.control&4)?1:8),ticks=delta*hz+systick.fraction;
+      if(powerMode==='run'&&(systick.control&1)){const hz=frequency/((systick.control&4)?1:8),ticks=delta*hz+systick.fraction;
         // Absolute timestamps lose sub-ULP fractions as a run gets longer.
         // Scale the tick rounding tolerance to that timestamp precision, so a
         // WFI wake-up cannot round to now forever just short of a counter tick.
@@ -229,6 +278,7 @@
     }
     function cpuTime(cycles){clockCycles+=cycles;sync(clockOrigin+clockCycles/frequency,true);}
     function peripheralDeadline() {
+      if(powerMode!=='run')return systemRuntime?.next()??Infinity;
       let next=Infinity;
       if(serial)next=serial.next();
       if(analogDMA)next=Math.min(next,analogDMA.next());
@@ -236,6 +286,7 @@
       if(systemRuntime)next=Math.min(next,systemRuntime.next());
       if(usb)next=Math.min(next,usb.next());
       if(ethernet)next=Math.min(next,ethernet.next());
+      if(can)next=Math.min(next,can.next());if(storage)next=Math.min(next,storage.next());if(media)next=Math.min(next,media.next());
       return next;
     }
     function settlePeripherals(time) {
@@ -243,12 +294,14 @@
       nativeStatus[0]=0;
       peripheralSettling=true;
       try {
+        if(powerMode!=='run'){systemRuntime?.advance(time);peripheralDue=peripheralDeadline();return;}
         if(timerBridge)timerBridge.advance(time,!options.eagerPeripherals);
         if(serial)serial.advance(time);
         if(analogDMA)analogDMA.advance(time);
         if(systemRuntime)systemRuntime.advance(time);
         if(usb)usb.advance(time);
         if(ethernet)ethernet.advance(time);
+        can?.advance(time);storage?.advance(time);media?.advance(time);
         peripheralLast=time;
         peripheralDue=peripheralDeadline();
       } finally {peripheralSettling=false;}
@@ -256,7 +309,7 @@
     function nextPeripheral() {
       if(peripheralDue<=now)settlePeripherals(now);
       let next=Math.max(now,peripheralDue);
-      if(systick.control&1)next=Math.min(next,now+((systick.value||systick.load+1)-systick.fraction)*((systick.control&4)?1:8)/frequency);
+      if(powerMode==='run'&&(systick.control&1))next=Math.min(next,now+((systick.value||systick.load+1)-systick.fraction)*((systick.control&4)?1:8)/frequency);
       return next;
     }
     // Counters and side-effecting MMIO reads/writes observe current time even
@@ -302,6 +355,7 @@
     }
     const merge=(old,value,mask)=>((old&~mask)|(value&mask))>>>0;
     function readRegisterRaw(address) {
+      for(const module of [protection,can,storage,media])if(module){const result=module.read(address);if(result)return result.value;}
       if(ethernet){const result=ethernet.read(address);if(result)return result.value;}
       if(usb){const result=usb.read(address);if(result)return result.value;}
       if(serial){const result=serial.read(address);if(result)return result.value;}
@@ -319,7 +373,7 @@
       if(address>=profile.syscfg&&address<profile.syscfg+0x20)return syscfg[address-profile.syscfg]??0;
       if(address>=profile.exti&&address<=profile.exti+0x14)return exti[address-profile.exti]??0;
       if(address===profile.flashControl)return system.flashACR;
-      if(address===0x40007000||address===0x40007004)return system[address]??0;
+      if(address===0x40007000||address===0x40007004)return (system[address]??0)|(address===0x40007004&&standbyFlag?2:0);
       if(address===0xe000e010){const v=systick.control|(systick.countflag?65536:0);systick.countflag=false;return v;}
       if(address===0xe000e014)return systick.load;if(address===0xe000e018)return systick.value;
       if(address===0xe000e01c)return 0; // no external reference calibration
@@ -327,10 +381,13 @@
       if(address===0xe000e004)return Math.ceil(profile.interrupts/32)-1;
       if(address===0xe000ed04){let v=cpu.ipsr;if(pending.has(15))v|=1<<26;if(pending.has(14))v|=1<<28;return v>>>0;}
       if(address===0xe000ed0c)return 0xfa050000|(system[0xd0c]&0x700);
+      if(address===0xe000ed24){let value=(system[0xd24]??0)&0x70000;
+        for(const [number,bit] of [[4,0],[5,1],[6,3],[11,7],[12,8],[14,10],[15,11]])if(activeExceptions.has(number))value|=1<<bit;
+        for(const [number,bit] of [[6,12],[4,13],[5,14],[11,15]])if(pending.has(number))value|=1<<bit;return value;}
       if(address>=0xe000ed08&&address<=0xe000ed24)return system[address-0xe000e000]??0;
       if(address===0xe000ed88)return system[0xd88]??0;
       if(f4&&address===0xe000ef34)return cpu.fpccr;
-      if(f4&&address===0xe000ef38)return 0;
+      if(f4&&address===0xe000ef38)return cpu.fpcar??0;
       if(f4&&address===0xe000ef3c)return cpu.fpdscr;
       if(f4&&address===0xe000ef40)return 0x10110021;
       if(f4&&address===0xe000ef44)return 0x11000011;
@@ -344,6 +401,7 @@
       unsupported('register read',address);
     }
     function writeRegisterRaw(address,value,mask) {
+      for(const module of [protection,can,storage,media])if(module?.write(address,value,mask))return;
       if(ethernet&&ethernet.write(address,value,mask))return;
       if(usb&&usb.write(address,value,mask))return;
       if(serial&&serial.write(address,value,mask))return;
@@ -356,7 +414,7 @@
       if(systemRuntime&&systemRuntime.write(address,value,mask))return;
       if(address>=profile.rcc&&address<profile.rcc+(f4?0x98:0x30)){
         const offset=address-profile.rcc,v=merge(rcc[offset]??0,value,mask);
-        if(offset===0){rcc[0]=(v&~0x02020002)|((v&1)?2:0)|((v&0x10000)?0x20000:0)|((v&0x1000000)?0x2000000:0);}
+        if(offset===0){rcc[0]=(v&~0x2a020002)|((v&1)?2:0)|((v&0x10000)?0x20000:0)|((v&0x1000000)?0x2000000:0)|(f4&&(v&0x4000000)?0x8000000:0)|(f4&&(v&0x10000000)?0x20000000:0);}
         else if(offset===(f4?8:4)){rcc[offset]=(v&~12)|((v&3)<<2);clocks();}
         else if(offset===(f4?0x70:0x20)){rcc[offset]=(v&~2)|((v&1)?2:0);if((v&0x10000)&&systemRuntime)systemRuntime.resetBackup();}
         else if(offset===(f4?0x74:0x24))rcc[offset]=(v&~0xfd000002)|((v&1)?2:0)|((v&0x1000000)?0:((rcc[offset]??0)&0xfc000000));
@@ -368,6 +426,7 @@
         if(serial){serial.refresh();if(offset===(f4?0x20:0x10))serial.reset('apb1',v);if(offset===(f4?0x24:0xc))serial.reset('apb2',v);}
         if(timerBridge){timerBridge.refresh();if(offset===(f4?0x20:0x10))timerBridge.reset('apb1',v);if(offset===(f4?0x24:0xc))timerBridge.reset('apb2',v);}
         if(analogDMA){if(offset===(f4?0x20:0x10))analogDMA.reset('apb1',v);if(offset===(f4?0x24:0xc))analogDMA.reset('apb2',v);if(f4&&offset===0x10)analogDMA.reset('ahb',v);}
+        for(const module of [can,storage,media])if(module){for(const [bus,off] of [['apb1',f4?0x20:0x10],['apb2',f4?0x24:0xc],['ahb',f4?0x10:-1],['ahb2',f4?0x14:-1],['ahb3',f4?0x18:-1]])if(offset===off)module.reset(bus,v);module.refresh?.();}
         return;
       }
       for(let index=0;index<gpio.length;index++)if(address>=profile.gpio+index*profile.gpioStride&&address<profile.gpio+index*profile.gpioStride+(f4?0x2c:0x1c)){
@@ -394,25 +453,27 @@
         publishGPIO(index,(f4?[0x14,0x18]:[0xc,0x10,0x14]).includes(offset)?before^g[odr]:65535);return;
       }
       if(address>=profile.syscfg&&address<profile.syscfg+0x20){const off=address-profile.syscfg;
-        if(!f4&&off===0&&value)unsupported('AFIO event output',address);syscfg[off]=merge(syscfg[off]??0,value,mask);return;}
+        if(!f4&&off===0&&value)unsupported('AFIO event output',address);syscfg[off]=merge(syscfg[off]??0,value,mask);
+        if(f4&&off===0)syscfg[off]&=3;return;}
       if(address>=profile.exti&&address<=profile.exti+0x14){const off=address-profile.exti,v=value&mask;
         if(off===0x14)exti[off]&=~v;else if(off===0x10){exti[0x14]|=v;for(let bit=0;bit<16;bit++)if(v&exti[0]&(1<<bit))irq(16+(bit<5?6+bit:bit<10?23:40));}
-        else{if(off===4&&v)unsupported('EXTI event mode',address);exti[off]=merge(exti[off]??0,value,mask);}return;}
+        else exti[off]=merge(exti[off]??0,value,mask);return;}
       if(address===profile.flashControl){system.flashACR=merge(system.flashACR,value,mask);return;}
-      if(address===0x40007000||address===0x40007004){system[address]=merge(system[address]??0,value,mask);
+      if(address===0x40007000||address===0x40007004){system[address]=merge(system[address]??0,value,address===0x40007004?mask&0x300:mask);
+        if(address===0x40007000){if(value&4)system[0x40007004]&=~1;if(value&8)standbyFlag=false;system[address]&=~12;}
         // Ideal regulator ready/overdrive ready for the Cube clock startup path.
-        if(f4){system[0x40007004]=((system[0x40007000]&0x4000)?0x4000:0)|((system[0x40007000]&0x10000)?0x10000:0)|((system[0x40007000]&0x20000)?0x20000:0);}return;}
+        if(f4){system[0x40007004]=((system[0x40007004]??0)&~0x34000)|((system[0x40007000]&0x4000)?0x4000:0)|((system[0x40007000]&0x10000)?0x10000:0)|((system[0x40007000]&0x20000)?0x20000:0);}return;}
       if(address===0xe000e010){systick.control=merge(systick.control,value,mask)&7;return;}
       if(address===0xe000e014){systick.load=merge(systick.load,value,mask)&0xffffff;return;}
       if(address===0xe000e018){systick.value=0;systick.fraction=0;systick.countflag=false;return;}
       if(address===0xe000ed04){if(value&(1<<25))pending.delete(15);if(value&(1<<26))irq(15);if(value&(1<<27))pending.delete(14);if(value&(1<<28))irq(14);return;}
       if(address===0xe000ed0c){if((value>>>16)!==0x5fa)return;if(value&4){resetRequested|=0x10000000;return;}system[0xd0c]=value&0x700;return;}
       if(address===0xe000ed08){system[0xd08]=value&0xffffff80;return;}
-      if(f4&&address===0xe000ef34){cpu.fpccr=merge(cpu.fpccr,value,mask)&0xc0000000;return;}
+      if(f4&&address===0xe000ef34){cpu.fpccr=(cpu.fpccr&1)|(merge(cpu.fpccr,value,mask)&0xc0000000);return;}
       if(f4&&address===0xe000ef3c){cpu.fpdscr=merge(cpu.fpdscr,value,mask)&0x07c00000;return;}
       if(address>=0xe000ed18&&address<=0xe000ed20){for(let i=0;i<4;i++)if(mask&(255<<(i*8)))priorities[4+address-0xe000ed18+i]=(value>>>(i*8))&0xf0;system[address-0xe000e000]=merge(system[address-0xe000e000]??0,value,mask);return;}
       if(address===0xe000ed10||address===0xe000ed14||address===0xe000ed24||address===0xe000ed88){
-        if(address===0xe000ed10&&(value&6))unsupported('deep sleep/SLEEPONEXIT',address);
+        if(address===0xe000ed24){mask&=0x7f000;for(const [number,bit] of [[6,12],[4,13],[5,14],[11,15]])if(mask&(1<<bit)){if(value&(1<<bit))pending.add(number);else pending.delete(number);}}
         system[address-0xe000e000]=merge(system[address-0xe000e000]??0,value,mask);return;}
       if(address>=0xe000e400&&address<0xe000e460){for(let i=0;i<4;i++)if(mask&(255<<(i*8)))priorities[16+address-0xe000e400+i]=(value>>>(i*8))&0xf0;return;}
       for(const [base,set,clear] of [[0xe000e100,enabled,false],[0xe000e180,enabled,true],[0xe000e200,pending,false],[0xe000e280,pending,true]])
@@ -427,6 +488,8 @@
       else{g[0]=0x44444444;g[4]=0x44444444;g[12]=0;}
     }
     function restart(session,reason=0x04000000) {
+      powerMode='run';
+      if(session)standbyFlag=false;
       nativeStatus[0]=0;
       ++ioRevision;
       invalidateRoutes();driveRevisions.clear();
@@ -439,7 +502,10 @@
       rcc[f4?0x74:0x24]=resetFlags;
       rcc[f4?0x70:0x20]=backupRcc;
       gpio=[];for(let i=0;i<profile.ports.length;i++)resetPort(i);
-      syscfg=Object.create(null);exti=Object.create(null);system={0xd08:0x08000000,0xd0c:0,0xd14:0x200,flashACR:0};
+      bootMode=pins.has('BOOT0')&&high('BOOT0')?(high('PB2')?3:1):0;
+      if(active&&bootMode===1&&!systemROM)throw new Error('STM32 system-memory boot requires an explicit systemFirmware image');
+      syscfg=Object.create(null);if(f4)syscfg[0]=bootMode;
+      exti=Object.create(null);system={0xd08:0,0xd0c:0,0xd14:0x200,flashACR:0};
       enabled=new Set();pending=new Set();activeExceptions=new Set();priorities=Object.create(null);
       systick={control:0,load:0,value:0,fraction:0,countflag:false};
       frequency=profile.hsiHz;
@@ -451,13 +517,108 @@
         for(let i=0;i<4;i++){const complete=usb.exchange([]);if(!complete.length)break;usbCompleted.push(...complete);}}
       usb=global.createSTM32USB?.(peripheralEnv);
       ethernet=global.createSTM32Ethernet?.(peripheralEnv);
+      can=global.createSTM32CAN?.(peripheralEnv);media=global.createSTM32Media?.(peripheralEnv);
+      if(session||!storage)storage=global.createSTM32Storage?.(peripheralEnv);else storage.resetAll?.();
+      protection=global.createSTM32Protection?.(peripheralEnv);
       peripheralDue=0;peripheralLast=-Infinity;
-      cpu=new global.CircuitAliveCortexM.CortexM({read,write,fpu:f4,dsp:f4,fpuAllowed:()=>((system[0xd88]??0)&0xf00000)===0xf00000,
+      const check=(a,n,w,x)=>{if(!protection)return;protection.check(a,n,w,x,!!cpu?.ipsr||!(cpu?.control&1),cpu?.ipsr??0);
+        if(!x&&n>1&&(a&(n-1))&&(system[0xd14]&8))protection.fault('usage',1<<24,a);};
+      cpu=new global.CircuitAliveCortexM.CortexM({resetVector:0,read:(a,n)=>{check(a,n,false,false);return read(a,n);},write:(a,v,n)=>{check(a,n,true,false);write(a,v,n);},fetch:(a,n)=>{check(a,n,false,true);return read(a,n);},
+        usageFault:(flags,address)=>protection?.fault('usage',flags,address),
+        sleep,divzero:()=>{if(protection&&(system[0xd14]&16))protection.fault('usage',1<<25,cpu.r[15]);},
+        fpu:f4,dsp:f4,fpuAllowed:()=>{const access=(system[0xd88]??0)>>>20;
+          return [access&3,(access>>>2)&3].every(level=>level===3||level===1&&(cpu.ipsr||!(cpu.control&1)));},
         validSP:sp=>(sp>=0x20000000&&sp<=0x20000000+ram.length)||(ccm.length&&sp>=0x10000000&&sp<=0x10000000+ccm.length),
-        svc:()=>{activeExceptions.add(11);cpu.exception(11,system[0xd08]);},returned:number=>{activeExceptions.delete(number);peripheralInterrupts();}});
+        svc:()=>{activeExceptions.add(11);cpu.exception(11,system[0xd08]);},returned:number=>{activeExceptions.delete(number);peripheralInterrupts();if(!cpu.ipsr&&(system[0xd10]&2)){cpu.sleeping=true;sleep();}}});
       for(const pin of gpioPins)emit(pin,0);
     }
-    function reset() {lastInputs=null;sampledRevision=-1;networkIncoming=[];networkLink={connected:false};usbIncoming=[];usbCompleted=[];now=confirmed=0;events=[];queued=[];states=Object.create(null);levels=Object.create(null);voltages=Object.create(null);active=false;restart(true);events=[];}
+    function reset() {lastInputs=null;sampledRevision=-1;networkIncoming=[];networkLink={connected:false};usbIncoming=[];usbCompleted=[];now=confirmed=0;events=[];queued=[];states=Object.create(null);levels=Object.create(null);voltages=Object.create(null);active=false;debugHalted=debugEnabled;debugStep=false;debugSkip=-1;debugReason='reset';debugFlash=null;debugBreakpoints.clear();restart(true);events=[];}
+    // Debug requests are admitted by the host only at a confirmed electrical
+    // frontier. They never execute an instruction outside advance().
+    function debugCommand(request) {
+      if(!debugEnabled)return {error:'GDB debugging is disabled'};
+      const fail=message=>{throw new Error(message);};
+      const status=()=>({halted:debugHalted,reason:debugReason,pc:cpu.r[15],powered:active,
+        fpu:f4,flashBytes:flash.length,ramBytes:ram.length,ccmBytes:ccm.length});
+      const address=(value,size)=>{
+        if(!Number.isInteger(value)||value<0||value>0xffffffff||!Number.isInteger(size)||size<0||size>8192||value+size>0x100000000)fail('Invalid debug address or size');
+        return value;
+      };
+      const bytes=data=>{if(!Array.isArray(data)||data.length>8192||data.some(b=>!Number.isInteger(b)||b<0||b>255))fail('Invalid debug bytes');return data;};
+      const registers=()=>{
+        const r=Array.from(cpu.r);r.push(cpu.xpsr(),cpu.special(8)>>>0,cpu.special(9)>>>0,cpu.primask,cpu.basepri,cpu.faultmask,cpu.control);
+        if(f4)r.push(...cpu.fp,cpu.fpscr>>>0);return r;
+      };
+      try {
+        const op=request.operation;
+        if(op==='status')return status();
+        if(op==='halt'||op==='attach'||op==='disconnect'){
+          debugHalted=true;debugStep=false;debugReason=op==='halt'?'interrupt':'attach';
+          if(op!=='halt'){debugBreakpoints.clear();debugFlash=null;debugSkip=-1;}return status();
+        }
+        if(op==='continue'||op==='step'||op==='detach'){
+          if(op==='detach'){debugBreakpoints.clear();debugFlash=null;}
+          if(debugReason==='bkpt'){cpu.r[15]=(cpu.r[15]+2)>>>0;debugReason='resume';}
+          debugSkip=debugBreakpoints.has(cpu.r[15])?cpu.r[15]:-1;
+          debugHalted=false;debugStep=op==='step';clockOrigin=now;clockCycles=0;return status();
+        }
+        if(op==='reset'){
+          // Keep simulation time, the loaded image, SRAM and breakpoint set.
+          debugFlash=null;
+          now=Math.max(now,confirmed);restart(false);queued.push(...events);events=[];
+          debugHalted=true;debugStep=false;debugSkip=-1;debugReason='reset';return status();
+        }
+        if(op==='breakpoint'){
+          const a=address(request.address,2)&~1;
+          if(!memory(a,2))fail('Breakpoint must address executable memory');
+          if(request.insert){if(debugBreakpoints.size>=256&&!debugBreakpoints.has(a))fail('Too many breakpoints');debugBreakpoints.add(a);}else debugBreakpoints.delete(a);
+          return {};
+        }
+        if(!debugHalted)fail('Halt the CPU before accessing registers or memory');
+        if(op==='registers')return {registers:registers()};
+        if(op==='writeRegisters'){
+          const values=request.registers,current=registers();
+          if(!Array.isArray(values)||values.length!==current.length||values.some(v=>!Number.isInteger(v)||v<0||v>0xffffffff))fail('Invalid debug registers');
+          for(let i=0;i<16;i++)cpu.r[i]=values[i];cpu.r[15]&=~1;
+          cpu.setFlags(values[16]);cpu.it=((values[16]>>>25)&3)|((values[16]>>>8)&0xfc);cpu.ipsr=values[16]&511;
+          // CONTROL must not switch stacks after r13 has been assigned.
+          cpu.control=values[22]&(f4?7:3);cpu.msp=values[17]&~3;cpu.psp=values[18]&~3;
+          if(cpu.ipsr||!(cpu.control&2))cpu.msp=cpu.r[13];else cpu.psp=cpu.r[13];
+          cpu.primask=values[19]&1;cpu.basepri=values[20]&255;cpu.faultmask=values[21]&1;
+          if(f4){cpu.fp.set(values.slice(23,55));cpu.fpscr=values[55];}
+          cpu.exclusive=null;debugSkip=-1;return {};
+        }
+        if(op==='readMemory'){
+          const a=address(request.address,request.size),data=[];
+          if(systemRuntime.readProtected()&&((a<flash.length)||(a<0x08000000+flash.length&&a+request.size>0x08000000)))fail('Flash debug access is read protected');
+          for(let i=0;i<request.size;i++)data.push(read(a+i,1));return {data};
+        }
+        if(op==='writeMemory'){
+          const data=bytes(request.data),a=address(request.address,data.length),region=memory(a,data.length);
+          if(!region||region[0]===backupRam||region[0]===systemROM)fail('Debugger writes require Flash, SRAM or CCM');
+          if(region[0]===flash&&systemRuntime.readProtected())fail('Flash debug access is read protected');
+          region[0].set(data,region[1]);cpu.exclusive=null;return {};
+        }
+        if(op==='flashErase'||op==='flashWrite'){
+          if(systemRuntime.readProtected())fail('Flash debug access is read protected');
+          const data=op==='flashWrite'?bytes(request.data):null;
+          const size=data?data.length:request.size,a=request.address;
+          if(!Number.isInteger(a)||!Number.isInteger(size)||size<1||a<0x08000000||a+size>0x08000000+flash.length)fail('Flash download is outside the target');
+          if(!debugFlash)debugFlash=new Uint8Array(flash);
+          if(data)debugFlash.set(data,a-0x08000000);else debugFlash.fill(255,a-0x08000000,a-0x08000000+size);
+          return {};
+        }
+        if(op==='flashDone'){
+          if(debugFlash){
+            const view=new DataView(debugFlash.buffer),sp=view.getUint32(0,true),entry=view.getUint32(4,true);
+            if(!(entry&1)||(sp&3)||!((sp>=0x20000000&&sp<=0x20000000+ram.length)||(ccm.length&&sp>=0x10000000&&sp<=0x10000000+ccm.length)))fail('Invalid downloaded reset vectors');
+            flash.set(debugFlash);debugFlash=null;
+            restart(false);queued.push(...events);events=[];debugReason='reset';debugSkip=-1;
+          }return {};
+        }
+        fail('Unsupported debug operation');
+      }catch(error){return {error:String(error.message||error)};}
+    }
     function localFallback(){
       // These instruction classes cannot observe a pad or reconfigure an I/O
       // peripheral. Keep unknown encodings behind the electrical barrier.
@@ -547,7 +708,6 @@
         if(backupPowered&&!backupPower){backupRam.fill(0);systemRuntime.resetBackup();rcc[f4?0x70:0x20]=0;}
         backupPowered=backupPower;
         const resetHigh=!pins.has('RESET')||!Object.hasOwn(voltages,'RESET')||high('RESET');
-        if(pins.has('BOOT0')&&high('BOOT0'))throw new Error('STM32 system-memory/SRAM boot is not implemented; connect BOOT0 LOW');
         const run=powered&&resetHigh;
         if(run!==active){reconfigure=true;active=run;const saved=now;now=confirmed;if(run)restart(false);else for(const p of gpioPins)emit(p,0);now=Math.max(saved,confirmed);}
         lastInputs=inputs;sampledRevision=ioRevision;
@@ -567,11 +727,20 @@
         }
         if(full||['VCC','GND','VDDA','VREF','VBAT'].some(pin=>changed.has(pin))){analogDMA.sample(confirmed);dispatched=true;}
         if(dispatched){nativeStatus[0]=0;peripheralDue=0;}
+        can?.sample(confirmed);media?.sample(confirmed);
+        if(powerMode==='standby'&&(system[0x40007004]&256)&&changed.has('PA0')&&high('PA0'))wake();
       }
       let inputRevision=-1,nativeFallback=-1;
       // An instruction is atomic. Outputs after this deadline stay private until
       // the following window; GPIO reads use this window's held electrical inputs.
       while(now<deadline-1e-15){
+        if(debugEnabled){
+          // Pause execution at the instruction address, before interrupt entry
+          // or native acceleration can run past it. The worker holds circuit
+          // time between display batches while the target is stopped.
+          if(debugHalted){sync(deadline);clockOrigin=now;clockCycles=0;break;}
+          if(debugBreakpoints.has(cpu.r[15])&&debugSkip!==cpu.r[15]){debugHalted=true;debugReason='breakpoint';continue;}
+        }
         if(adaptive){
           if(idle&&!cpu.sleeping&&now>confirmed+1e-15){deadline=now;break;}
           if(!idle&&!held&&ioRevision!==inputRevision){inputRevision=ioRevision;if(inputSensitive())deadline=Math.min(deadline,Math.max(now,confirmed+config.quantumSeconds));}
@@ -583,7 +752,7 @@
         if(systemRuntime.stalls(cpu.r[15])){sync(Math.min(deadline,systemRuntime.busyUntil(),nextPeripheral()));continue;}
         let cycles=serviceInterrupt();
         if(!cycles){if(cpu.sleeping){const next=Math.min(deadline,nextPeripheral());sync(next);if(next>=deadline-1e-15)break;continue;}
-          if(nativeCPU&&!cpu.it&&cpu.r[15]!==nativeFallback){
+          if(nativeCPU&&(f4?syscfg[0]:bootMode)===0&&!protection?.enabled()&&!(system[0xd14]&24)&&!cpu.it&&cpu.r[15]!==nativeFallback){
             // The helper checks each instruction's complete cycle cost before
             // executing it. It never crosses this hardware deadline; MMIO and
             // unsupported instructions return without partial state changes.
@@ -600,7 +769,17 @@
           // Native execution stops before MMIO and unhandled instructions.
           // Yield for an up-to-date electrical snapshot before the fallback.
           if(adaptive&&!held&&now>confirmed+1e-15&&!localFallback()){deadline=now;break;}
-          cycles=cpu.step();nativeFallback=-1;}
+          if(debugEnabled&&(read(cpu.r[15],2)&0xff00)===0xbe00){debugHalted=true;debugReason='bkpt';continue;}
+          const instructionPC=cpu.r[15],instructionIT=cpu.it;
+          try{cycles=cpu.step();}catch(error){
+            const candidate=error.cortexFault?.kind==='memory'?4:error.cortexFault?.kind==='bus'?5:6;
+            const blocked=cpu.primask||cpu.faultmask||cpu.basepri&&priority(candidate)>=cpu.basepri
+              ||cpu.ipsr&&preemptionPriority(priority(candidate))>=preemptionPriority(priority(cpu.ipsr));
+            const number=protection?.record(error,blocked?0:system[0xd24]??0);if(!number)throw error;
+            if(cpu.ipsr===2||cpu.ipsr===3)throw new Error('Cortex-M lockup: fault in NMI/HardFault at 0x'+instructionPC.toString(16));
+            cpu.r[15]=instructionPC;cpu.it=instructionIT;activeExceptions.add(number);cpu.exception(number,system[0xd08]);cycles=12;
+          }nativeFallback=-1;
+          if(debugEnabled){debugSkip=-1;if(debugStep){debugStep=false;debugHalted=true;debugReason='step';}}}
         cpuTime(cycles);
       }
       if(!queued.length&&!events.length){confirmed=deadline;return adaptive?{time:deadline,events,needsInputs:true}:events;}
@@ -609,7 +788,7 @@
       return adaptive?{time:deadline,events:ready,needsInputs:true}:ready;
     }
     reset();
-    return {reset,immutableInputSnapshots:true,advanceTo:(time,inputs,immutable=false)=>advance(time,inputs,false,false,immutable),
+    return {reset,debugCommand,immutableInputSnapshots:true,advanceTo:(time,inputs,immutable=false)=>advance(time,inputs,false,false,immutable),
       prepareWindow:(time,inputs,immutable=false)=>{const result=advance(time,inputs,true,false,immutable);return Array.isArray(result)?{time:confirmed,events:result,needsInputs:true}:result;},
       prepareIdleWindow:(time,inputs,immutable=false)=>{const result=advance(time,inputs,true,true,immutable);return Array.isArray(result)?{time:confirmed,events:result,needsInputs:true}:result;},
       // The coordinator grants this only in a memoryless circuit with all
@@ -634,6 +813,6 @@
         peripheralDue=0;nativeStatus[0]=0;
         if(!Array.isArray(frames)||frames.length>32||networkIncoming.length+frames.length>64)throw new Error("Ethernet input queue overflow");
         networkIncoming.push(...frames);networkLink=link;return ethernet.exchange([],link,confirmed);},
-      presentation:()=>({usb:usb?.presentation(),ethernet:ethernet?.presentation()})};
+      presentation:()=>({usb:usb?.presentation(),ethernet:ethernet?.presentation(),can:can?.presentation(),storage:storage?.presentation?.(),media:media?.presentation?.(),power:powerMode,...(debugEnabled?{debug:{halted:debugHalted,reason:debugReason,pc:cpu.r[15]}}:{})})};
   };
 })(globalThis);

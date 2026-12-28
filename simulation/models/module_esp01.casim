@@ -1,0 +1,201 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "module_esp01",
+  "name": "ESP-01 — Xtensa firmware",
+  "description": "Runs original Xtensa firmware using an isolated native CPU backend. GPIO, UART and virtual Wi-Fi share CircuitAlive accepted electrical time. Local execution is unpaced; real Host Bridge sessions default to 1x. Peripheral/SDK coverage and functional timing limits are documented in ESP_SIMULATION.md.",
+  "license": "GPL-3.0-or-later",
+  "category": "Microcontrollers",
+  "family": "Espressif",
+  "pins": [
+    {
+      "id": "pad1",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "1"
+    },
+    {
+      "id": "pad2",
+      "label": "IO2",
+      "role": "bidirectional",
+      "default_pin": "2"
+    },
+    {
+      "id": "pad3",
+      "label": "IO0",
+      "role": "bidirectional",
+      "default_pin": "3"
+    },
+    {
+      "id": "pad4",
+      "label": "RXD/IO3",
+      "role": "bidirectional",
+      "default_pin": "4"
+    },
+    {
+      "id": "pad5",
+      "label": "TXD/IO1",
+      "role": "bidirectional",
+      "default_pin": "5"
+    },
+    {
+      "id": "pad6",
+      "label": "EN",
+      "role": "input",
+      "default_pin": "6"
+    },
+    {
+      "id": "pad7",
+      "label": "~{RST}",
+      "role": "input",
+      "default_pin": "7"
+    },
+    {
+      "id": "pad8",
+      "label": "VCC",
+      "role": "power",
+      "default_pin": "8"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "clock_hz",
+      "label": "CPU clock",
+      "default": "80000000",
+      "min": 80000000,
+      "max": 160000000,
+      "unit": "Hz"
+    },
+    {
+      "id": "flash_bytes",
+      "label": "Flash capacity (power of two)",
+      "default": "1048576",
+      "min": 262144,
+      "max": 16777216,
+      "unit": "bytes"
+    },
+    {
+      "id": "sample_period",
+      "label": "Electrical input sample period",
+      "default": "1u",
+      "min": 1e-09,
+      "max": 0.001,
+      "unit": "s"
+    },
+    {
+      "id": "network_group",
+      "label": "Local virtual network group",
+      "default": "CircuitAlive",
+      "type": "text"
+    },
+    {
+      "id": "esp_ide",
+      "label": "IDE serial connection (esptool upload and monitor)",
+      "default": "0",
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "resources": [
+    {
+      "id": "firmware",
+      "label": "Merged flash BIN / CAESP firmware bundle",
+      "kind": "firmware",
+      "formats": [
+        "bin",
+        "ihex",
+        "caesp"
+      ],
+      "required": true,
+      "max_bytes": 35651584
+    }
+  ],
+  "runtime": {
+    "api_version": 1,
+    "engine": "javascript",
+    "device": "esp8266",
+    "modules": [
+      "../runtime/esp.js"
+    ],
+    "clock_parameter": "clock_hz",
+    "firmware_resource": "firmware",
+    "firmware_bytes": 1048576,
+    "vcc": "pad8",
+    "gnd": "pad1",
+    "min_supply": 3.0,
+    "max_supply": 3.6,
+    "pins": [
+      {
+        "id": "GND",
+        "port": "pad1",
+        "drive": false
+      },
+      {
+        "id": "GPIO2",
+        "port": "pad2",
+        "drive": true
+      },
+      {
+        "id": "GPIO0",
+        "port": "pad3",
+        "drive": true
+      },
+      {
+        "id": "GPIO3",
+        "port": "pad4",
+        "drive": true
+      },
+      {
+        "id": "GPIO1",
+        "port": "pad5",
+        "drive": true
+      },
+      {
+        "id": "EN",
+        "port": "pad6",
+        "drive": false
+      },
+      {
+        "id": "RESET",
+        "port": "pad7",
+        "drive": false
+      },
+      {
+        "id": "VCC",
+        "port": "pad8",
+        "drive": false
+      }
+    ],
+    "options": {
+      "supplyMin": 3.0,
+      "supplyMax": 3.6,
+      "wifiNetwork": "CircuitAlive",
+      "flashBytes": 1048576,
+      "espIde": 0,
+      "espBoard": "esp8266:esp8266:generic"
+    },
+    "option_parameters": {
+      "flashBytes": "flash_bytes",
+      "wifiNetwork": "network_group",
+      "espIde": "esp_ide"
+    }
+  },
+  "spice": {
+    "instance": [
+      "Rinput_6_${id} ${pin:pad6} ${pin:pad1} 1e12",
+      "Rinput_7_${id} ${pin:pad7} ${pin:pad1} 1e12",
+      "Rinput_8_${id} ${pin:pad8} ${pin:pad1} 1e12",
+      "Rpull_EN_${id} ${pin:pad6} ${pin:pad8} 100k",
+      "Rpull_RESET_${id} ${pin:pad7} ${pin:pad8} 100k",
+      "Rboot0_${id} ${pin:pad3} ${pin:pad8} 100k",
+      "Rboot2_${id} ${pin:pad2} ${pin:pad8} 100k"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "RF_Module:ESP-01"
+    ]
+  },
+  "default_footprint": "RF_Module:ESP-01"
+}

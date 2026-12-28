@@ -84,7 +84,7 @@ por padrão e após consentimento. Essa integração é funcional: não executa 
 USB–UART da placa. Chips AVR avulsos continuam sem USB quando o hardware não o
 possui. Um controlador USB AVR, ARM ou ESP futuro só participa quando implementar
 seu próprio periférico e anunciar um contrato compatível; um socket não substitui
-esse trabalho. A emulação de CPU/periféricos ESP é uma etapa futura.
+esse trabalho. Os [backends ESP](ESP_SIMULATION.md) já executam firmware Xtensa com GPIO, serial e rede virtual, dentro dos limites documentados; USB ESP não está integrado.
 
 ## Contrato extensível para modelos
 
@@ -127,6 +127,6 @@ implementation. USB still requires an installed USB/IP host controller and expli
 OS attachment. LAN8742A uses the existing RMII PHY/NAT engine, requires proper
 power/reset and supports REFCLKO routing; analog MDI, magnetics and full hardware
 PHY reset are not modeled. UART/TCP, AT Wi-Fi and UART-side FT232RL remain explicitly
-documented test abstractions. ESP CPU/radio emulation and complete USB–UART chips
-remain future work. The common attachment contracts are ready for new controller
+documented test abstractions. ESP CPU and virtual Wi-Fi backends are integrated;
+full RF/Bluetooth and complete USB–UART chips remain outside the current coverage. The common attachment contracts are ready for new controller
 engines, but each engine must implement its actual peripheral transactions.

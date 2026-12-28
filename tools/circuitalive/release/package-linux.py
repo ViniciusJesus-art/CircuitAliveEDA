@@ -32,6 +32,7 @@ if args.reuse:
     slirp=args.prefix/'lib64/libslirp.so.0'
     if slirp.is_file():
         shutil.copy2(slirp,app/'lib64/libslirp.so.0');copied.add('libslirp.so.0')
+    shutil.copytree(args.prefix/'lib/circuitalive/esp32',app/'lib/circuitalive/esp32',dirs_exist_ok=True)
     shutil.copytree(args.prefix/'share/circuitalive',app/'share/circuitalive',dirs_exist_ok=True)
     shutil.copytree(args.prefix/'share/kicad/demos/simulation',
                     app/'share/kicad/demos/simulation',dirs_exist_ok=True,ignore=ignore)

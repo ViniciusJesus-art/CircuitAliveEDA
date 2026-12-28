@@ -1,5 +1,6 @@
 /* Copyright (C) 2026 CircuitAliveEDA contributors. SPDX-License-Identifier: GPL-3.0-or-later */
 #include "simulation_model.h"
+#include <sim/esp_firmware.h>
 #include <sim/arduino_firmware.h>
 #include <sim/arduino_board.h>
 #include "circuit_snapshot.h"
@@ -962,6 +963,19 @@ SIMULATION_MODEL SIMULATION_MODEL::ForSymbol(const std::string& libraryId) const
     return result;
 }
 
+bool EspIdeUploadEnabled(const CIRCUIT_COMPONENT& component,const SIMULATION_MODEL& model)
+{
+    if(!model.runtime||model.runtime->engine!="javascript"
+        ||(model.runtime->device!="esp8266"&&model.runtime->device!="esp32"))return false;
+    const auto mapped=model.runtime->optionParameters.find("espIde");
+    if(mapped==model.runtime->optionParameters.end())return JSON::parse(model.runtime->optionsJson).value("espIde",0.)==1;
+    const auto spec=std::find_if(model.parameters.begin(),model.parameters.end(),[&](const auto& p){return p.id==mapped->second;});
+    if(spec==model.parameters.end())return false;
+    const auto selected=component.modelParameters.find(spec->id);
+    const auto text=selected!=component.modelParameters.end()&&!selected->second.empty()?selected->second:spec->defaultValue;
+    return ParseComponentValue(text)==1;
+}
+
 bool ArduinoIdeUploadEnabled(const CIRCUIT_COMPONENT& component,const SIMULATION_MODEL& model)
 {
     if(!model.runtime||model.runtime->engine!="javascript")return false;
@@ -1009,13 +1023,13 @@ RESOLVED_MODEL MODEL_REPOSITORY::Resolve( const CIRCUIT_COMPONENT& c ) const
             throw std::runtime_error( "Unknown model resource: " + id );
     for( const auto& spec : r.model.resources )
     {
-        if(r.model.runtime&&spec.id==r.model.runtime->firmwareResource&&ArduinoIdeUploadEnabled(c,r.model)
+        if(r.model.runtime&&spec.id==r.model.runtime->firmwareResource&&(ArduinoIdeUploadEnabled(c,r.model)||EspIdeUploadEnabled(c,r.model))
             &&fs::exists(ArduinoFirmwarePath(c.projectDirectory,c.identity.empty()?c.reference:c.identity)))
             continue; // A persisted IDE upload supersedes the initial firmware selection.
         auto it = c.resources.find( spec.id );
         if( it == c.resources.end() || it->second.path.empty() )
         {
-            if( spec.required && !(r.model.runtime&&spec.id==r.model.runtime->firmwareResource&&ArduinoIdeUploadEnabled(c,r.model)) )
+            if( spec.required && !(r.model.runtime&&spec.id==r.model.runtime->firmwareResource&&(ArduinoIdeUploadEnabled(c,r.model)||EspIdeUploadEnabled(c,r.model))) )
                 throw std::runtime_error( "Choose a file for " + spec.label );
             continue;
         }
@@ -1274,14 +1288,44 @@ PROGRAMMABLE_DEVICE_CONFIG InitialModelRuntime( const CIRCUIT_COMPONENT& compone
     };
     const auto* board=ArduinoBoard(options.value("arduinoBoard",""));
     const bool arduinoUpload=board&&board->device==descriptor.device&&options.value("arduinoIde",0.)==1;
+    const bool espUpload=(descriptor.device=="esp8266"||descriptor.device=="esp32")&&options.value("espIde",0.)==1;
+    auto firmwareBytes=descriptor.firmwareBytes;
+    if(espUpload)
+    {
+        const double capacity=options.value("flashBytes",double(descriptor.firmwareBytes));
+        if(!std::isfinite(capacity)||capacity<262144||capacity>MAX_MEMORY_BYTES||std::floor(capacity)!=capacity)
+            throw std::runtime_error("Invalid ESP flash capacity");
+        firmwareBytes=std::size_t(capacity);
+        if(firmwareBytes&(firmwareBytes-1))throw std::runtime_error("Invalid ESP flash capacity");
+    }
     const auto firmware=component.resources.find(descriptor.firmwareResource);
     bool saved=false;
-    if(arduinoUpload)
+    if(arduinoUpload||espUpload)
         saved=LoadArduinoFirmware(ArduinoFirmwarePath(component.projectDirectory,
-            component.identity.empty()?component.reference:component.identity),config.firmware,descriptor.firmwareBytes);
-    options["waitForUpload"]=arduinoUpload&&!saved&&(firmware==component.resources.end()||firmware->second.path.empty());
+            component.identity.empty()?component.reference:component.identity),config.firmware,firmwareBytes);
+    options["waitForUpload"]=(arduinoUpload||espUpload)&&!saved&&(firmware==component.resources.end()||firmware->second.path.empty());
     config.optionsJson=options.dump();
-    if( descriptor.firmwareBytes && !saved ) config.firmware = image( descriptor.firmwareResource, descriptor.firmwareBytes, !arduinoUpload, descriptor.firmwareBase );
+    if( descriptor.firmwareBytes && !saved )
+    {
+        if(descriptor.device=="esp8266"||descriptor.device=="esp32")
+        {
+            const double capacity=options.value("flashBytes",double(descriptor.firmwareBytes));
+            if(!std::isfinite(capacity)||capacity<262144||capacity>MAX_MEMORY_BYTES||std::floor(capacity)!=capacity
+                ||(std::size_t(capacity)&(std::size_t(capacity)-1)))
+                throw std::runtime_error("Invalid ESP flash capacity");
+            if(firmware==component.resources.end()||firmware->second.path.empty())
+            {
+                if(!espUpload)throw std::runtime_error("Choose ESP firmware or enable the IDE serial connection for "+component.reference);
+                config.firmware.assign(std::size_t(capacity),255);
+            }
+            else
+            {
+                auto path=fs::u8path(firmware->second.path);if(path.is_relative())path=fs::u8path(component.projectDirectory)/path;
+                config.firmware=LoadEspFirmware(path,firmware->second.format,firmware->second.address,descriptor.device,std::size_t(capacity),config.optionsJson);
+            }
+        }
+        else config.firmware = image( descriptor.firmwareResource, descriptor.firmwareBytes, !arduinoUpload, descriptor.firmwareBase );
+    }
     if( descriptor.eepromBytes ) config.eeprom = image( descriptor.eepromResource, descriptor.eepromBytes, false );
     return config;
 }

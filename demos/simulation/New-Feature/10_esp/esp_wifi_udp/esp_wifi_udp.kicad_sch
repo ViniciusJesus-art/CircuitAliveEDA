@@ -1,0 +1,2424 @@
+(kicad_sch (version 20260306) (generator "eeschema") (uuid "259f2fc4-00ed-50a4-9899-3a455b55a5d7") (paper "A3") (lib_symbols (symbol "Simulation_SPICE:VDC"
+(pin_numbers
+			(hide yes)
+		)
+(pin_names
+			(offset 0.0254)
+		)
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+(in_pos_files yes)
+(duplicate_pin_numbers_are_jumpers no)
+(property "Reference" "V"
+			(at 2.54 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "Value" "1"
+			(at 2.54 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Datasheet" "https://ngspice.sourceforge.io/docs/ngspice-html-manual/manual.xhtml#sec_Independent_Sources_for"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Description" "Voltage source, DC"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Sim.Pins" "1=+ 2=-"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Sim.Type" "DC"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Sim.Device" "V"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "ki_keywords" "simulation"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(symbol "VDC_0_0"
+			(polyline
+				(pts
+					(xy -1.27 0.254) (xy 1.27 0.254)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -0.762 -0.254) (xy -1.27 -0.254)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.254 -0.254) (xy -0.254 -0.254)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.27 -0.254) (xy 0.762 -0.254)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(text "+"
+				(at 0 1.905 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+(symbol "VDC_0_1"
+			(circle
+				(center 0 0)
+				(radius 2.54)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+(symbol "VDC_1_1"
+			(pin passive line
+				(at 0 5.08 270)
+				(length 2.54)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -5.08 90)
+				(length 2.54)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		))
+(symbol "RF_Module:ESP-12E"
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+(in_pos_files yes)
+(duplicate_pin_numbers_are_jumpers no)
+(property "Reference" "U"
+			(at -12.7 19.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "Value" "ESP-12E"
+			(at 12.7 19.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+(property "Footprint" "RF_Module:ESP-12E"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Datasheet" "http://wiki.ai-thinker.com/_media/esp8266/esp8266_series_modules_user_manual_v1.1.pdf"
+			(at -8.89 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Description" "802.11 b/g/n Wi-Fi Module"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_keywords" "802.11 Wi-Fi"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_fp_filters" "ESP?12*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(symbol "ESP-12E_0_1"
+			(rectangle
+				(start -12.7 17.78)
+				(end 12.7 -15.24)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+(symbol "ESP-12E_1_1"
+			(pin input line
+				(at -15.24 15.24 0)
+				(length 2.54)
+				(name "~{RST}"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -15.24 5.08 0)
+				(length 2.54)
+				(name "ADC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -15.24 10.16 0)
+				(length 2.54)
+				(name "EN"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -10.16 180)
+				(length 2.54)
+				(name "GPIO16"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -5.08 180)
+				(length 2.54)
+				(name "GPIO14"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 0 180)
+				(length 2.54)
+				(name "GPIO12"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -2.54 180)
+				(length 2.54)
+				(name "GPIO13"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "7"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0 20.32 270)
+				(length 2.54)
+				(name "VCC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "8"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -15.24 0 0)
+				(length 2.54)
+				(name "CS0"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "9"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -2.54 0)
+				(length 2.54)
+				(name "MISO"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "10"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -5.08 0)
+				(length 2.54)
+				(name "GPIO9"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "11"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -7.62 0)
+				(length 2.54)
+				(name "GPIO10"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "12"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -10.16 0)
+				(length 2.54)
+				(name "MOSI"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "13"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -12.7 0)
+				(length 2.54)
+				(name "SCLK"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "14"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0 -17.78 90)
+				(length 2.54)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "15"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -7.62 180)
+				(length 2.54)
+				(name "GPIO15"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "16"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 10.16 180)
+				(length 2.54)
+				(name "GPIO2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "17"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 15.24 180)
+				(length 2.54)
+				(name "GPIO0"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "18"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 5.08 180)
+				(length 2.54)
+				(name "GPIO4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "19"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 2.54 180)
+				(length 2.54)
+				(name "GPIO5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "20"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 7.62 180)
+				(length 2.54)
+				(name "GPIO3/RXD"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "21"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 12.7 180)
+				(length 2.54)
+				(name "GPIO1/TXD"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "22"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		))
+(symbol "RF_Module:ESP-12F"
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+(in_pos_files yes)
+(duplicate_pin_numbers_are_jumpers no)
+(symbol "ESP-12F_0_1"
+			(rectangle
+				(start -12.7 17.78)
+				(end 12.7 -15.24)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+(symbol "ESP-12F_1_1"
+			(pin input line
+				(at -15.24 15.24 0)
+				(length 2.54)
+				(name "~{RST}"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -15.24 5.08 0)
+				(length 2.54)
+				(name "ADC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -15.24 10.16 0)
+				(length 2.54)
+				(name "EN"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -10.16 180)
+				(length 2.54)
+				(name "GPIO16"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -5.08 180)
+				(length 2.54)
+				(name "GPIO14"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 0 180)
+				(length 2.54)
+				(name "GPIO12"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -2.54 180)
+				(length 2.54)
+				(name "GPIO13"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "7"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0 20.32 270)
+				(length 2.54)
+				(name "VCC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "8"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -15.24 0 0)
+				(length 2.54)
+				(name "CS0"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "9"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -2.54 0)
+				(length 2.54)
+				(name "MISO"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "10"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -5.08 0)
+				(length 2.54)
+				(name "GPIO9"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "11"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -7.62 0)
+				(length 2.54)
+				(name "GPIO10"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "12"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -10.16 0)
+				(length 2.54)
+				(name "MOSI"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "13"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -12.7 0)
+				(length 2.54)
+				(name "SCLK"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "14"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0 -17.78 90)
+				(length 2.54)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "15"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -7.62 180)
+				(length 2.54)
+				(name "GPIO15"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "16"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 10.16 180)
+				(length 2.54)
+				(name "GPIO2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "17"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 15.24 180)
+				(length 2.54)
+				(name "GPIO0"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "18"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 5.08 180)
+				(length 2.54)
+				(name "GPIO4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "19"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 2.54 180)
+				(length 2.54)
+				(name "GPIO5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "20"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 7.62 180)
+				(length 2.54)
+				(name "GPIO3/RXD"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "21"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 12.7 180)
+				(length 2.54)
+				(name "GPIO1/TXD"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "22"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+(property "Reference" "U"
+			(at -12.7 19.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "Value" "ESP-12F"
+			(at 12.7 19.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+(property "Footprint" "RF_Module:ESP-12E"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Datasheet" "http://wiki.ai-thinker.com/_media/esp8266/esp8266_series_modules_user_manual_v1.1.pdf"
+			(at -8.89 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Description" "802.11 b/g/n Wi-Fi Module"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_keywords" "802.11 Wi-Fi"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_fp_filters" "ESP?12*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		))
+(symbol "Device:R"
+(pin_numbers
+			(hide yes)
+		)
+(pin_names
+			(offset 0)
+		)
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+(in_pos_files yes)
+(duplicate_pin_numbers_are_jumpers no)
+(property "Reference" "R"
+			(at 2.032 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Value" "R"
+			(at 0 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Footprint" ""
+			(at -1.778 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Description" "Resistor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_keywords" "R res resistor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_fp_filters" "R_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(symbol "R_0_1"
+			(rectangle
+				(start -1.016 -2.54)
+				(end 1.016 2.54)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+(symbol "R_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 1.27)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 1.27)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		))
+(symbol "Device:LED"
+(pin_numbers
+			(hide yes)
+		)
+(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+(in_pos_files yes)
+(duplicate_pin_numbers_are_jumpers no)
+(property "Reference" "D"
+			(at 0 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Value" "LED"
+			(at 0 -2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Description" "Light emitting diode"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Sim.Pins" "1=K 2=A"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_keywords" "LED diode"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_fp_filters" "LED* LED_SMD:* LED_THT:*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(symbol "LED_0_1"
+			(polyline
+				(pts
+					(xy -3.048 -0.762) (xy -4.572 -2.286) (xy -3.81 -2.286) (xy -4.572 -2.286) (xy -4.572 -1.524)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -1.778 -0.762) (xy -3.302 -2.286) (xy -2.54 -2.286) (xy -3.302 -2.286) (xy -3.302 -1.524)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -1.27 0) (xy 1.27 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -1.27 -1.27) (xy -1.27 1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.27 -1.27) (xy 1.27 1.27) (xy -1.27 0) (xy 1.27 -1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+(symbol "LED_1_1"
+			(pin passive line
+				(at -3.81 0 0)
+				(length 2.54)
+				(name "K"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 3.81 0 180)
+				(length 2.54)
+				(name "A"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		))
+(symbol "RF_Module:ESP32-WROOM-32"
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+(in_pos_files yes)
+(duplicate_pin_numbers_are_jumpers no)
+(property "Reference" "U"
+			(at -12.7 34.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "Value" "ESP32-WROOM-32"
+			(at 1.27 34.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "Footprint" "RF_Module:ESP32-WROOM-32"
+			(at 0 -38.1 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Datasheet" "https://www.espressif.com/sites/default/files/documentation/esp32-wroom-32_datasheet_en.pdf"
+			(at -7.62 1.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Description" "RF Module, ESP32-D0WDQ6 SoC, Wi-Fi 802.11b/g/n, Bluetooth, BLE, 32-bit, 2.7-3.6V, onboard antenna, SMD"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_keywords" "RF Radio BT ESP ESP32 Espressif onboard PCB antenna"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_fp_filters" "ESP32?WROOM?32*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(symbol "ESP32-WROOM-32_0_1"
+			(rectangle
+				(start -12.7 33.02)
+				(end 12.7 -33.02)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+(symbol "ESP32-WROOM-32_1_1"
+			(pin power_in line
+				(at 0 -35.56 90)
+				(length 2.54)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0 35.56 270)
+				(length 2.54)
+				(name "VDD"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -15.24 30.48 0)
+				(length 2.54)
+				(name "EN"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -15.24 25.4 0)
+				(length 2.54)
+				(name "SENSOR_VP"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -15.24 22.86 0)
+				(length 2.54)
+				(name "SENSOR_VN"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at 15.24 -25.4 180)
+				(length 2.54)
+				(name "IO34"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at 15.24 -27.94 180)
+				(length 2.54)
+				(name "IO35"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "7"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -20.32 180)
+				(length 2.54)
+				(name "IO32"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "8"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -22.86 180)
+				(length 2.54)
+				(name "IO33"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "9"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -12.7 180)
+				(length 2.54)
+				(name "IO25"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "10"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -15.24 180)
+				(length 2.54)
+				(name "IO26"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "11"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -17.78 180)
+				(length 2.54)
+				(name "IO27"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "12"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 10.16 180)
+				(length 2.54)
+				(name "IO14"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "13"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 15.24 180)
+				(length 2.54)
+				(name "IO12"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "14"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -35.56 90)
+				(length 2.54)
+				(hide yes)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "15"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 12.7 180)
+				(length 2.54)
+				(name "IO13"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "16"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -5.08 0)
+				(length 2.54)
+				(name "SHD/SD2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "17"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -7.62 0)
+				(length 2.54)
+				(name "SWP/SD3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "18"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -12.7 0)
+				(length 2.54)
+				(name "SCS/CMD"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "19"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -10.16 0)
+				(length 2.54)
+				(name "SCK/CLK"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "20"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 0 0)
+				(length 2.54)
+				(name "SDO/SD0"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "21"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -15.24 -2.54 0)
+				(length 2.54)
+				(name "SDI/SD1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "22"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 7.62 180)
+				(length 2.54)
+				(name "IO15"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "23"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 25.4 180)
+				(length 2.54)
+				(name "IO2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "24"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 30.48 180)
+				(length 2.54)
+				(name "IO0"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "25"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 20.32 180)
+				(length 2.54)
+				(name "IO4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "26"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 5.08 180)
+				(length 2.54)
+				(name "IO16"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "27"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 2.54 180)
+				(length 2.54)
+				(name "IO17"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "28"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 17.78 180)
+				(length 2.54)
+				(name "IO5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "29"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 0 180)
+				(length 2.54)
+				(name "IO18"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "30"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -2.54 180)
+				(length 2.54)
+				(name "IO19"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "31"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin no_connect line
+				(at -12.7 -27.94 0)
+				(length 2.54)
+				(hide yes)
+				(name "NC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "32"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -5.08 180)
+				(length 2.54)
+				(name "IO21"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "33"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 22.86 180)
+				(length 2.54)
+				(name "RXD0/IO3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "34"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 27.94 180)
+				(length 2.54)
+				(name "TXD0/IO1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "35"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -7.62 180)
+				(length 2.54)
+				(name "IO22"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "36"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 15.24 -10.16 180)
+				(length 2.54)
+				(name "IO23"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "37"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -35.56 90)
+				(length 2.54)
+				(hide yes)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "38"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -35.56 90)
+				(length 2.54)
+				(hide yes)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "39"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)))(wire (pts (xy 30.0 84.92) (xy 30.0 79.84)) (stroke (width 0) (type default)) (uuid "6edc94cd-f71c-542d-930c-29ba08a52619"))
+(wire (pts (xy 30.0 95.08) (xy 30.0 100.16)) (stroke (width 0) (type default)) (uuid "d9af10db-5cbe-5973-915e-5a92ab5eda07"))
+(label "VCC" (at 30.0 79.84 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "f9257d2b-57e9-59d6-86b6-8bb05a612f15"))
+(label "GND" (at 30.0 100.16 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "73b5190b-a885-5ed0-b835-b5d181f666a9"))
+(symbol (lib_id "Simulation_SPICE:VDC") (at 30 90 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "d5603a23-a5e5-5174-8773-15525c5f229a") (property "Reference" "V1" (at 33 85 0) (effects (font (size 1.27 1.27))))(property "Value" "3.3" (at 33 95 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "ffe6b1d9-3075-5cc1-ad70-449713b7b2c1"))(pin "2" (uuid "d2a71f8e-e2b8-553a-93e1-499d336de9e3")) (instances (project "esp_wifi_udp" (path "/259f2fc4-00ed-50a4-9899-3a455b55a5d7" (reference "V1") (unit 1)))))
+(wire (pts (xy 94.76 119.76) (xy 89.68 119.76)) (stroke (width 0) (type default)) (uuid "60a0db0b-f021-59f5-8b30-fd6c789cf007"))
+(label "VCC" (at 89.68 119.76 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "a9c18695-d9aa-5f65-bb21-1bfa91c04987"))
+(wire (pts (xy 94.76 124.84) (xy 89.68 124.84)) (stroke (width 0) (type default)) (uuid "c039ccb6-312d-5183-b9d8-cecff8772a22"))
+(label "VCC" (at 89.68 124.84 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "fec29ad2-c1d3-5747-bc89-4a06044eefe8"))
+(wire (pts (xy 110.0 114.68) (xy 110.0 109.6)) (stroke (width 0) (type default)) (uuid "9fd36a53-39db-5845-9879-2e2f88fd08f5"))
+(wire (pts (xy 110.0 152.78) (xy 110.0 157.86)) (stroke (width 0) (type default)) (uuid "2bbb57ab-5d8d-5200-9ccd-7644ef923c04"))
+(wire (pts (xy 125.24 124.84) (xy 130.32 124.84)) (stroke (width 0) (type default)) (uuid "96a34083-efd0-557a-9abe-341cc1333009"))
+(label "UDP_0" (at 130.32 124.84 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "2f70228a-0e14-532a-b8bd-bbc61b40ba44"))
+(wire (pts (xy 125.24 129.92) (xy 130.32 129.92)) (stroke (width 0) (type default)) (uuid "15d2ff33-ae3e-5f81-865c-c628e4db2b13"))
+(label "READY_0" (at 130.32 129.92 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "38257bbe-7aeb-556c-808d-d8a4762f2adf"))
+(label "VCC" (at 110.0 109.6 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "61c4a6dd-23db-5c74-a870-b302348e839c"))
+(label "GND" (at 110.0 157.86 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "5d8741a7-45ff-5f64-a648-ac913348ba37"))
+(symbol (lib_id "RF_Module:ESP-12F") (at 110 135 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "bef6add0-880d-5c90-961d-2c6945eefac2") (property "Reference" "U1" (at 140 103.68 0) (effects (font (size 1.27 1.27))))(property "Value" "ESP-12F" (at 140 108.68 0) (effects (font (size 1.27 1.27))))(property "CA.Model" "builtin:module_esp12f" (at 110 135 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "CA.Parameters" "{\"sample_period\": \"1u\", \"network_group\": \"ESP-demo\", \"esp_ide\": \"0\"}" (at 110 135 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "CA.Resources" "{\"firmware\": {\"path\": \"firmware/esp8266.caesp\", \"format\": \"caesp\", \"address\": 0}}" (at 110 135 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "94b8404f-2f23-56ae-bb75-9af02618f783"))(pin "2" (uuid "cb2333ec-ad69-51b7-b3a7-a1313379da63"))(pin "3" (uuid "331af34a-1e7d-5459-9871-786d0ac86ea1"))(pin "4" (uuid "d7b488c5-b70f-5103-926d-5304da9ab03d"))(pin "5" (uuid "a3c2500f-3643-5012-b017-c1033fe9726e"))(pin "6" (uuid "e58ca853-7ec3-54b7-845f-16ce82a0f98a"))(pin "7" (uuid "982418c9-d2fb-5dae-a788-424f7641886a"))(pin "8" (uuid "48f473a2-ab52-5c59-b444-751ac381e8d2"))(pin "9" (uuid "ff093986-00cd-51f6-a9a0-ea4d09267cc5"))(pin "10" (uuid "c213512d-9324-56c4-90de-f7042b3f6ac5"))(pin "11" (uuid "d270eca4-0677-50e2-8f01-810b604521a9"))(pin "12" (uuid "964e635a-0fdc-5a6b-ac3a-252be954a50b"))(pin "13" (uuid "a66a6005-5fa3-511b-af16-3cf61b1b747c"))(pin "14" (uuid "ad2e2e66-35cc-56ae-bd5d-698e88609c72"))(pin "15" (uuid "52030d72-8630-59c8-b01b-77a804bd0440"))(pin "16" (uuid "bbefa180-1946-5863-bf2c-7329e4199481"))(pin "17" (uuid "6d402316-4ccd-5494-997d-9003b0c75f51"))(pin "18" (uuid "ec962458-d778-5690-b1a7-9556d56c9d42"))(pin "19" (uuid "0cf24dbb-348f-526b-8075-10051c87da93"))(pin "20" (uuid "760c6bcc-a6b1-5b98-8d0d-59521f0aedc1"))(pin "21" (uuid "8fbfda72-a7d7-5207-b239-8c6ab937c24d"))(pin "22" (uuid "14b72438-b926-5522-a737-fc84ca336c5a")) (instances (project "esp_wifi_udp" (path "/259f2fc4-00ed-50a4-9899-3a455b55a5d7" (reference "U1") (unit 1)))))
+(wire (pts (xy 175.0 86.19) (xy 175.0 81.11)) (stroke (width 0) (type default)) (uuid "22e95df0-e90b-5239-aeef-1d9a6784eeb6"))
+(wire (pts (xy 175.0 93.81) (xy 175.0 98.89)) (stroke (width 0) (type default)) (uuid "b0e47c85-b706-5498-b5de-e9ade84a9dbc"))
+(label "READY_0" (at 175.0 81.11 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "83334749-9f62-5d27-9e1c-c75d1fb09970"))
+(label "LED_1" (at 175.0 98.89 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "f269a71d-8758-58a2-b3fd-1b1b2df8bf32"))
+(symbol (lib_id "Device:R") (at 175 90 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "87026544-090b-56ee-8813-5501e4f30b6d") (property "Reference" "R1" (at 178 85 0) (effects (font (size 1.27 1.27))))(property "Value" "1k" (at 178 95 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "ca9b4734-9362-59e1-b67d-be9ba7776050"))(pin "2" (uuid "8ff005eb-6abd-5b15-bb65-0f36bfa4b919")) (instances (project "esp_wifi_udp" (path "/259f2fc4-00ed-50a4-9899-3a455b55a5d7" (reference "R1") (unit 1)))))
+(wire (pts (xy 196.19 105.0) (xy 191.11 105.0)) (stroke (width 0) (type default)) (uuid "93fbca94-e239-5598-b673-e826c2daf1bb"))
+(label "GND" (at 191.11 105.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "79c4cfe1-2498-5cae-9527-5ee2f025167d"))
+(wire (pts (xy 203.81 105.0) (xy 208.89 105.0)) (stroke (width 0) (type default)) (uuid "c13a0ea0-f611-5a5c-b5aa-fdbc9c2d43ee"))
+(label "LED_1" (at 208.89 105.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "0d2209ca-6098-5987-bbf6-d753745292a4"))
+(symbol (lib_id "Device:LED") (at 200 105 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "3254c7ac-c02e-5762-a67a-326f86f9a529") (property "Reference" "D1" (at 203 100 0) (effects (font (size 1.27 1.27))))(property "Value" "LED" (at 203 110 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "92c14787-954c-5b58-a6ed-636797db2a4e"))(pin "2" (uuid "5458f1f3-1d9d-5a36-81ce-5bea8dc7e1b2")) (instances (project "esp_wifi_udp" (path "/259f2fc4-00ed-50a4-9899-3a455b55a5d7" (reference "D1") (unit 1)))))
+(wire (pts (xy 175.0 151.19) (xy 175.0 146.11)) (stroke (width 0) (type default)) (uuid "95e37c14-e6fc-5df3-a17a-1d4bb1ab8f74"))
+(wire (pts (xy 175.0 158.81) (xy 175.0 163.89)) (stroke (width 0) (type default)) (uuid "7c2a210e-c5c9-5ccc-b5a1-aaaf354fc9aa"))
+(label "UDP_0" (at 175.0 146.11 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "3f263d44-8cb2-5b77-bc98-4aba18691789"))
+(label "LED_2" (at 175.0 163.89 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "7fad3d83-1486-50ba-9108-43abf726dd91"))
+(symbol (lib_id "Device:R") (at 175 155 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "3319f391-b40f-5ddc-b414-2d1211a2c7a1") (property "Reference" "R2" (at 178 150 0) (effects (font (size 1.27 1.27))))(property "Value" "1k" (at 178 160 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "0e8e9035-71f4-5276-96b9-be265868fc60"))(pin "2" (uuid "e478c9ee-efc2-5157-8e13-617557e801e8")) (instances (project "esp_wifi_udp" (path "/259f2fc4-00ed-50a4-9899-3a455b55a5d7" (reference "R2") (unit 1)))))
+(wire (pts (xy 196.19 170.0) (xy 191.11 170.0)) (stroke (width 0) (type default)) (uuid "b5e3b646-afc1-57eb-b8fc-0dc40673f285"))
+(label "GND" (at 191.11 170.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "b07be86d-d305-5e90-b102-153d67e6fbdf"))
+(wire (pts (xy 203.81 170.0) (xy 208.89 170.0)) (stroke (width 0) (type default)) (uuid "f4bfe511-1052-5f84-86e4-205926da775f"))
+(label "LED_2" (at 208.89 170.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "0b9911fe-c223-57c9-a3ad-75f9fe4b55bf"))
+(symbol (lib_id "Device:LED") (at 200 170 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "b01b77a9-50cd-52dd-bc35-8f941faacffb") (property "Reference" "D2" (at 203 165 0) (effects (font (size 1.27 1.27))))(property "Value" "LED" (at 203 175 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "76fa3d3a-19e9-5306-b9c2-131456a230b9"))(pin "2" (uuid "0e7a562d-1552-5da2-8a2d-87811e1ab3a8")) (instances (project "esp_wifi_udp" (path "/259f2fc4-00ed-50a4-9899-3a455b55a5d7" (reference "D2") (unit 1)))))
+(wire (pts (xy 290.0 170.56) (xy 290.0 175.64)) (stroke (width 0) (type default)) (uuid "b913c9ce-0af1-51d5-aa20-63116e0e3291"))
+(wire (pts (xy 290.0 99.44) (xy 290.0 94.36)) (stroke (width 0) (type default)) (uuid "fbc92686-db9c-5880-a676-dcb65a20d83d"))
+(wire (pts (xy 274.76 104.52) (xy 269.68 104.52)) (stroke (width 0) (type default)) (uuid "ff3d1389-5203-5a9a-aaf8-56003d5f7388"))
+(label "VCC" (at 269.68 104.52 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "cb00bdf9-7c11-584c-abe7-d8d42e086d52"))
+(wire (pts (xy 290.0 170.56) (xy 290.0 175.64)) (stroke (width 0) (type default)) (uuid "996af49d-b7db-5aa8-890a-e2d55ce12c53"))
+(wire (pts (xy 305.24 109.6) (xy 310.32 109.6)) (stroke (width 0) (type default)) (uuid "d75ee19d-474e-52f4-9396-978e29a29a99"))
+(label "UDP_1" (at 310.32 109.6 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "08815a4c-9c2d-5296-8b1f-16b6ab273cb5"))
+(wire (pts (xy 305.24 114.68) (xy 310.32 114.68)) (stroke (width 0) (type default)) (uuid "faa8fea6-f1b9-5a61-bfb8-6b906c225839"))
+(label "READY_1" (at 310.32 114.68 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "9c4a3451-437d-58f6-a51d-3156d0c393e9"))
+(wire (pts (xy 290.0 170.56) (xy 290.0 175.64)) (stroke (width 0) (type default)) (uuid "de3e3356-965f-53c7-ad71-34a74b98139a"))
+(wire (pts (xy 290.0 170.56) (xy 290.0 175.64)) (stroke (width 0) (type default)) (uuid "4b4f3d32-3314-5bef-9a5a-7ad5a4e0520c"))
+(label "GND" (at 290.0 175.64 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "ab403d51-78dc-5ff5-ac58-65a327389aa3"))
+(label "VCC" (at 290.0 94.36 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "914a1252-0d4c-50bc-ab3d-100288ae02dd"))
+(symbol (lib_id "RF_Module:ESP32-WROOM-32") (at 290 135 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "ae65cee5-c3de-5d21-93de-b5e8400038fb") (property "Reference" "U2" (at 320 88.44 0) (effects (font (size 1.27 1.27))))(property "Value" "ESP32-WROOM-32" (at 320 93.44 0) (effects (font (size 1.27 1.27))))(property "CA.Model" "builtin:module_esp32_wroom32" (at 290 135 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "CA.Parameters" "{\"sample_period\": \"1u\", \"network_group\": \"ESP-demo\", \"esp_ide\": \"0\"}" (at 290 135 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "CA.Resources" "{\"firmware\": {\"path\": \"firmware/esp32.caesp\", \"format\": \"caesp\", \"address\": 0}}" (at 290 135 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "bf8f5956-9f2e-5552-8e0e-7a9fb35d946e"))(pin "2" (uuid "ee98fc88-968e-5e2d-93f2-4d5c2218bdc1"))(pin "3" (uuid "007d5be2-39ad-5e04-b0a5-4121ad8dbf2a"))(pin "4" (uuid "4ed52562-4cc1-5b22-af3e-1a0badca5de9"))(pin "5" (uuid "3e8e3ada-4ac4-59cd-a8b6-c05784fb83cf"))(pin "6" (uuid "8452cc41-851a-52e0-a9f4-7c67945bc355"))(pin "7" (uuid "02121eaf-9a2a-5974-9152-79a6ff902558"))(pin "8" (uuid "93346f1a-321a-53f4-83e7-2654c3545a47"))(pin "9" (uuid "be2410d1-4fb1-5dd1-916a-f7730fab46fb"))(pin "10" (uuid "cd099481-558b-54fa-beff-e738ff54b3b7"))(pin "11" (uuid "16760aa1-f709-525e-87df-fc9691716309"))(pin "12" (uuid "7465b56e-c1c3-5d51-b123-331c0b9ef5a5"))(pin "13" (uuid "13ac03ed-746e-5df5-b356-aead9f288b06"))(pin "14" (uuid "7920ca09-16e4-523b-b00b-6cad1ce90268"))(pin "15" (uuid "295e7f43-61af-5e05-bdff-31c41f96540a"))(pin "16" (uuid "980a668c-916a-5a5f-be13-f5f968d2815d"))(pin "17" (uuid "44736e2f-700b-52a2-a826-b9c855643718"))(pin "18" (uuid "fb54f1f4-aa46-5028-8ec7-9dc3faa6e5ef"))(pin "19" (uuid "e6f64e8c-882f-5b2a-b3ed-11e9f91bc49a"))(pin "20" (uuid "6be04f1d-e6e8-5009-92bf-81025ed18e69"))(pin "21" (uuid "a6ba7af2-7507-5bf3-9971-073462883a28"))(pin "22" (uuid "56225fe8-a5e5-5df4-bcc4-cd20538eb467"))(pin "23" (uuid "1ce69a3e-7f8c-515e-a43e-4396ba26da8f"))(pin "24" (uuid "3ea10bb2-89d1-530c-9736-dbcd7c16192b"))(pin "25" (uuid "3f223f1a-99e6-5fd6-aad7-145aba3fcc6a"))(pin "26" (uuid "29236db6-016f-5ef4-a63d-19148cedb7f4"))(pin "27" (uuid "2eb7d1d8-0076-58b2-a851-5ba27676d294"))(pin "28" (uuid "99c3fff3-7aad-5659-af55-b028a42ddb0e"))(pin "29" (uuid "0b6f633c-9cdd-56f0-bc48-03ce824dc509"))(pin "30" (uuid "d2c507e2-850c-5bf6-98c2-f842d27c1cb4"))(pin "31" (uuid "c5f3c6e7-9e9e-5d7d-9da7-dfa08d53d349"))(pin "32" (uuid "790109f7-4286-5d15-9f00-0993155a2a9c"))(pin "33" (uuid "a7d80df7-f590-5215-bca9-0db0922a284a"))(pin "34" (uuid "592e2100-bc21-5189-ba05-3ec7d3bd5581"))(pin "35" (uuid "3bdbe990-203d-561e-9db7-16664dd7a3bb"))(pin "36" (uuid "e86ed70d-5f4b-5b37-bcee-ca2cd0813761"))(pin "37" (uuid "4b0ac520-47b9-5ac4-b6ae-75950c01dcc1"))(pin "38" (uuid "8813f041-90b8-52b5-b983-97fe56fa81ba"))(pin "39" (uuid "3cce830d-9971-5950-b9fc-67df653f8530")) (instances (project "esp_wifi_udp" (path "/259f2fc4-00ed-50a4-9899-3a455b55a5d7" (reference "U2") (unit 1)))))
+(wire (pts (xy 355.0 86.19) (xy 355.0 81.11)) (stroke (width 0) (type default)) (uuid "225ff3a2-5739-5ca0-8cca-50f95d133743"))
+(wire (pts (xy 355.0 93.81) (xy 355.0 98.89)) (stroke (width 0) (type default)) (uuid "010b68a5-3b00-55ab-a316-8082cdbc4ba1"))
+(label "READY_1" (at 355.0 81.11 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "dc889569-e3c2-5d0e-944c-4272869dd1e0"))
+(label "LED_3" (at 355.0 98.89 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "7b22e0b4-254f-5be9-b4aa-125a4da4ecca"))
+(symbol (lib_id "Device:R") (at 355 90 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "1784e514-67cd-5faf-84b2-dfb38d9813df") (property "Reference" "R3" (at 358 85 0) (effects (font (size 1.27 1.27))))(property "Value" "1k" (at 358 95 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "d384411a-b0f5-526e-831c-837083036eb6"))(pin "2" (uuid "4707e5bd-6a34-58e9-9a11-073dbe39149e")) (instances (project "esp_wifi_udp" (path "/259f2fc4-00ed-50a4-9899-3a455b55a5d7" (reference "R3") (unit 1)))))
+(wire (pts (xy 376.19 105.0) (xy 371.11 105.0)) (stroke (width 0) (type default)) (uuid "ee0ae306-888f-5be7-b6f4-3a7fdc968bcb"))
+(label "GND" (at 371.11 105.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "0ad53135-5310-585f-8f6a-51d16ddcff37"))
+(wire (pts (xy 383.81 105.0) (xy 388.89 105.0)) (stroke (width 0) (type default)) (uuid "96a38c7c-4823-5328-b7c0-98c5070b59e5"))
+(label "LED_3" (at 388.89 105.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "8f1cf003-c663-5654-8677-a4abaa5a70b9"))
+(symbol (lib_id "Device:LED") (at 380 105 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "405b1df6-14ad-5687-adaa-dad82921ae25") (property "Reference" "D3" (at 383 100 0) (effects (font (size 1.27 1.27))))(property "Value" "LED" (at 383 110 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "28807b28-e5e2-5898-9fdf-aeb704d65934"))(pin "2" (uuid "1e073818-53ee-5e0f-a825-f343c554c24f")) (instances (project "esp_wifi_udp" (path "/259f2fc4-00ed-50a4-9899-3a455b55a5d7" (reference "D3") (unit 1)))))
+(wire (pts (xy 355.0 151.19) (xy 355.0 146.11)) (stroke (width 0) (type default)) (uuid "fb06fb64-dbff-5a65-9a42-e548747ab656"))
+(wire (pts (xy 355.0 158.81) (xy 355.0 163.89)) (stroke (width 0) (type default)) (uuid "12be75a3-70de-5ea3-b854-042088ce7701"))
+(label "UDP_1" (at 355.0 146.11 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "aaff4e33-19cb-527f-8571-d09524fe4740"))
+(label "LED_4" (at 355.0 163.89 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "79f8c83a-9017-5f5e-98d6-e642515cf62b"))
+(symbol (lib_id "Device:R") (at 355 155 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "7732587a-9050-5013-bfc3-66de14948679") (property "Reference" "R4" (at 358 150 0) (effects (font (size 1.27 1.27))))(property "Value" "1k" (at 358 160 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "5b779954-f508-5e59-b7ab-9905b2a8a9e4"))(pin "2" (uuid "a6d8a198-f3b4-51f3-9293-148e6bb82a7b")) (instances (project "esp_wifi_udp" (path "/259f2fc4-00ed-50a4-9899-3a455b55a5d7" (reference "R4") (unit 1)))))
+(wire (pts (xy 376.19 170.0) (xy 371.11 170.0)) (stroke (width 0) (type default)) (uuid "799b0c10-f1f3-5597-be81-93472385ebf6"))
+(label "GND" (at 371.11 170.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "e34c3b4c-225b-585e-8e4e-e89c67f4b111"))
+(wire (pts (xy 383.81 170.0) (xy 388.89 170.0)) (stroke (width 0) (type default)) (uuid "362c694f-77fb-5dd3-9da1-4668640d4341"))
+(label "LED_4" (at 388.89 170.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "af857903-fe79-5c42-a3da-25327fe10ae7"))
+(symbol (lib_id "Device:LED") (at 380 170 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "8197235a-0644-5d21-bdfd-7228942e209f") (property "Reference" "D4" (at 383 165 0) (effects (font (size 1.27 1.27))))(property "Value" "LED" (at 383 175 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "fddb5947-bd60-54e9-ade2-fc4db03333ef"))(pin "2" (uuid "00580cee-520f-562f-9366-c90f1946175b")) (instances (project "esp_wifi_udp" (path "/259f2fc4-00ed-50a4-9899-3a455b55a5d7" (reference "D4") (unit 1)))))
+(text "ESP8266 U1 <-> ESP32 U2: UDP 4200 / rede Wi-Fi local / local virtual Wi-Fi" (at 25 20 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "85a668fa-9e12-51d6-ac89-985d01c8b423"))
+(text "D1/D3 = DHCP pronto / ready; D2/D4 = UDP OK. Sem acesso externo / no host access." (at 25 27 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "87cf7089-d65f-505d-ad7c-ee12a83191b6"))
+(embedded_fonts no))

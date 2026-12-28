@@ -1,5 +1,6 @@
 """Validate the complete installed model catalog before release compilation."""
 import json
+import hashlib
 from pathlib import Path
 import shutil
 import sys
@@ -21,7 +22,8 @@ class ProgrammableAssetsTests(unittest.TestCase):
             shutil.copytree(ROOT / 'simulation' / folder, self.assets / folder)
         (self.stage / 'bin').mkdir()
         (self.stage / 'bin/circuitalive-arduino-discovery').write_text('native helper fixture')
-        for name in ('quickjs-ng', 'avr8js', 'stm32-pin-data'):
+        (self.stage / 'bin/circuitalive-esp-worker').write_text('ESP native helper fixture')
+        for name in ('quickjs-ng', 'avr8js', 'stm32-pin-data', 'esp8266-emulator'):
             target = self.assets / 'licenses' / name
             target.mkdir(parents=True)
             shutil.copy2(ROOT / 'thirdparty' / name / 'LICENSE', target)
@@ -29,9 +31,45 @@ class ProgrammableAssetsTests(unittest.TestCase):
         target = self.assets / 'licenses/libslirp'
         target.mkdir(parents=True)
         shutil.copy2(ROOT / 'thirdparty/libslirp/COPYRIGHT', target)
+        backend = self.stage / 'lib/circuitalive/esp32'
+        backend.mkdir(parents=True)
+        library = backend / 'libqemu-xtensa.so'
+        library.write_bytes(b'ESP32 backend fixture')
+        assets = self.assets / 'esp32'
+        assets.mkdir()
+        for name in ('esp32-v3-rom.bin', 'esp32-v3-rom-app.bin'):
+            (assets / name).write_bytes(b'ROM fixture')
+        sources = self.assets / 'sources/esp32-qemu'
+        sources.mkdir(parents=True)
+        source = sources / 'source.tar.xz'
+        source.write_bytes(b'Corresponding sources fixture')
+        (assets / 'manifest.json').write_text(json.dumps({
+            'abi': 2,
+            'library_sha256': hashlib.sha256(library.read_bytes()).hexdigest(),
+            'source_archive': source.name, 'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest()}))
+        licenses = self.assets / 'licenses/esp32-qemu'
+        licenses.mkdir()
+        (licenses / 'COPYING').write_text('QEMU license fixture')
+        notice = self.assets / 'licenses/esp8266-sdk-signatures'
+        notice.mkdir()
+        shutil.copy2(ROOT / 'thirdparty/esp8266-sdk-signatures/NOTICE.md', notice)
 
     def model(self, name):
         return self.assets / 'models' / (name + '.casim')
+
+    def test_esp32_binary_and_corresponding_sources_must_match_manifest(self):
+        for file in (self.stage / 'lib/circuitalive/esp32/libqemu-xtensa.so',
+                     self.assets / 'sources/esp32-qemu/source.tar.xz'):
+            original = file.read_bytes()
+            file.write_bytes(original + b'mismatch')
+            with self.assertRaisesRegex(ValueError, 'ESP32'):
+                validate_programmable_assets(self.stage)
+            file.write_bytes(original)
+
+    def test_missing_esp_helper_is_rejected(self):
+        (self.stage / 'bin/circuitalive-esp-worker').unlink()
+        with self.assertRaisesRegex(FileNotFoundError, 'ESP CPU helper'):
+            validate_programmable_assets(self.stage)
 
     def test_complete_shipped_catalog_accepts_native_peripherals_without_modules(self):
         runtimes = []

@@ -4,6 +4,8 @@
 #include "host_at_modem.h"
 #include "programmable_device.h"
 #include "arduino_programmer.h"
+#include "esp_programmer.h"
+#include "gdb_remote.h"
 #include <array>
 #include <deque>
 #include <limits>
@@ -24,6 +26,9 @@ public:
     void ExchangeUSB(PROGRAMMABLE_PIPELINE&,double);
     void ExchangeNetwork(PROGRAMMABLE_PIPELINE&,double);
     void ExchangeProgramming(PROGRAMMABLE_PIPELINE&,double);
+    /// Also polled while circuit time is held at a debugger stop.
+    bool ExchangeDebug(PROGRAMMABLE_PIPELINE&);
+    bool HasDebugger() const {return !m_debuggers.empty();}
     std::vector<PROGRAMMABLE_PIN_STATE> Observe( double, const std::vector<double>& );
     double Deadline() const;
     void Pause( bool value ) { m_bridge.Pause(value); }
@@ -64,7 +69,7 @@ private:
         unsigned phyAddress=0;
         std::map<std::string,std::string> pins;
         std::size_t vcc=0,gnd=0,reset=0,analog1=0,analog2=0,strap=0;
-        bool powered=false,physical=false;
+        bool powered=false,physical=false,attached=false,wifi=false;
         double minimum=2,maximum=3.6;
         std::deque<std::vector<std::uint8_t>> outgoing;
     };
@@ -77,6 +82,27 @@ private:
         std::deque<std::vector<std::uint8_t>> replies;
     };
     std::vector<ARDUINO> m_arduinos;
+    struct ESP_BOARD
+    {
+        std::string id,target,firmwarePath,chip;
+        std::size_t capacity=0;
+        std::uint32_t generation=0;
+        std::unique_ptr<ESP_PROGRAMMER> programmer;
+        std::deque<std::vector<std::uint8_t>> replies;
+        std::vector<std::uint8_t> previousFlash;
+        bool previousFile=false;
+    };
+    std::vector<ESP_BOARD> m_esps;
+    struct DEBUGGER
+    {
+        std::string id,target;
+        std::uint32_t generation=0;
+        bool halted=true;
+        unsigned pc=0;
+        std::unique_ptr<GDB_REMOTE> remote;
+        std::deque<std::vector<std::uint8_t>> replies;
+    };
+    std::vector<DEBUGGER> m_debuggers;
     double m_programmingPoll=0;
     double m_networkPoll=0;
     std::map<std::string,std::string> m_inactive;

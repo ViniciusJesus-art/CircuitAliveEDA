@@ -20,8 +20,11 @@ class ExampleProjectsTests(unittest.TestCase):
         catalog=json.loads((COLLECTION/'catalog.json').read_text(encoding='utf-8'))
         self.assertEqual(catalog['schema_version'],1)
         categories={c['id'] for c in catalog['categories']}
-        self.assertEqual(categories,{'basic','analog','digital','memory','ir','avr','stm32','host','systems'})
-        self.assertEqual(len(catalog['examples']),24)
+        self.assertEqual(categories,{'basic','analog','digital','memory','ir','avr','stm32','host','systems','esp'})
+        self.assertEqual(len({entry['id'] for entry in catalog['examples']}),len(catalog['examples']))
+        # A project added to the collection must also appear in the menu.
+        self.assertEqual({entry['project'] for entry in catalog['examples']},
+                         {path.relative_to(COLLECTION).as_posix() for path in COLLECTION.rglob('*.kicad_pro')})
         for entry in catalog['examples']:
             with self.subTest(example=entry['id']):
                 paths=[(COLLECTION/entry[key]).resolve() for key in ('project','schematic','readme')]
@@ -34,7 +37,7 @@ class ExampleProjectsTests(unittest.TestCase):
                 self.assertNotIn('/home/',text)
                 self.assertNotIn('qa/data/',text)
                 for part in module.children(text):
-                    if not part.startswith('(symbol (lib_id'):continue
+                    if not re.match(r'\(symbol\s+\(lib_id',part):continue
                     props={}
                     for prop in module.children(part):
                         match=re.match(r'\(property ("(?:[^"\\]|\\.)*") ("(?:[^"\\]|\\.)*")',prop)

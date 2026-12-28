@@ -1,0 +1,472 @@
+{
+  "schema_version": 2,
+  "backend": "ngspice+runtime",
+  "id": "mcu_esp8266ex",
+  "name": "ESP8266EX — Xtensa firmware",
+  "description": "Runs original Xtensa firmware using an isolated native CPU backend. GPIO, UART and virtual Wi-Fi share CircuitAlive accepted electrical time. Local execution is unpaced; real Host Bridge sessions default to 1x. Peripheral/SDK coverage and functional timing limits are documented in ESP_SIMULATION.md. Flash is an explicit virtual attachment; RF, crystal waveforms and the external flash wire bus are not modeled.",
+  "license": "GPL-3.0-or-later",
+  "category": "Microcontrollers",
+  "family": "Espressif",
+  "pins": [
+    {
+      "id": "pad1",
+      "label": "VDDA",
+      "role": "power",
+      "default_pin": "1"
+    },
+    {
+      "id": "pad2",
+      "label": "LNA",
+      "role": "input",
+      "default_pin": "2"
+    },
+    {
+      "id": "pad3",
+      "label": "VDD3P3",
+      "role": "power",
+      "default_pin": "3"
+    },
+    {
+      "id": "pad4",
+      "label": "VDD3P3",
+      "role": "power",
+      "default_pin": "4"
+    },
+    {
+      "id": "pad5",
+      "label": "VDD_RTC",
+      "role": "power",
+      "default_pin": "5"
+    },
+    {
+      "id": "pad6",
+      "label": "TOUT",
+      "role": "input",
+      "default_pin": "6"
+    },
+    {
+      "id": "pad7",
+      "label": "CHIP_PU",
+      "role": "input",
+      "default_pin": "7"
+    },
+    {
+      "id": "pad8",
+      "label": "XPD_DCDC",
+      "role": "bidirectional",
+      "default_pin": "8"
+    },
+    {
+      "id": "pad9",
+      "label": "MTMS",
+      "role": "bidirectional",
+      "default_pin": "9"
+    },
+    {
+      "id": "pad10",
+      "label": "MTDI",
+      "role": "bidirectional",
+      "default_pin": "10"
+    },
+    {
+      "id": "pad11",
+      "label": "VDDPST",
+      "role": "power",
+      "default_pin": "11"
+    },
+    {
+      "id": "pad12",
+      "label": "MTCK",
+      "role": "bidirectional",
+      "default_pin": "12"
+    },
+    {
+      "id": "pad13",
+      "label": "MTDO",
+      "role": "bidirectional",
+      "default_pin": "13"
+    },
+    {
+      "id": "pad14",
+      "label": "GPIO2",
+      "role": "bidirectional",
+      "default_pin": "14"
+    },
+    {
+      "id": "pad15",
+      "label": "GPIO0",
+      "role": "bidirectional",
+      "default_pin": "15"
+    },
+    {
+      "id": "pad16",
+      "label": "GPIO4",
+      "role": "bidirectional",
+      "default_pin": "16"
+    },
+    {
+      "id": "pad17",
+      "label": "VDDPST",
+      "role": "power",
+      "default_pin": "17"
+    },
+    {
+      "id": "pad18",
+      "label": "SDIO_DATA_2",
+      "role": "bidirectional",
+      "default_pin": "18"
+    },
+    {
+      "id": "pad19",
+      "label": "SDIO_DATA_3",
+      "role": "bidirectional",
+      "default_pin": "19"
+    },
+    {
+      "id": "pad20",
+      "label": "SDIO_CMD",
+      "role": "bidirectional",
+      "default_pin": "20"
+    },
+    {
+      "id": "pad21",
+      "label": "SDIO_CLK",
+      "role": "bidirectional",
+      "default_pin": "21"
+    },
+    {
+      "id": "pad22",
+      "label": "SDIO_DATA_0",
+      "role": "bidirectional",
+      "default_pin": "22"
+    },
+    {
+      "id": "pad23",
+      "label": "SDIO_DATA_1",
+      "role": "bidirectional",
+      "default_pin": "23"
+    },
+    {
+      "id": "pad24",
+      "label": "GPIO5",
+      "role": "bidirectional",
+      "default_pin": "24"
+    },
+    {
+      "id": "pad25",
+      "label": "U0RXD",
+      "role": "bidirectional",
+      "default_pin": "25"
+    },
+    {
+      "id": "pad26",
+      "label": "U0TXD",
+      "role": "bidirectional",
+      "default_pin": "26"
+    },
+    {
+      "id": "pad27",
+      "label": "XTAL_OUT",
+      "role": "input",
+      "default_pin": "27"
+    },
+    {
+      "id": "pad28",
+      "label": "XTAL_IN",
+      "role": "input",
+      "default_pin": "28"
+    },
+    {
+      "id": "pad29",
+      "label": "VDDD",
+      "role": "power",
+      "default_pin": "29"
+    },
+    {
+      "id": "pad30",
+      "label": "VDDA",
+      "role": "power",
+      "default_pin": "30"
+    },
+    {
+      "id": "pad31",
+      "label": "RES12K",
+      "role": "input",
+      "default_pin": "31"
+    },
+    {
+      "id": "pad32",
+      "label": "~{EXT_RSTB}",
+      "role": "input",
+      "default_pin": "32"
+    },
+    {
+      "id": "pad33",
+      "label": "GND",
+      "role": "reference",
+      "default_pin": "33"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "clock_hz",
+      "label": "CPU clock",
+      "default": "80000000",
+      "min": 80000000,
+      "max": 160000000,
+      "unit": "Hz"
+    },
+    {
+      "id": "flash_bytes",
+      "label": "Flash capacity (power of two)",
+      "default": "4194304",
+      "min": 262144,
+      "max": 16777216,
+      "unit": "bytes"
+    },
+    {
+      "id": "sample_period",
+      "label": "Electrical input sample period",
+      "default": "1u",
+      "min": 1e-09,
+      "max": 0.001,
+      "unit": "s"
+    },
+    {
+      "id": "network_group",
+      "label": "Local virtual network group",
+      "default": "CircuitAlive",
+      "type": "text"
+    },
+    {
+      "id": "esp_ide",
+      "label": "IDE serial connection (esptool upload and monitor)",
+      "default": "0",
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "resources": [
+    {
+      "id": "firmware",
+      "label": "Merged flash BIN / CAESP firmware bundle",
+      "kind": "firmware",
+      "formats": [
+        "bin",
+        "ihex",
+        "caesp"
+      ],
+      "required": true,
+      "max_bytes": 35651584
+    }
+  ],
+  "runtime": {
+    "api_version": 1,
+    "engine": "javascript",
+    "device": "esp8266",
+    "modules": [
+      "../runtime/esp.js"
+    ],
+    "clock_parameter": "clock_hz",
+    "firmware_resource": "firmware",
+    "firmware_bytes": 4194304,
+    "vcc": "pad1",
+    "gnd": "pad33",
+    "min_supply": 3.0,
+    "max_supply": 3.6,
+    "pins": [
+      {
+        "id": "VCC",
+        "port": "pad1",
+        "drive": false
+      },
+      {
+        "id": "SUPPLY3",
+        "port": "pad3",
+        "drive": false
+      },
+      {
+        "id": "SUPPLY4",
+        "port": "pad4",
+        "drive": false
+      },
+      {
+        "id": "ADC0",
+        "port": "pad6",
+        "drive": false
+      },
+      {
+        "id": "EN",
+        "port": "pad7",
+        "drive": false
+      },
+      {
+        "id": "GPIO16",
+        "port": "pad8",
+        "drive": true
+      },
+      {
+        "id": "GPIO14",
+        "port": "pad9",
+        "drive": true
+      },
+      {
+        "id": "GPIO12",
+        "port": "pad10",
+        "drive": true
+      },
+      {
+        "id": "SUPPLY11",
+        "port": "pad11",
+        "drive": false
+      },
+      {
+        "id": "GPIO13",
+        "port": "pad12",
+        "drive": true
+      },
+      {
+        "id": "GPIO15",
+        "port": "pad13",
+        "drive": true
+      },
+      {
+        "id": "GPIO2",
+        "port": "pad14",
+        "drive": true
+      },
+      {
+        "id": "GPIO0",
+        "port": "pad15",
+        "drive": true
+      },
+      {
+        "id": "GPIO4",
+        "port": "pad16",
+        "drive": true
+      },
+      {
+        "id": "SUPPLY17",
+        "port": "pad17",
+        "drive": false
+      },
+      {
+        "id": "GPIO9",
+        "port": "pad18",
+        "drive": true
+      },
+      {
+        "id": "GPIO10",
+        "port": "pad19",
+        "drive": true
+      },
+      {
+        "id": "GPIO11",
+        "port": "pad20",
+        "drive": true
+      },
+      {
+        "id": "GPIO6",
+        "port": "pad21",
+        "drive": true
+      },
+      {
+        "id": "GPIO7",
+        "port": "pad22",
+        "drive": true
+      },
+      {
+        "id": "GPIO8",
+        "port": "pad23",
+        "drive": true
+      },
+      {
+        "id": "GPIO5",
+        "port": "pad24",
+        "drive": true
+      },
+      {
+        "id": "GPIO3",
+        "port": "pad25",
+        "drive": true
+      },
+      {
+        "id": "GPIO1",
+        "port": "pad26",
+        "drive": true
+      },
+      {
+        "id": "SUPPLY29",
+        "port": "pad29",
+        "drive": false
+      },
+      {
+        "id": "SUPPLY30",
+        "port": "pad30",
+        "drive": false
+      },
+      {
+        "id": "RESET",
+        "port": "pad32",
+        "drive": false
+      },
+      {
+        "id": "GND",
+        "port": "pad33",
+        "drive": false
+      }
+    ],
+    "options": {
+      "supplyMin": 3.0,
+      "supplyMax": 3.6,
+      "wifiNetwork": "CircuitAlive",
+      "flashBytes": 4194304,
+      "extraSupplies": [
+        "SUPPLY3",
+        "SUPPLY4",
+        "SUPPLY11",
+        "SUPPLY17",
+        "SUPPLY29",
+        "SUPPLY30"
+      ],
+      "espIde": 0,
+      "espBoard": "esp8266:esp8266:generic"
+    },
+    "option_parameters": {
+      "flashBytes": "flash_bytes",
+      "wifiNetwork": "network_group",
+      "espIde": "esp_ide"
+    }
+  },
+  "spice": {
+    "instance": [
+      "Rinput_1_${id} ${pin:pad1} ${pin:pad33} 1e12",
+      "Rinput_2_${id} ${pin:pad2} ${pin:pad33} 1e12",
+      "Rinput_3_${id} ${pin:pad3} ${pin:pad33} 1e12",
+      "Rinput_4_${id} ${pin:pad4} ${pin:pad33} 1e12",
+      "Rinput_5_${id} ${pin:pad5} ${pin:pad33} 1e12",
+      "Rinput_6_${id} ${pin:pad6} ${pin:pad33} 1e12",
+      "Rinput_7_${id} ${pin:pad7} ${pin:pad33} 1e12",
+      "Rinput_11_${id} ${pin:pad11} ${pin:pad33} 1e12",
+      "Rinput_17_${id} ${pin:pad17} ${pin:pad33} 1e12",
+      "Rinput_27_${id} ${pin:pad27} ${pin:pad33} 1e12",
+      "Rinput_28_${id} ${pin:pad28} ${pin:pad33} 1e12",
+      "Rinput_29_${id} ${pin:pad29} ${pin:pad33} 1e12",
+      "Rinput_30_${id} ${pin:pad30} ${pin:pad33} 1e12",
+      "Rinput_31_${id} ${pin:pad31} ${pin:pad33} 1e12",
+      "Rinput_32_${id} ${pin:pad32} ${pin:pad33} 1e12",
+      "Rpull_EN_${id} ${pin:pad7} ${pin:pad1} 100k",
+      "Rpull_RESET_${id} ${pin:pad32} ${pin:pad1} 100k",
+      "Rboot0_${id} ${pin:pad15} ${pin:pad1} 100k",
+      "Rboot2_${id} ${pin:pad14} ${pin:pad1} 100k",
+      "Rboot15_${id} ${pin:pad13} ${pin:pad33} 100k"
+    ],
+    "definitions": []
+  },
+  "matches": {
+    "library_ids": [
+      "MCU_Espressif:ESP8266EX"
+    ]
+  },
+  "default_footprint": "Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.45x3.45mm"
+}

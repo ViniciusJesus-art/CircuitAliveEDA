@@ -222,5 +222,7 @@ public:
     void ExchangeUSB(PROGRAMMABLE_PIPELINE& runtime,double time){m_host.ExchangeUSB(runtime,time);}
     void ExchangeNetwork(PROGRAMMABLE_PIPELINE& runtime,double time){m_host.ExchangeNetwork(runtime,time);}
     void ExchangeProgramming(PROGRAMMABLE_PIPELINE& runtime,double time){m_host.ExchangeProgramming(runtime,time);}
+    bool ExchangeDebug(PROGRAMMABLE_PIPELINE& runtime){return m_host.ExchangeDebug(runtime);}
+    bool HasDebugger() const {return m_host.HasDebugger();}
 };
 }

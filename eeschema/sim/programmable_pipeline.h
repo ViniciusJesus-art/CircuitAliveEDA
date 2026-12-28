@@ -39,6 +39,8 @@ public:
                                              const std::vector<std::uint8_t>& image = {})
     { if(m_future.valid())throw std::runtime_error("Programming cannot cross a speculative runtime window");return m_runtime.ProgramFirmware(id,operation,image); }
     bool ProgrammingReady(const std::string& id) const { return !m_future.valid()&&m_runtime.ProgrammingReady(id); }
+    std::string DebugCommand(const std::string& id,const std::string& request)
+    { if(m_future.valid())throw std::runtime_error("Debugging cannot cross a speculative runtime window");return m_runtime.DebugCommand(id,request); }
 private:
     struct RESULT
     {

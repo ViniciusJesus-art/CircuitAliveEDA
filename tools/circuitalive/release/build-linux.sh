@@ -17,7 +17,7 @@ if [[ $phase == all || $phase == tools ]]; then
     elevate=(); if [[ $EUID -ne 0 ]]; then elevate=(sudo); fi
 "${elevate[@]}" dnf install -y git ca-certificates curl python3 rpm-build cpio tar gzip zstd \
     binutils findutils which diffutils patch make desktop-file-utils python3-six python3-typing-extensions \
-    autoconf automake libtool flex bison fftw-devel suitesparse-devel
+    autoconf automake libtool flex bison fftw-devel suitesparse-devel glib2-devel libgcrypt-devel libslirp-devel
 bash tools/circuitalive/dependencies-fedora.sh --system --assumeyes
 fi
 if [[ $phase == tools ]]; then exit 0; fi
@@ -54,9 +54,16 @@ jobs=${CIRCUITALIVE_JOBS:-2}
 build="${CA_RELEASE_BUILD_DIR:-build/circuitalive}"
 prefix="$PWD/${CA_RELEASE_STAGE_DIR:-stage/linux}"
 ngroot="$CIRCUITALIVE_WORK/.circuitalive/ngspice-runtime"
-if [[ $phase == all || $phase == dependencies ]]; then bash tools/circuitalive/build-ngspice.sh "$ngroot"; fi
+if [[ $phase == all || $phase == dependencies ]]; then
+    bash tools/circuitalive/build-ngspice.sh "$ngroot"
+    python3 tools/circuitalive/build_esp32_backend.py --jobs "$jobs"
+fi
 if [[ $phase == dependencies ]]; then exit 0; fi
 if [[ $phase == all || $phase == build ]]; then
+if [[ ! -s .circuitalive/esp32/lib/libqemu-xtensa.so ]]; then
+    printf 'Prepare the ESP32 backend with the dependencies phase before building a release.\n' >&2
+    exit 1
+fi
 bash tools/circuitalive/configure.sh -B "$build" \
     -DCMAKE_BUILD_TYPE=Release '-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG' \
     '-DCMAKE_C_FLAGS_RELEASE=-O2 -DNDEBUG' \

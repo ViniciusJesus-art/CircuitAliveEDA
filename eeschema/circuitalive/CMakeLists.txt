@@ -28,7 +28,7 @@ if( TARGET circuitalive_sim_session )
         editor_simulation.cpp arduino_setup_dialog.cpp schematic_adapter.cpp legacy_spice_adapter.cpp simulation_overlay.cpp simulation_toolbar.cpp model_dialog.cpp resource_dialog.cpp memory_viewer.cpp model_browser.cpp live_control_popup.cpp host_interface_symbol.cpp host_access_dialog.cpp
         instrument_panel.cpp scope_panel.cpp scope_plot.cpp probe_placement.cpp source_probe_dialog.cpp model_author.cpp model_design_canvas.cpp panel_led_appearance.cpp panel_model_interactions.cpp panel_model_outputs.cpp simulation_audio.cpp panel_model_pin_mapping.cpp panel_simulation_preferences.cpp )
     target_link_libraries( eeschema_kiface_objects PUBLIC ${CIRCUITALIVE_DESKTOP_LIBRARY} )
-    add_dependencies( eeschema circuitalive-sim-worker circuitalive-arduino-discovery )
+    add_dependencies( eeschema circuitalive-sim-worker circuitalive-arduino-discovery circuitalive-esp-worker )
     install( DIRECTORY ${PROJECT_SOURCE_DIR}/simulation/models/
              DESTINATION share/circuitalive/models FILES_MATCHING PATTERN "*.casim" )
     install( DIRECTORY ${PROJECT_SOURCE_DIR}/simulation/blocks/

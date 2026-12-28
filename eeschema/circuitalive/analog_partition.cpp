@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 CircuitAliveEDA contributors. SPDX-License-Identifier: GPL-3.0-or-later */
 #include "analog_partition.h"
 #include <sim/host_bridge_access.h>
+#include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -279,6 +280,23 @@ std::vector<ANALOG_PARTITION> BuildAnalogPartitions( const std::string& netlist,
             if( related.empty() ) return original();
             unite( related ); runtimeOwners.push_back( std::move( related ) );
         }
+        // Virtual radio peers share accepted time even without a copper wire.
+        // Keep their electrical domains in one coordinator until a cross-worker
+        // network broker is available. Host Wi-Fi follows its explicit target.
+        std::map<std::string,std::vector<std::size_t>> radioOwners;
+        std::map<std::string,std::size_t> runtimeById;
+        for(std::size_t i=0;i<config.programmableDevices.size();++i){
+            const auto& device=config.programmableDevices[i];runtimeById[device.id]=i;
+            if(device.device=="esp8266"||device.device=="esp32"){
+                const auto group=nlohmann::json::parse(device.optionsJson).value("wifiNetwork","CircuitAlive");
+                if(!group.empty()){auto& related=radioOwners[group];related.insert(related.end(),runtimeOwners[i].begin(),runtimeOwners[i].end());}
+            }
+        }
+        for(const auto& [group,related]:radioOwners)unite(related);
+        for(std::size_t i=0;i<config.programmableDevices.size();++i)if(config.programmableDevices[i].device=="host_wifi"){
+            const auto target=nlohmann::json::parse(config.programmableDevices[i].optionsJson).value("firmwareTarget","");
+            if(runtimeById.contains(target)){auto related=runtimeOwners[i];const auto& peer=runtimeOwners[runtimeById.at(target)];related.insert(related.end(),peer.begin(),peer.end());unite(related);}
+        }
         std::map<std::size_t, std::vector<std::size_t>> islands;
         for( std::size_t i = 0; i < elements.size(); ++i ) if( !elements[i].fixed ) islands[groups.Root( i )].push_back( i );
         if( islands.size() < 2 ) return original();
@@ -463,10 +481,15 @@ std::size_t ANALOG_SIM_SESSION::PartitionCount() const { return m_impl->workers.
 void ANALOG_SIM_SESSION::Configure( const std::string& netlist, const SIM_SESSION_CONFIG& config, bool partition, unsigned maximum )
 {
     auto& self = *m_impl; self.workers.clear(); self.config = config; self.failed = false;
-    ValidateHostAccess(HostConnectionRequests(config.programmableDevices),config.hostAccessGrants);
+    const auto hostRequests=HostConnectionRequests(config.programmableDevices);
+    ValidateHostAccess(hostRequests,config.hostAccessGrants);
     self.sourceCopies = 0;
     self.additive.clear();
     auto cfg = config; if( !partition ) cfg.partitionable = false;
+    // A debugger stop holds circuit time. Keep independent analog islands in
+    // the same worker so none can advance past the stopped target's frontier.
+    if(std::any_of(hostRequests.begin(),hostRequests.end(),[](const auto& request){return request.transport=="gdb";}))
+        cfg.partitionable=false;
     for( auto& part : BuildAnalogPartitions( netlist, cfg, maximum ) )
     {
         auto worker = std::make_unique<IMPL::WORKER>( std::move( part ), self.path, self.timeout );

@@ -176,4 +176,155 @@ void InstallArduinoIntegration(const std::filesystem::path& sketchbook,
         ReplaceSavedFile(staged,destination);
     }
 }
+
+std::vector<std::filesystem::path> FindArduinoDataDirectories(const std::filesystem::path& home)
+{
+    std::set<std::filesystem::path> paths;
+    for(const auto& config:{home/".arduinoIDE/arduino-cli.yaml",home/".arduino15/arduino-cli.yaml",
+        home/".var/app/cc.arduino.IDE2/.arduinoIDE/arduino-cli.yaml",
+        home/".var/app/cc.arduino.IDE2/config/arduino-ide/arduino-cli.yaml"})
+    {
+        std::ifstream input(config);if(!input)continue;
+        const std::string text((std::istreambuf_iterator<char>(input)),{});std::string directory;
+        try{directory=nlohmann::json::parse(text).value("directories",nlohmann::json::object()).value("data","");}
+        catch(const nlohmann::json::exception&)
+        {
+            std::istringstream lines(text);std::string line;bool inDirectories=false;
+            while(std::getline(lines,line))
+            {
+                if(!line.empty()&&line.back()=='\r')line.pop_back();
+                if(line=="directories:"){inDirectories=true;continue;}
+                if(!line.empty()&&line.front()!=' '&&line.front()!='#')inDirectories=false;
+                const auto first=line.find_first_not_of(' ');
+                if(!inDirectories||first==std::string::npos||line.compare(first,5,"data:")!=0)continue;
+                directory=line.substr(first+5);const auto start=directory.find_first_not_of(" \t");
+                directory=start==std::string::npos?"":directory.substr(start);
+                const auto end=directory.find_last_not_of(" \t");if(end!=std::string::npos)directory.resize(end+1);
+                if(directory.size()>=2&&directory.front()=='"')
+                {try{directory=nlohmann::json::parse(directory);}catch(...){directory.clear();}}
+                else if(directory.size()>=2&&directory.front()=='\''&&directory.back()=='\'')directory=directory.substr(1,directory.size()-2);
+                else if(directory.find_first_of("#{}[]&*!|>")!=std::string::npos)directory.clear();
+                break;
+            }
+        }
+        if(!directory.empty())
+        {const auto path=std::filesystem::u8path(directory);if(path.is_absolute()&&std::filesystem::is_directory(path))paths.insert(path);}
+    }
+    for(const auto& path:{home/".arduino15",home/"AppData/Local/Arduino15",home/"AppData/Roaming/Arduino15",
+        home/".var/app/cc.arduino.IDE2/.arduino15"})
+        if(std::filesystem::is_directory(path))paths.insert(path);
+    return {paths.begin(),paths.end()};
+}
+namespace
+{
+std::vector<std::pair<std::filesystem::path,std::string>> EspPlatforms(const std::filesystem::path& data)
+{
+    std::vector<std::pair<std::filesystem::path,std::string>> result;
+    for(const auto* chip:{"esp8266","esp32"})
+    {
+        const auto root=data/"packages"/chip/"hardware"/chip;
+        if(std::filesystem::is_directory(root))for(const auto& version:std::filesystem::directory_iterator(root))
+            if(version.is_directory()&&std::filesystem::is_regular_file(version.path()/"platform.txt"))
+                result.emplace_back(version.path(),chip);
+    }
+    return result;
+}
+std::string EspOverlay(const std::filesystem::path& platform,const std::string& chip,const std::filesystem::path& helper)
+{
+    const auto executable=PathUtf8(helper.lexically_normal());
+    if(executable.find_first_of("\n\r\"")!=std::string::npos)throw std::runtime_error("Unsupported IDE helper path");
+    auto portable=executable;std::replace(portable.begin(),portable.end(),'\\','/');
+    std::ifstream input(platform/"platform.local.txt");std::string text((std::istreambuf_iterator<char>(input)),{});
+    const std::string begin="# BEGIN CIRCUITALIVE ESP SERIAL",end="# END CIRCUITALIVE ESP SERIAL";
+    const auto first=text.find(begin);
+    if(first!=std::string::npos)
+    {
+        const auto last=text.find(end,first);
+        if(last==std::string::npos||text.find(begin,first+begin.size())!=std::string::npos)
+            throw std::runtime_error("Incomplete CircuitAlive ESP platform.local.txt block");
+        auto after=last+end.size();if(after<text.size()&&text[after]=='\r')++after;if(after<text.size()&&text[after]=='\n')++after;
+        text.erase(first,after-first);
+    }
+    if(!text.empty()&&text.back()!='\n')text+='\n';
+    std::ifstream original(platform/"platform.txt");
+    const std::string platformText((std::istreambuf_iterator<char>(original)),{});
+    const auto existing=platformText+text;
+    text+=begin+"\n";
+    // Adding a discovery/monitor disables Arduino's legacy implicit defaults.
+    // Preserve discovery and monitoring of the user's physical ESP boards.
+    if(existing.find("pluggable_discovery.")==std::string::npos)
+        text+="pluggable_discovery.required.0=builtin:serial-discovery\npluggable_discovery.required.1=builtin:mdns-discovery\n";
+    if(existing.find("pluggable_monitor.")==std::string::npos)
+        text+="pluggable_monitor.required.serial=builtin:serial-monitor\n";
+    // Arduino de-duplicates discovery IDs globally, across installed cores.
+    text+="pluggable_discovery.circuitalive"+chip+".pattern=\""+portable+"\" --esp-discovery "+chip
+        +"\npluggable_monitor.pattern.circuitalive-esp=\""+portable+"\" --esp-monitor\n"
+        +"upload.tool.circuitalive-esp="+(chip=="esp8266"?"esptool":"esptool_py")+"\n"+end+"\n";
+    return text;
+}
+std::string EspBoardsOverlay(const std::filesystem::path& platform,const std::string& chip)
+{
+    std::ifstream input(platform/"boards.local.txt");std::string text((std::istreambuf_iterator<char>(input)),{});
+    const std::string begin="# BEGIN CIRCUITALIVE ESP SERIAL",end="# END CIRCUITALIVE ESP SERIAL";
+    const auto first=text.find(begin);
+    if(first!=std::string::npos)
+    {
+        const auto last=text.find(end,first);
+        if(last==std::string::npos||text.find(begin,first+begin.size())!=std::string::npos)
+            throw std::runtime_error("Incomplete CircuitAlive ESP boards.local.txt block");
+        auto after=last+end.size();if(after<text.size()&&text[after]=='\r')++after;if(after<text.size()&&text[after]=='\n')++after;
+        text.erase(first,after-first);
+    }
+    if(!text.empty()&&text.back()!='\n')text+='\n';text+=begin+"\n";
+    std::ifstream boards(platform/"boards.txt");
+    const std::string definitions((std::istreambuf_iterator<char>(boards)),{});
+    const auto existing=definitions+text;
+    std::istringstream lines(definitions);std::string line;std::set<std::string> ids;
+    while(std::getline(lines,line))
+    {
+        const auto at=line.find(".name=");if(at==std::string::npos||!at)continue;
+        const auto id=line.substr(0,at);
+        if(id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")==std::string::npos)ids.insert(id);
+    }
+    for(const auto& id:ids)
+    {
+        text+=id+".upload.tool.circuitalive-esp="+(chip=="esp8266"?"esptool":"esptool_py")+"\n";
+        unsigned index=0;
+        while(existing.find(id+".upload_port."+std::to_string(index)+".")!=std::string::npos)
+            if(++index>65535)throw std::runtime_error("ESP board identification set exceeds its bound");
+        text+=id+".upload_port."+std::to_string(index)+".board="+chip+":"+chip+":"+id+"\n";
+    }
+    return text+end+"\n";
+}
+}
+bool EspArduinoIntegrationCurrent(const std::filesystem::path& data,const std::filesystem::path& helper)
+{
+    for(const auto& [platform,chip]:EspPlatforms(data))
+    {
+        std::ifstream file(platform/"platform.local.txt");const std::string actual((std::istreambuf_iterator<char>(file)),{});
+        if(actual!=EspOverlay(platform,chip,helper))return false;
+        std::ifstream boards(platform/"boards.local.txt");const std::string boardText((std::istreambuf_iterator<char>(boards)),{});
+        if(boardText!=EspBoardsOverlay(platform,chip))return false;
+    }
+    return true;
+}
+void InstallEspArduinoIntegration(const std::filesystem::path& data,const std::filesystem::path& helper)
+{
+    if(!std::filesystem::is_regular_file(helper))throw std::runtime_error("Missing ESP discovery/monitor helper");
+    for(const auto& [platform,chip]:EspPlatforms(data))
+    {
+        for(const auto& [name,expected]:{std::pair{"platform.local.txt",EspOverlay(platform,chip,helper)},
+            std::pair{"boards.local.txt",EspBoardsOverlay(platform,chip)}})
+        {
+            const auto destination=platform/name;
+            std::ifstream input(destination);const std::string actual((std::istreambuf_iterator<char>(input)),{});
+            if(actual==expected)continue;
+            if(std::filesystem::is_symlink(std::filesystem::symlink_status(destination)))
+                throw std::runtime_error("ESP local integration files must not be symbolic links");
+            auto temporary=destination;temporary+=".circuitalive-"+std::to_string(ProcessId())+".tmp";
+            {std::ofstream file(temporary,std::ios::binary);file<<expected;file.close();if(!file)throw std::runtime_error("Cannot install ESP serial discovery");}
+            ReplaceSavedFile(temporary,destination);
+        }
+    }
+}
 }

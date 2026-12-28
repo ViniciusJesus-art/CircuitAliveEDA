@@ -52,6 +52,11 @@ HOST_ACCESS_DIALOG::HOST_ACCESS_DIALOG( wxWindow* parent,
             endpoint = _( "New localhost TCP ports for Arduino upload and Serial Monitor" );
 #endif
         }
+        else if( c.transport == "esp" )
+        {
+            operation=_("Create an ESP IDE serial port and allow esptool uploads");
+            endpoint=_("OS-assigned localhost RFC2217 serial port; firmware upload and monitor");
+        }
         else if( c.transport == "pty" )
         {
             operation = _( "Create a virtual serial port; read and write data" );
@@ -65,6 +70,11 @@ HOST_ACCESS_DIALOG::HOST_ACCESS_DIALOG( wxWindow* parent,
         {
             operation = _( "Open the selected serial port; read and write data" );
             endpoint = Literal( c.endpoint );
+        }
+        else if( c.transport == "gdb" )
+        {
+            operation = _( "Debug simulated STM32: registers, memory and firmware download" );
+            endpoint = wxString::Format( "127.0.0.1:%u", c.port );
         }
         else if( c.transport == "tcp-server" )
         {
@@ -111,9 +121,10 @@ HOST_ACCESS_DIALOG::HOST_ACCESS_DIALOG( wxWindow* parent,
         table->SetItem( row, 2, operation );
         table->SetItem( row, 3, endpoint );
         details += Literal( c.id ) + " — " + operation + "\n" + endpoint + "\n";
-        if(c.transport=="arduino")
+        if(c.transport=="arduino"||c.transport=="esp")
         {
-            details+=_("Programs the simulated Arduino application flash and resets the MCU.")+"\n";
+            details+=(c.transport=="esp"?_("Programs the simulated ESP flash at the addresses supplied by esptool and resets the MCU.")
+                :_("Programs the simulated Arduino application flash and resets the MCU."))+"\n";
             const auto options=nlohmann::json::parse(c.contextJson.empty()?"{}":c.contextJson).value("options",nlohmann::json::object());
             const auto saved=options.value("uploadFirmwarePath","");
             if(!saved.empty())

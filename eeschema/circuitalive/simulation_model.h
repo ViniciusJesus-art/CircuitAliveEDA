@@ -216,4 +216,5 @@ std::string ExpandModelTemplate( const std::string& aText, const RESOLVED_MODEL&
 std::vector<MEMORY_REGION_CONFIG> InitialModelMemories( const CIRCUIT_COMPONENT&, const SIMULATION_MODEL& );
 PROGRAMMABLE_DEVICE_CONFIG InitialModelRuntime( const CIRCUIT_COMPONENT&, const RESOLVED_MODEL& );
 bool ArduinoIdeUploadEnabled(const CIRCUIT_COMPONENT&,const SIMULATION_MODEL&);
+bool EspIdeUploadEnabled(const CIRCUIT_COMPONENT&,const SIMULATION_MODEL&);
 }

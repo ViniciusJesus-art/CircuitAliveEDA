@@ -63,6 +63,13 @@
         "en": "Integrated systems",
         "pt_BR": "Sistemas integrados"
       }
+    },
+    {
+      "id": "esp",
+      "name": {
+        "en": "ESP8266 and ESP32",
+        "pt_BR": "ESP8266 e ESP32"
+      }
     }
   ],
   "examples": [
@@ -523,6 +530,158 @@
       "status": "ready",
       "test_duration": 0.003,
       "connection_kind": "physical-component"
+    },
+    {
+      "id": "Uno_Display_16x2",
+      "category": "avr",
+      "title": {
+        "en": "Arduino Uno and 16x2 LCD",
+        "pt_BR": "Arduino Uno e display 16×2"
+      },
+      "description": {
+        "en": "User-created Uno project with a parallel LCD and preloaded Arduino firmware.",
+        "pt_BR": "Projeto do usuário com Uno, LCD paralelo e firmware Arduino já gravado."
+      },
+      "project": "06_atmega/Uno_Display_16x2/Uno_Display_16x2.kicad_pro",
+      "schematic": "06_atmega/Uno_Display_16x2/Uno_Display_16x2.kicad_sch",
+      "readme": "06_atmega/Uno_Display_16x2/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.002,
+      "connection_kind": "none"
+    },
+    {
+      "id": "esp8266_io",
+      "category": "esp",
+      "title": {
+        "en": "ESP8266: SPI, I2C and UART",
+        "pt_BR": "ESP8266: SPI, I²C e UART"
+      },
+      "description": {
+        "en": "Original Arduino firmware checks electrical SPI loopback, I2C NACK and UART output.",
+        "pt_BR": "Firmware Arduino verifica loopback SPI elétrico, NACK I²C e saída UART."
+      },
+      "project": "10_esp/esp8266_io/esp8266_io.kicad_pro",
+      "schematic": "10_esp/esp8266_io/esp8266_io.kicad_sch",
+      "readme": "10_esp/esp8266_io/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002,
+      "connection_kind": "none"
+    },
+    {
+      "id": "esp32_io",
+      "category": "esp",
+      "title": {
+        "en": "ESP32: SPI, I2C and UART",
+        "pt_BR": "ESP32: SPI, I²C e UART"
+      },
+      "description": {
+        "en": "Original Arduino firmware checks electrical SPI loopback, I2C NACK and UART output.",
+        "pt_BR": "Firmware Arduino verifica loopback SPI elétrico, NACK I²C e saída UART."
+      },
+      "project": "10_esp/esp32_io/esp32_io.kicad_pro",
+      "schematic": "10_esp/esp32_io/esp32_io.kicad_sch",
+      "readme": "10_esp/esp32_io/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002,
+      "connection_kind": "none"
+    },
+    {
+      "id": "esp_wifi_udp",
+      "category": "esp",
+      "title": {
+        "en": "ESP8266 + ESP32: local Wi-Fi UDP",
+        "pt_BR": "ESP8266 + ESP32: Wi-Fi UDP local"
+      },
+      "description": {
+        "en": "Two original firmwares exchange UDP packets on the local virtual network without host sockets.",
+        "pt_BR": "Dois firmwares trocam pacotes UDP na rede virtual local, sem conexões externas."
+      },
+      "project": "10_esp/esp_wifi_udp/esp_wifi_udp.kicad_pro",
+      "schematic": "10_esp/esp_wifi_udp/esp_wifi_udp.kicad_sch",
+      "readme": "10_esp/esp_wifi_udp/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002,
+      "connection_kind": "none"
+    },
+    {
+      "id": "esp32_wifi_http",
+      "category": "esp",
+      "title": {
+        "en": "ESP32: Wi-Fi HTTP through Host Bridge",
+        "pt_BR": "ESP32: Wi-Fi HTTP pela Host Bridge"
+      },
+      "description": {
+        "en": "ESP32 firmware serves HTTP using its TCP/IP stack and virtual Wi-Fi; localhost is forwarded by NAT.",
+        "pt_BR": "Firmware ESP32 atende HTTP com sua pilha TCP/IP e Wi-Fi virtual; NAT encaminha localhost."
+      },
+      "project": "10_esp/esp32_wifi_http/esp32_wifi_http.kicad_pro",
+      "schematic": "10_esp/esp32_wifi_http/esp32_wifi_http.kicad_sch",
+      "readme": "10_esp/esp32_wifi_http/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.002,
+      "connection_kind": "none"
+    },
+    {
+      "id": "esp8266_blink",
+      "category": "esp",
+      "title": {
+        "en": "WEMOS D1 mini: simple blink",
+        "pt_BR": "WEMOS D1 mini: blink simples"
+      },
+      "description": {
+        "en": "ESP8266 firmware blinks D4 / GPIO2 every 250 ms without Wi-Fi or Host Bridge.",
+        "pt_BR": "Firmware ESP8266 pisca D4 / GPIO2 a cada 250 ms, sem Wi-Fi ou Host Bridge."
+      },
+      "project": "10_esp/esp8266_blink/esp8266_blink.kicad_pro",
+      "schematic": "10_esp/esp8266_blink/esp8266_blink.kicad_sch",
+      "readme": "10_esp/esp8266_blink/README.md",
+      "host_access": false,
+      "status": "ready",
+      "test_duration": 0.002,
+      "connection_kind": "none"
+    },
+    {
+      "id": "esp8266_ide_upload",
+      "category": "esp",
+      "title": {
+        "en": "ESP8266: upload from Arduino / PlatformIO",
+        "pt_BR": "ESP8266: upload pelo Arduino / PlatformIO"
+      },
+      "description": {
+        "en": "Blank virtual board accepts normal esptool uploads and Serial Monitor; no custom image converter.",
+        "pt_BR": "Placa virtual vazia recebe upload padrão e Monitor Serial; não exige conversor de firmware."
+      },
+      "project": "10_esp/esp8266_ide_upload/esp8266_ide_upload.kicad_pro",
+      "schematic": "10_esp/esp8266_ide_upload/esp8266_ide_upload.kicad_sch",
+      "readme": "10_esp/esp8266_ide_upload/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.002,
+      "connection_kind": "none"
+    },
+    {
+      "id": "esp32_ide_upload",
+      "category": "esp",
+      "title": {
+        "en": "ESP32: upload from Arduino / PlatformIO",
+        "pt_BR": "ESP32: upload pelo Arduino / PlatformIO"
+      },
+      "description": {
+        "en": "Blank virtual board accepts normal esptool uploads and Serial Monitor; no custom image converter.",
+        "pt_BR": "Placa virtual vazia recebe upload padrão e Monitor Serial; não exige conversor de firmware."
+      },
+      "project": "10_esp/esp32_ide_upload/esp32_ide_upload.kicad_pro",
+      "schematic": "10_esp/esp32_ide_upload/esp32_ide_upload.kicad_sch",
+      "readme": "10_esp/esp32_ide_upload/README.md",
+      "host_access": true,
+      "status": "ready",
+      "test_duration": 0.002,
+      "connection_kind": "none"
     }
   ]
 }

@@ -3,9 +3,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'../../..');
 let source=fs.readFileSync(path.join(root,'simulation/runtime/avr8js.js'),'utf8');
-const marker='    return {\n      reset:function(){';
+// Inject beside the public reset method, independently of method ordering.
+const marker='      reset:function(){';
 assert.equal(source.split(marker).length,2);
-source=source.replace(marker,'    return {\n      inspect:()=>cpu,\n      reset:function(){');
+source=source.replace(marker,'      inspect:()=>cpu,\n'+marker);
 const context={};vm.runInNewContext(source,context);
 const config={device:'atmega328p',firmware:[0xff,0xcf],eeprom:[],clockHz:16e6,quantumSeconds:1e-7,
   pins:['PB2','PB3','PB4','PB5','PC4','PC5','VCC','GND','RESET']};

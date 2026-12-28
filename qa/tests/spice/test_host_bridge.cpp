@@ -129,7 +129,9 @@ BOOST_AUTO_TEST_CASE(HostBridgePhysicalConvertersAndAtModulesUseTheSamePermissio
     BOOST_CHECK_NO_THROW(ValidateHostAccess(requests,HostAccessGrantsFor(requests)));
     ft.modelFile.clear();esp.modelFile.clear();
     BOOST_CHECK_THROW(repository.SelectModel(ft),std::runtime_error);
-    BOOST_CHECK_THROW(repository.SelectModel(esp),std::runtime_error);
+    const auto firmwareModel=repository.SelectModel(esp);
+    BOOST_REQUIRE(firmwareModel.runtime);BOOST_CHECK_EQUAL(firmwareModel.runtime->device,"esp8266");
+    BOOST_CHECK_EQUAL(firmwareModel.id,"module_esp01");
 }
 
 BOOST_AUTO_TEST_CASE(HostBridgeIgnoresMcuAndOtherNativePeripheralsWithoutExternalAccess)

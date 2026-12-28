@@ -7,6 +7,8 @@
 #include "arduino_board.h"
 #include "avr_accelerator.h"
 #include "cortex_accelerator.h"
+#include "esp_accelerator.h"
+#include "esp_virtual_network.h"
 
 #include <quickjs.h>
 #include <nlohmann/json.hpp>
@@ -142,6 +144,7 @@ struct DEVICE
     std::map<std::string, PROGRAMMABLE_PIN_STATE> states;
     bool needsInputs = true;
     bool cooperative = false;
+    bool boundedWindows = false;
     bool idleCapable = false;
     bool heldCapable = false;
     bool immutableInputSnapshots = false;
@@ -296,7 +299,10 @@ struct DEVICE
         runtime = JS_NewRuntime();
         if( !runtime )
             Error( "cannot allocate JavaScript interpreter" );
-        JS_SetMemoryLimit( runtime, 64 * 1024 * 1024 );
+        // ESP programming exchanges bounded flash snapshots as hex strings.
+        // Reserve room for the old/new images and serialization at 16 MiB.
+        const bool esp=config.device=="esp8266"||config.device=="esp32";
+        JS_SetMemoryLimit( runtime, esp?64*1024*1024+24*config.firmware.size():64*1024*1024 );
         JS_SetMaxStackSize( runtime, 512 * 1024 );
         JS_SetCanBlock( runtime, false );
         JS_SetInterruptHandler( runtime, []( JSRuntime*, void* opaque ) -> int {
@@ -307,6 +313,7 @@ struct DEVICE
             Error( "cannot allocate JavaScript context" );
         InstallAvrAccelerator( context, &interrupts );
         InstallCortexAccelerator( context );
+        if(config.device=="esp8266"||config.device=="esp32")InstallEspAccelerator( context );
         // No libc, std/os modules, importer or event loop is installed. The
         // bounded native AVR helper only operates on validated memory buffers.
         // Remove wall-clock/random/blocking globals to keep execution deterministic.
@@ -345,7 +352,9 @@ struct DEVICE
         if( !JS_IsObject( object ) )
             Error( "factory must return a synchronous runtime object" );
         VALUE prepare( context, JS_GetPropertyStr( context, object, "prepareWindow" ) );
-        cooperative = config.autonomousWindowSeconds > 0 && JS_IsFunction( context, prepare.value );
+        VALUE bounded(context,JS_GetPropertyStr(context,object,"boundedWindows"));
+        boundedWindows=JS_IsBool(bounded.value)&&JS_ToBool(context,bounded.value);
+        cooperative = (config.autonomousWindowSeconds > 0 || boundedWindows) && JS_IsFunction( context, prepare.value );
         VALUE idle(context,JS_GetPropertyStr(context,object,"prepareIdleWindow"));
         VALUE horizon(context,JS_GetPropertyStr(context,object,"idleUntil"));
         idleCapable=cooperative&&JS_IsFunction(context,idle.value)&&JS_IsFunction(context,horizon.value);
@@ -379,11 +388,11 @@ struct DEVICE
     {
         JS_UpdateStackTop( runtime );
         VALUE prepareMethod( context, JS_GetPropertyStr( context, object, "prepareWindow" ) );
-        const bool adaptive = held || ( config.autonomousWindowSeconds > 0 && JS_IsFunction( context, prepareMethod.value ) );
+        const bool adaptive = held || ( (config.autonomousWindowSeconds > 0 || boundedWindows) && JS_IsFunction( context, prepareMethod.value ) );
         this->cooperative = adaptive;
         if( !adaptive ) needsInputs = true;
-        if( adaptive ) to = std::min( to, from + ( held && config.autonomousWindowSeconds == 0
-                                                  ? .001 : config.autonomousWindowSeconds ) );
+        if( adaptive ) to = std::min( to, from + ( config.autonomousWindowSeconds > 0 ? config.autonomousWindowSeconds
+                                                  : held ? .001 : config.quantumSeconds ) );
         if( config.autonomousWindowSeconds > 0 && !adaptive ) to = std::min( to, from + config.quantumSeconds );
         VALUE time( context, JS_NewFloat64( context, to ) );
         VALUE arg( context, Inputs( inputs ) );
@@ -424,7 +433,8 @@ struct DEVICE
                 || JS_ToInt32( context, &mode, drive.value ) < 0 || mode < 0 || mode > 5
                 || !JS_IsNumber( stamp.value ) || JS_ToFloat64( context, &at, stamp.value ) < 0
                 || !std::isfinite( at ) || at < previous - 1e-15 || at > to + 1e-15 )
-                Error( "invalid, unordered or out-of-window pin transition" );
+                Error( "invalid, unordered or out-of-window pin transition: "
+                    + JSON{{"pin",name},{"drive",mode},{"time",at},{"previous",previous},{"from",from},{"to",to}}.dump() );
             at = std::clamp( at, from, to );
             previous = at;
             PROGRAMMABLE_PIN_STATE state{ config.id, name, static_cast<PROGRAMMABLE_DRIVE>( mode ), at };
@@ -461,6 +471,7 @@ struct PROGRAMMABLE_RUNTIME::IMPL
     unsigned maxWorkers = 0;
     STATISTICS statistics;
     std::unique_ptr<EXECUTOR> executor;
+    ESP_VIRTUAL_NETWORK espNetwork;
 };
 
 PROGRAMMABLE_RUNTIME::PROGRAMMABLE_RUNTIME() : m_impl( std::make_unique<IMPL>() ) {}
@@ -480,11 +491,12 @@ void PROGRAMMABLE_RUNTIME::Configure( const std::vector<PROGRAMMABLE_DEVICE_CONF
             throw std::runtime_error( "Duplicate programmable device ID: " + config.id );
         auto device = std::make_unique<DEVICE>( config );
         device->Initialize();
-        impl->cooperative |= config.autonomousWindowSeconds > 0;
+        impl->cooperative |= device->cooperative;
         impl->byId.emplace( config.id, device.get() );
         impl->devices.push_back( std::move( device ) );
     }
     impl->ready.reserve( configs.size() );
+    impl->espNetwork.Configure(configs);
     const unsigned available = std::thread::hardware_concurrency();
     // Leave capacity for the editor/analog solver; never pin a context to a CPU.
     const unsigned limit = maxWorkers ? maxWorkers : available > 2 ? available - 2 : 1;
@@ -509,6 +521,10 @@ std::vector<PROGRAMMABLE_PIN_STATE> PROGRAMMABLE_RUNTIME::AdvanceTo(
     if( !std::isfinite( time ) || time < m_impl->time )
         throw std::runtime_error( "Programmable runtime time must be finite and monotonic" );
     if( m_impl->failed ) throw std::runtime_error( "Reset the failed programmable runtime before continuing" );
+    // A radio frame can interrupt another CPU without changing a copper pin.
+    // Bound every private window at the next virtual network delivery point,
+    // so all peers can drain/inject frames on the same confirmed frontier.
+    time=std::min(time,m_impl->espNetwork.Deadline());
     auto& ready = m_impl->ready;
     ready.clear();
     unsigned expensive = 0;
@@ -656,6 +672,12 @@ std::vector<PROGRAMMABLE_PIN_STATE> PROGRAMMABLE_RUNTIME::AdvanceTo(
         return a.time < b.time;
     } );
     m_impl->time = time;
+    try
+    {
+        m_impl->espNetwork.Pump(time,[this](const auto& id){return ProgrammingReady(id);},
+            [this](const auto& id,const auto& frames,const auto& link){return ExchangeNetwork(id,frames,link);});
+    }
+    catch(...){m_impl->failed=true;throw;}
     return events;
 }
 
@@ -665,6 +687,24 @@ bool PROGRAMMABLE_RUNTIME::ProgrammingReady(const std::string& id) const
     return !m_impl->failed&&found!=m_impl->byId.end()&&found->second->frontier==m_impl->time;
 }
 
+std::string PROGRAMMABLE_RUNTIME::DebugCommand(const std::string& id,const std::string& request)
+{
+    const auto found=m_impl->byId.find(id);
+    if(found==m_impl->byId.end()||!ProgrammingReady(id)||request.size()>65536)
+        throw std::runtime_error("Debug request requires a confirmed target frontier");
+    auto& d=*found->second;
+    const auto options=JSON::parse(d.config.optionsJson);
+    if(!d.config.device.starts_with("stm32")||options.value("gdbEnabled",0.)!=1)
+        throw std::runtime_error("STM32 GDB debugging is disabled");
+    d.FlushDeferred();d.idleUntil=d.frontier;
+    VALUE arg(d.context,d.Parse(JSON::parse(request)));
+    VALUE value(d.context,d.Call("debugCommand",1,&arg.value));
+    VALUE encoded(d.context,JS_JSONStringify(d.context,value.value,JS_UNDEFINED,JS_UNDEFINED));d.Check(encoded.value);
+    auto result=String(d.context,encoded.value);
+    if(result.size()>65536)d.Error("Debug response exceeds its bound");
+    return result;
+}
+
 std::vector<std::uint8_t> PROGRAMMABLE_RUNTIME::ProgramFirmware(const std::string& id,
         const std::string& operation,const std::vector<std::uint8_t>& image)
 {
@@ -672,6 +712,27 @@ std::vector<std::uint8_t> PROGRAMMABLE_RUNTIME::ProgramFirmware(const std::strin
     if(found==m_impl->byId.end())throw std::runtime_error("Unknown programming target");
     auto& d=*found->second;
     const auto options=JSON::parse(d.config.optionsJson);
+    const bool esp=d.config.device=="esp8266"||d.config.device=="esp32";
+    if(esp)
+    {
+        const auto capacity=d.config.firmware.size();
+        if(d.frontier!=m_impl->time||options.value("espIde",0.)!=1
+            ||(operation!="begin"&&operation!="commit"&&operation!="abort"&&operation!="reset")
+            ||(operation=="commit"?image.size()!=capacity:!image.empty()))
+            d.Error("Invalid ESP programming operation or unconfirmed frontier");
+        d.FlushDeferred();d.idleUntil=d.frontier;
+        std::string hex;hex.reserve(image.size()*2);const char* digits="0123456789abcdef";
+        for(auto b:image){hex+=digits[b>>4];hex+=digits[b&15];}
+        VALUE arg(d.context,d.Parse(JSON{{"operation",operation},{"imageHex",std::move(hex)},{"time",m_impl->time}}));
+        VALUE value(d.context,d.Call("programFirmware",1,&arg.value));
+        if(!JS_IsString(value.value))d.Error("Invalid ESP programmer response");
+        const auto output=String(d.context,value.value);
+        if(output.size()!=(operation=="begin"?capacity*2:0))d.Error("Invalid ESP flash size");
+        std::vector<std::uint8_t> bytes;bytes.reserve(output.size()/2);
+        auto digit=[&](char c)->unsigned{if(c>='0'&&c<='9')return c-'0';if(c>='a'&&c<='f')return c-'a'+10;d.Error("Invalid ESP flash encoding");return 0;};
+        for(std::size_t i=0;i<output.size();i+=2)bytes.push_back((digit(output[i])<<4)|digit(output[i+1]));
+        return bytes;
+    }
     const auto* board=ArduinoBoard(options.value("arduinoBoard",""));
     if(!board||d.frontier!=m_impl->time||d.config.device!=board->device
         ||options.value("arduinoIde",0.)!=1

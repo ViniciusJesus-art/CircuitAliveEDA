@@ -1,0 +1,1102 @@
+(kicad_sch (version 20260306) (generator "eeschema") (uuid "5efc33b0-ed53-5cc9-b604-f204c58d5351") (paper "A3") (lib_symbols (symbol "Simulation_SPICE:VDC"
+(pin_numbers
+			(hide yes)
+		)
+(pin_names
+			(offset 0.0254)
+		)
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+(in_pos_files yes)
+(duplicate_pin_numbers_are_jumpers no)
+(property "Reference" "V"
+			(at 2.54 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "Value" "1"
+			(at 2.54 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Datasheet" "https://ngspice.sourceforge.io/docs/ngspice-html-manual/manual.xhtml#sec_Independent_Sources_for"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Description" "Voltage source, DC"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Sim.Pins" "1=+ 2=-"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Sim.Type" "DC"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Sim.Device" "V"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "ki_keywords" "simulation"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(symbol "VDC_0_0"
+			(polyline
+				(pts
+					(xy -1.27 0.254) (xy 1.27 0.254)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -0.762 -0.254) (xy -1.27 -0.254)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.254 -0.254) (xy -0.254 -0.254)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.27 -0.254) (xy 0.762 -0.254)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(text "+"
+				(at 0 1.905 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+(symbol "VDC_0_1"
+			(circle
+				(center 0 0)
+				(radius 2.54)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+(symbol "VDC_1_1"
+			(pin passive line
+				(at 0 5.08 270)
+				(length 2.54)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -5.08 90)
+				(length 2.54)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		))
+(symbol "RF_Module:WEMOS_D1_mini"
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+(in_pos_files yes)
+(duplicate_pin_numbers_are_jumpers no)
+(property "Reference" "U"
+			(at 3.81 19.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "Value" "WEMOS_D1_mini"
+			(at 1.27 -19.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+(property "Footprint" "RF_Module:WEMOS_D1_mini_light"
+			(at 0 -29.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Datasheet" "https://wiki.wemos.cc/products:d1:d1_mini#documentation"
+			(at -46.99 -29.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Description" "32-bit microcontroller module with WiFi"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_keywords" "ESP8266 WiFi microcontroller ESP8266EX"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_fp_filters" "WEMOS*D1*mini*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(symbol "WEMOS_D1_mini_1_1"
+			(rectangle
+				(start -7.62 17.78)
+				(end 7.62 -17.78)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(pin input line
+				(at -10.16 10.16 0)
+				(length 2.54)
+				(name "~{RST}"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at 10.16 12.7 180)
+				(length 2.54)
+				(name "A0"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 10.16 10.16 180)
+				(length 2.54)
+				(name "D0"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 10.16 -2.54 180)
+				(length 2.54)
+				(name "SCK/D5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 10.16 -5.08 180)
+				(length 2.54)
+				(name "MISO/D6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 10.16 -7.62 180)
+				(length 2.54)
+				(name "MOSI/D7"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 10.16 -10.16 180)
+				(length 2.54)
+				(name "CS/D8"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "7"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_out line
+				(at 2.54 20.32 270)
+				(length 2.54)
+				(name "3V3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "8"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -2.54 20.32 270)
+				(length 2.54)
+				(name "5V"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "9"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0 -20.32 90)
+				(length 2.54)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "10"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 10.16 0 180)
+				(length 2.54)
+				(name "D4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "11"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 10.16 2.54 180)
+				(length 2.54)
+				(name "D3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "12"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 10.16 5.08 180)
+				(length 2.54)
+				(name "SDA/D2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "13"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 10.16 7.62 180)
+				(length 2.54)
+				(name "SCL/D1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "14"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -10.16 2.54 0)
+				(length 2.54)
+				(name "RX"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "15"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin output line
+				(at -10.16 0 0)
+				(length 2.54)
+				(name "TX"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "16"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		))
+(symbol "Device:R"
+(pin_numbers
+			(hide yes)
+		)
+(pin_names
+			(offset 0)
+		)
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+(in_pos_files yes)
+(duplicate_pin_numbers_are_jumpers no)
+(property "Reference" "R"
+			(at 2.032 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Value" "R"
+			(at 0 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Footprint" ""
+			(at -1.778 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Description" "Resistor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_keywords" "R res resistor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_fp_filters" "R_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(symbol "R_0_1"
+			(rectangle
+				(start -1.016 -2.54)
+				(end 1.016 2.54)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+(symbol "R_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 1.27)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 1.27)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		))
+(symbol "Device:LED"
+(pin_numbers
+			(hide yes)
+		)
+(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+(exclude_from_sim no)
+(in_bom yes)
+(on_board yes)
+(in_pos_files yes)
+(duplicate_pin_numbers_are_jumpers no)
+(property "Reference" "D"
+			(at 0 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Value" "LED"
+			(at 0 -2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Description" "Light emitting diode"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "Sim.Pins" "1=K 2=A"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_keywords" "LED diode"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(property "ki_fp_filters" "LED* LED_SMD:* LED_THT:*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+(symbol "LED_0_1"
+			(polyline
+				(pts
+					(xy -3.048 -0.762) (xy -4.572 -2.286) (xy -3.81 -2.286) (xy -4.572 -2.286) (xy -4.572 -1.524)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -1.778 -0.762) (xy -3.302 -2.286) (xy -2.54 -2.286) (xy -3.302 -2.286) (xy -3.302 -1.524)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -1.27 0) (xy 1.27 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -1.27 -1.27) (xy -1.27 1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.27 -1.27) (xy 1.27 1.27) (xy -1.27 0) (xy 1.27 -1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+(symbol "LED_1_1"
+			(pin passive line
+				(at -3.81 0 0)
+				(length 2.54)
+				(name "K"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 3.81 0 180)
+				(length 2.54)
+				(name "A"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		))
+(symbol "CircuitAlive_Instruments:Probe_voltage"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom no)
+			(on_board no)
+			(in_pos_files no)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#P"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Probe_voltage_1_1"
+				(polyline
+					(pts
+						(xy 0 0) (xy 2.54 2.54)
+					)
+					(stroke
+						(width 0.18)
+						(type solid)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.8466 2.54) (xy 2.54 2.54)
+					)
+					(stroke
+						(width 0.18)
+						(type solid)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 2.54) (xy 2.54 0.8466)
+					)
+					(stroke
+						(width 0.18)
+						(type solid)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(text "V"
+					(at 3.81 2.54 0)
+					(effects
+						(font
+							(size 1 1)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 0 0)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		))(wire (pts (xy 40.0 84.92) (xy 40.0 79.84)) (stroke (width 0) (type default)) (uuid "882e9914-bcff-5667-82ef-b91472bc4b93"))
+(wire (pts (xy 40.0 95.08) (xy 40.0 100.16)) (stroke (width 0) (type default)) (uuid "4b22eed0-8bb5-57f9-a820-a2f5608ae234"))
+(label "VCC" (at 40.0 79.84 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "468ba535-b5db-5b76-b170-c51e0201067d"))
+(label "GND" (at 40.0 100.16 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "b6c1f7de-3acc-5489-9a04-420696c5a257"))
+(symbol (lib_id "Simulation_SPICE:VDC") (at 40 90 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "83f9c08c-ba85-5a01-b57c-bd30bddc2d03") (property "Reference" "V1" (at 43 85 0) (effects (font (size 1.27 1.27))))(property "Value" "3.3" (at 43 95 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "b7502dff-62eb-514b-ae4e-eda58a7e113b"))(pin "2" (uuid "0c38ebc4-e123-5e38-ae9d-c0b645ef1d43")) (instances (project "esp8266_blink" (path "/5efc33b0-ed53-5cc9-b604-f204c58d5351" (reference "V1") (unit 1)))))
+(wire (pts (xy 134.84 104.84) (xy 129.76 104.84)) (stroke (width 0) (type default)) (uuid "ec3d1ed0-5ed3-58de-9bcf-73011dcc888f"))
+(label "VCC" (at 129.76 104.84 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "2255a51b-f0ae-565e-b6e6-e36bd1446f0b"))
+(wire (pts (xy 147.54 94.68) (xy 147.54 89.6)) (stroke (width 0) (type default)) (uuid "63eb2d05-518a-5ddc-aa34-39e781c68fa9"))
+(wire (pts (xy 145.0 135.32) (xy 145.0 140.4)) (stroke (width 0) (type default)) (uuid "ee7dbd0d-2faf-5828-b276-95ed2879ff67"))
+(wire (pts (xy 155.16 115.0) (xy 160.24 115.0)) (stroke (width 0) (type default)) (uuid "09c368b8-08b6-5a99-832a-75e702ba761a"))
+(label "BLINK" (at 160.24 115.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "5f31c163-a2d4-5e46-acde-e48b6770b026"))
+(label "VCC" (at 147.54 89.6 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "bcd797e3-4938-5ef8-9dea-4efed2760b33"))
+(label "GND" (at 145.0 140.4 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "fa0c6a68-30f9-5f6a-8a6f-d47ba451834a"))
+(symbol (lib_id "RF_Module:WEMOS_D1_mini") (at 145 115 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "9f343e94-e842-59e6-81c1-4602986a20bf") (property "Reference" "U1" (at 148 110 0) (effects (font (size 1.27 1.27))))(property "Value" "WEMOS_D1_mini" (at 148 120 0) (effects (font (size 1.27 1.27))))(property "CA.Model" "builtin:module_wemos_d1_mini" (at 145 115 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "CA.Parameters" "{\"sample_period\": \"1u\", \"network_group\": \"\", \"esp_ide\": \"0\"}" (at 145 115 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "CA.Resources" "{\"firmware\": {\"path\": \"firmware/esp8266.caesp\", \"format\": \"caesp\", \"address\": 0}}" (at 145 115 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "27542610-de96-5aae-a943-d011f13f6233"))(pin "2" (uuid "9de6eed7-801a-58ed-923a-914feb7236f3"))(pin "3" (uuid "562c575b-ee3c-5889-8fa7-58442e59c4a8"))(pin "4" (uuid "36ec48ef-3116-5e76-94ce-87a549d7ec6f"))(pin "5" (uuid "26af79a1-745f-53bd-a6bd-22291afb6d49"))(pin "6" (uuid "976434ff-9c61-5b4c-bc14-e037c7cc4cbe"))(pin "7" (uuid "c5ea7199-7e17-57c2-93a0-e79749969ee9"))(pin "8" (uuid "86fbe7f4-8e83-5c95-9473-e019f179ec84"))(pin "9" (uuid "00529311-a108-5b15-b2cb-d04a2120f0aa"))(pin "10" (uuid "bfefdcbd-0331-5664-be55-f49648a40311"))(pin "11" (uuid "66b8cf55-bf55-52b1-ab60-7871e1c1ef11"))(pin "12" (uuid "bc80cab8-0873-5070-a51e-80aa4d0d0c55"))(pin "13" (uuid "7b3d05ec-254a-53b8-81ad-b711e045605d"))(pin "14" (uuid "dfa891ef-67be-5f03-b7e6-be164aac0cc7"))(pin "15" (uuid "f45a06a9-c5d7-5f93-a7a6-e7d09a780abd"))(pin "16" (uuid "8c4baecb-3cee-5eb0-9002-1a70e54763bb")) (instances (project "esp8266_blink" (path "/5efc33b0-ed53-5cc9-b604-f204c58d5351" (reference "U1") (unit 1)))))
+(wire (pts (xy 240.0 86.19) (xy 240.0 81.11)) (stroke (width 0) (type default)) (uuid "e4668c3a-f6fb-54f2-a286-ca621aadd0af"))
+(wire (pts (xy 240.0 93.81) (xy 240.0 98.89)) (stroke (width 0) (type default)) (uuid "4d186adc-f56e-5b68-858b-84d9612e14d0"))
+(label "VCC" (at 240.0 81.11 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "616b29d7-976d-5c46-aaff-8269607b4d72"))
+(label "LED_A" (at 240.0 98.89 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "eaea538c-1daa-5b2f-8179-1ddfd398dff7"))
+(symbol (lib_id "Device:R") (at 240 90 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "aac0db3e-1c99-5442-ad44-f7e60eb89875") (property "Reference" "R1" (at 243 85 0) (effects (font (size 1.27 1.27))))(property "Value" "1k" (at 243 95 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "d0e9841f-04c8-552f-b02a-d56d3ad263c7"))(pin "2" (uuid "785afea8-ff55-5b6c-b6cf-24bbbdafbcd7")) (instances (project "esp8266_blink" (path "/5efc33b0-ed53-5cc9-b604-f204c58d5351" (reference "R1") (unit 1)))))
+(wire (pts (xy 271.19 120.0) (xy 266.11 120.0)) (stroke (width 0) (type default)) (uuid "812125c1-c5c1-5809-af55-d157233e4f12"))
+(label "BLINK" (at 266.11 120.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "a906202a-4c77-52da-a893-3be8987acf0a"))
+(wire (pts (xy 278.81 120.0) (xy 283.89 120.0)) (stroke (width 0) (type default)) (uuid "c59853f6-ece7-5a1d-b5f5-5e589cd05f1a"))
+(label "LED_A" (at 283.89 120.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "4a345c56-20f5-5735-a5b2-75fbb75940b9"))
+(symbol (lib_id "Device:LED") (at 275 120 0) (unit 1) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "7e57da25-723f-59b3-9f40-53f82a910edd") (property "Reference" "D1" (at 278 115 0) (effects (font (size 1.27 1.27))))(property "Value" "LED" (at 278 125 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid "9c4d0558-a849-5486-81ca-b0f65e9c263c"))(pin "2" (uuid "fc245252-3971-53ee-838d-20868a1cac50")) (instances (project "esp8266_blink" (path "/5efc33b0-ed53-5cc9-b604-f204c58d5351" (reference "D1") (unit 1)))))
+(wire (pts (xy 235.0 175.0) (xy 229.92 175.0)) (stroke (width 0) (type default)) (uuid "7b79feae-27fd-5c1c-bd1b-a43fb8fb5980"))
+(label "BLINK" (at 229.92 175.0 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "12c95ccc-0d2f-5cb8-8450-1d04a3550b9b"))
+(symbol (lib_id "CircuitAlive_Instruments:Probe_voltage") (at 235 175 0) (unit 1) (in_bom no) (on_board no) (in_pos_files no) (dnp no) (uuid "38544ab0-1e0c-566f-ba6f-c2bb9d861c17") (property "Reference" "#P47" (at 238 170 0) (effects (font (size 1.27 1.27))))(property "Value" "D4 / GPIO2" (at 238 180 0) (effects (font (size 1.27 1.27))))(property "CA.Probe" "voltage" (at 235 175 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "26e7875c-0b4f-58fc-a470-bb7d9e235ef3")) (instances (project "esp8266_blink" (path "/5efc33b0-ed53-5cc9-b604-f204c58d5351" (reference "#P47") (unit 1)))))
+(text "WEMOS D1 mini / ESP8266: blink simples / simple blink" (at 25 20 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "d180982d-227b-5e57-8730-97459aa903f3"))
+(text "D4 = GPIO2 | LED ativo LOW / active LOW | 250 ms ON + 250 ms OFF. Sem Host / no Host." (at 25 27 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "ea87c6fd-bdb7-5eed-9f88-d5771d0db575"))
+(embedded_fonts no))

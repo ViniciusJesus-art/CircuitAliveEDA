@@ -15,6 +15,11 @@ interrupts, reporting its arithmetic result on PB11. `dac.c` adds a hard-float
 F427 HAL DAC fixture: PA4 switches between codes 1024 and 3072 after HAL delays,
 so worker tests can verify output voltage with a physical resistive load.
 
+`expanded.c` uses ST HAL CAN loopback, DMA2D RGB565 fill, MPU read-only
+permissions with a real MemManage handler, STOP/EXTI wake and STANDBY/WKUP.
+SRAM words at 0x20001000 record the results; PA0 drives both wake-up phases.
+It is tested in Node and the production QuickJS runtime. Use `--family f4 --variant expanded` to regenerate only this fixture.
+
 The checked-in ELF and HEX files make testing independent of compilers/network.
 `build.py --help` describes the external source layout and pinned revisions.
 Build with Arm GNU Toolchain 14.3.Rel1 (`arm-none-eabi-gcc` 14.3.1). All includes
